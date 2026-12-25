@@ -22,6 +22,10 @@
       const still = () => { player.inv = 0; lastMoveTime = gameTime; player.xpToNext = xpNeed(player.level); player.xp = Math.floor(player.xpToNext*0.62); }; hurtPlayer = () => false; say = () => {};
       if (q.get('bed') && window.view3D) { floorBehind = (x, y, a, b, far) => far;
         const g3 = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI/2), new THREE.MeshLambertMaterial({ color:+q.get('bed') })); g3.position.y = -1.5; scene.add(g3); }
+      // One sword swing, then the frame: combo 0 or 1 is a plain cut, 2 the finisher (default); after = steps since the blow (default 6; 1 is what the freeze on a hit shows)
+      const swing = () => { player.combo = +(q.get('combo') || 2); player.comboWin = 1; player.cds = {}; useSkill(SKILL.slash); hitStop = 0; run(+(q.get('after') || 6), still); };
+      if (q.get('flashes')) settings.flashes = q.get('flashes');
+      if (q.get('shake')) settings.shake = q.get('shake');
       if (shot === 'controls') { menuTab = 'controls'; gameState = 'HUB'; show('system-menu'); renderSystemMenu(); const el = document.querySelector('[data-act="view"]'); if (el) el.scrollIntoView({ block:'center' }); }
       else {
         genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {};
@@ -29,7 +33,7 @@
         if (shot === 'start') run(+(q.get('n') || 90), still);
         else if (shot === 'swoop') run(30, still);
         else if (shot === 'hall') { const h = layout.halls[1]; player.x = (h.x0+h.x1)/2; player.y = (h.y0+h.y1)/2; const d = layout.doors[3], dx = (d.x0+d.x1)/2 - player.x, dy = (d.y0+d.y1)/2 - player.y; face(dx, dy); if (window.view3D) view3D.yaw = Math.atan2(-dx, -dy); run(90, still); }
-        else if (shot === 'boss' || shot === 'arena') { dungeon.wave = dungeon.maxWaves; enterBossArena(); run(200, still); const b = dungeon.bossRef; player.x = b.x - 210*aim[0]; player.y = b.y - 210*aim[1]; camera.x = player.x; camera.y = player.y; face(aim[0], aim[1]); b.cd = 0.1; view3D && (view3D.yaw = Math.atan2(-aim[0], -aim[1])); run(+(q.get('n') || 84), still); }
+        else if (shot === 'boss' || shot === 'arena') { dungeon.wave = dungeon.maxWaves; enterBossArena(); run(200, still); const b = dungeon.bossRef; player.x = b.x - 210*aim[0]; player.y = b.y - 210*aim[1]; camera.x = player.x; camera.y = player.y; face(aim[0], aim[1]); b.cd = 0.1; if (window.view3D) view3D.yaw = Math.atan2(-aim[0], -aim[1]); run(+(q.get('n') || 84), still); if (q.get('swing')) { player.x = b.x - (b.size + 62)*aim[0]; player.y = b.y - (b.size + 62)*aim[1]; camera.x = player.x; camera.y = player.y; swing(); } }
         else {
           inRoom(1); const r = layout.rooms[1], m = 22;
           if (shot === 'wall') { if (aim[1]) player.y = aim[1] < 0 ? r.y1 - m : r.y0 + m; else player.x = aim[0] > 0 ? r.x0 + m : r.x1 - m; const p = keepIn(player.x, player.y, 20); player.x = p.x; player.y = p.y; }
@@ -40,7 +44,8 @@
           if (shot !== 'empty') { [[95, 0], [170, 90], [190, -110], [300, 20]].forEach((p, i) => { const s = side(p[0], p[1]); foe(s[0], s[1], i, i === 3 ? { elite:true } : {}); }); }
           if (shot === 'behind') { [[-190, 60], [-210, -70], [40, 330]].forEach((p, i) => { const s = side(p[0], p[1]); const e = foe(s[0], s[1], 0); e.kind = 'melee'; }); }
           run(75, () => { still(); player.hp = player.maxHp; for (const e of enemies) if (e.hold) { e.x = e.hold[0]; e.y = e.hold[1]; } });
-          if (shot === 'fight' || shot === 'wall') { player.combo = 2; player.comboWin = 1; player.cds = {}; useSkill(SKILL.slash); hitStop = 0; run(6, still); }
+          if (q.get('near')) { const s = side(+q.get('near'), 0), e = enemies[0]; e.x = player.x + s[0]; e.y = player.y + s[1]; e.hp = e.maxHp = 99999; } // the first enemy that far in front, too tough to fall, so the blow and its effect are both in plain sight
+          if (shot === 'fight' || shot === 'wall') swing();
           if (shot === 'behind') { enemies.slice(4).forEach(e => { e.state = 'wind'; e.st = 0.3; e.cd = 0; }); run(3, still); }
           if (shot === 'awaken') { player.ult = 100; player.level = 60; castUlt(); slowT = 0; timeScale = 1; run(9, still); }
           if (shot === 'photo') { paused = true; enterPhoto(); }
