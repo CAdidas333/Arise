@@ -382,8 +382,9 @@ function updateEnemies(dt) {
 }
 
 function updateTelegraphs(dt) {
-  const live = [];
-  for (const g of telegraphs) {
+  const all = telegraphs, live = [];
+  for (const g of all) {
+    if (telegraphs !== all) break; // a shadow's blast just felled the boss: onBossDeath has cleared every warning
     g.t += dt;
     if (g.owner && !g.owner.alive) continue;
     if (g.t < g.dur) { live.push(g); continue; }
@@ -404,7 +405,7 @@ function updateTelegraphs(dt) {
     }
     if (g.zone) addZone(Object.assign({ type:g.type, x:g.x, y:g.y, r:g.r, ax:g.ax, ay:g.ay, len:g.len, w:g.w, owner:g.owner }, g.zone));
   }
-  telegraphs = live;
+  if (telegraphs === all) telegraphs = live; // otherwise they stay cleared: no warning from before the boss fell lands later
 }
 
 function explodeAt(x, y, r, dmg, hurtsPlayer) {

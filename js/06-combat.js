@@ -118,8 +118,9 @@ function perfectDodge() {
 }
 
 function updateProjectiles(dt) {
-  const live = [];
-  for (const p of projectiles) {
+  const all = projectiles, live = [];
+  for (const p of all) {
+    if (projectiles !== all) break; // a shot just felled the boss: onBossDeath has cleared the air
     p.life -= dt; p.x += p.vx*dt; p.y += p.vy*dt;
     if (p.life <= 0 || !inMap(p.x, p.y, -40)) continue;
     if (p.fromEnemy) {
@@ -138,7 +139,7 @@ function updateProjectiles(dt) {
     }
     live.push(p);
   }
-  projectiles = live;
+  if (projectiles === all) projectiles = live; // otherwise the air stays cleared: no shot from before the boss fell flies on
 }
 
 function updateOrbs(dt) {
