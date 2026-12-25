@@ -214,6 +214,13 @@ const cases = {
       const t = JSON.parse(at('JSON.stringify(tally)'));
       ok(!t.bad, `4. never hidden, ${w} by ${h}: ${t.bad}`);
       if (w === 1280) { ok(t.spots >= 200 && Object.keys(t.kinds).length === 10, `4. never hidden: only ${t.spots} spots of ${Object.keys(t.kinds).length} kinds were tried`); console.log(`  never hidden: ${t.spots} spots by 8 directions at ${w} by ${h}`); }
+      // The wall behind him is cut away, not just faded: 100 from the south wall of a locked chamber with the camera beyond it, the near plane stands just inside that wall
+      const cut = JSON.parse(at(`(() => { const r = layout.rooms[3], x = (r.x0 + r.x1)/2, y = Math.max(...r.parts.filter(p => p.x0 < x && p.x1 > x).map(p => p.y1)) - 100, out = [];
+        for (const back of [100, 400]) { player.x = view3D.px = x; player.y = view3D.py = y + 100 - back; Object.assign(view3D, { mix:1, yaw:0, vel:0, swing:null }); stepCamera3D(5); stepCamera3D(5);
+          const s = view3D.shape, hd = camera3D.position.z - player.y, wall = (hd - back)*Math.cos(s.pitch) + camera3D.position.y*Math.sin(s.pitch); out.push({ near:camera3D.near, wall, most:s.dist - 22 }); }
+        return JSON.stringify(out); })()`));
+      ok(cut[0].near > cut[0].wall && cut[0].near < cut[0].wall + 12 && cut[0].near < cut[0].most, `4. the wall behind him: the near plane is at ${cut[0].near.toFixed(0)}, and the foot of the wall is at ${cut[0].wall.toFixed(0)}`);
+      ok(Math.abs(cut[1].near - 40) < 0.01, `4. the wall behind him: it is well behind the camera, yet the near plane is at ${cut[1].near.toFixed(0)}, not 40`);
       ok(!g.errors.length, '4. never hidden: ' + g.errors[0]);
     }
   },
