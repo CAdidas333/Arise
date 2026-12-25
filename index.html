@@ -346,8 +346,8 @@
   }
   #pause-overlay .pause-stats { text-align: center; margin-bottom: 30px; }
   #pause-overlay .pause-stats div { font-size: 14px; color: rgba(255,255,255,0.4); letter-spacing: 2px; margin: 6px 0; }
-  /* A short screen (a phone held sideways): the buttons sit side by side, because in one column QUIT TO HUB and the last few were below the screen and could not be reached */
-  @media (max-height: 500px) {
+  /* A short screen (a phone held sideways, a low laptop window): the buttons sit side by side, because in one column QUIT TO HUB and the last few were below the screen and could not be reached */
+  @media (max-height: 500px), (max-height: 700px) and (orientation: landscape) {
     #pause-overlay { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 10px 12px; padding: 8px 12px; box-sizing: border-box; overflow-y: auto; }
     #pause-overlay > h2, #pause-overlay > div { flex: 0 0 100%; margin: 0 !important; justify-content: center; }
     #pause-overlay h2 { font-size: 20px; text-align: center; } #pause-overlay .pause-stats div { display: inline-block; font-size: 12px; margin: 0 8px; }
