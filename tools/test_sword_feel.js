@@ -113,6 +113,17 @@ try {
     for (let i = 0; i < 10; i++) {
       at3('step(1/60); stepCamera3D(1/60); draw();');
     }
+    // The floor ring under a struck boss stays flat while the body leans, whichever way it faces
+    for (const [fx, fy] of [[1, 0], [0, 1], [-0.6, 0.8]]) {
+      for (const kind of ['boss', 'elite']) {
+        const [slope, body] = at3(`(() => { const b = '${kind}' === 'boss' ? makeEnemy(dungeon.gate.boss, player.x + 90, player.y + 40, { boss:true }) : makeEnemy(dungeon.gate.enemies[0], player.x + 90, player.y + 40, { elite:true });
+          b.spawnT = 0; b.facing = { x:${fx}, y:${fy} }; b.recoilT = RECOIL_T; b.recoilK = 1; b.recoilA = 0.7;
+          const f = Fig.forEnemy(b); Fig.enemy(f, b, 1/60, 0); f.updateMatrixWorld(true); const a = f.userData.aura, ys = [];
+          for (let i = 0; i < 8; i++) ys.push(a.localToWorld(new THREE.Vector3(1.45*Math.cos(i*TAU/8), 0, 1.45*Math.sin(i*TAU/8))).y);
+          return [(Math.max(...ys) - Math.min(...ys))/b.size, new THREE.Vector3(0, 1, 0).applyQuaternion(f.quaternion).y]; })()`);
+        ok(slope < 1e-6, `the floor ring under a struck ${kind} is not level (${slope})`); ok(body < 0.99, `the struck ${kind} did not lean (${body})`);
+      }
+    }
     ok(g3.errors.length === 0, `3D draw() in ${view} view had errors: ${g3.errors.join(' | ')}`);
   }
 

@@ -1290,7 +1290,7 @@ const Fig = (function () {
       else if (o.name) { bones[o.name] = o; o.userData.y0 = o.position.y; }
     });
     if (aura) { const a = new THREE.Mesh(aura === 'ring' ? auraRing : auraDisc, null); a.userData.role = 'aura'; a.position.y = 0.03; fig.add(a); meshes.push(a); }
-    fig.userData = { meshes, bones, pal: null, pals: null, h: t.userData.h, anim: ANIM[t.userData.anim], phase: 0, amp: 0, lx: NaN, ly: 0, dx: 0, dy: 0, wound: false, cast: 0 };
+    fig.userData = { meshes, bones, pal: null, pals: null, h: t.userData.h, anim: ANIM[t.userData.anim], phase: 0, amp: 0, lx: NaN, ly: 0, dx: 0, dy: 0, wound: false, cast: 0, aura: aura ? meshes[meshes.length - 1] : null };
     return fig;
   }
   // Legs follow the ground actually covered, so feet never slide
@@ -1317,6 +1317,7 @@ const Fig = (function () {
     fig.rotation.order = 'YXZ';
     return fig;
   }
+  const flat = new THREE.Vector3(), unlean = new THREE.Quaternion();
   function enemy(fig, e, dt, now) {
     const ud = fig.userData, sz = e.size || 14, grow = e.spawnT > 0 ? Math.max(0, 1 - e.spawnT / 0.55) : 1, k = sz * (0.5 + 0.5 * grow);
     const blink = (e.state === 'wind' || e.state === 'cwind') && S(now * 45) > 0;
@@ -1331,6 +1332,7 @@ const Fig = (function () {
       fig.scale.set(k * (1 + 0.12 * rock), k * (1 - 0.16 * rock), k * (1 + 0.12 * rock));
       fig.position.x += dx * rock * sz * 0.35; fig.position.z += dz * rock * sz * 0.35;
     } else { fig.rotation.x = 0; fig.rotation.z = 0; }
+    if (ud.aura) ud.aura.quaternion.setFromUnitVectors(UP, flat.copy(UP).applyQuaternion(unlean.copy(fig.quaternion).invert()).multiply(fig.scale).normalize()); // the ring on the floor stays level while the body above it leans and squashes
     stride(ud, e.x, e.y, sz, dt);
     A.t = e.animT || 0; A.ph = ud.phase; A.amp = ud.amp; A.wind = 0; A.strike = 0; A.dash = (e.state === 'dash' || e.state === 'cdash') ? 1 : 0;
     if (e.isBoss) { ud.cast += (((e.state === 'cast' || e.state === 'swipe' || e.state === 'cwind' || e.state === 'spiral') ? 1 : 0) - ud.cast) * ease(dt, 7); A.wind = ud.cast; }
