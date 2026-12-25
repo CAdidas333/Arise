@@ -349,6 +349,20 @@ const cases = {
 try {
   const order = [3, 6, 7, 8, 5, 1, 4, 2]; // the quick ones first; case 9 is part of 2
   for (const n of order) if (!only || only.includes(n) || (n === 2 && only.includes(9))) cases[n]();
+  // ---------------------------------------------------------------- 10. Walls stay where they are when a chamber locks
+  {
+    const g = createGame({ view3d:true }), at = e => vm.runInContext(e, g.ctx);
+    const p = g.api.createPlayer('Walls'); g.api.player = p; g.api.startDungeon(g.api.GATE_DEFS[2]);
+    let moved = 0, seen = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const spots = lock => at(`layout = genLayout(6, ${seed}); layout.lock = ${lock}; rebuildLayout3D('#ffffff'); JSON.stringify(wallMeshes.map(m => [m.position.x, m.position.z, m.userData.nx, m.userData.nz]))`);
+      const open = JSON.parse(spots(-1)), old = JSON.parse(at(`layout.lock = -1; JSON.stringify(layout.walls.map(s => s.y0 === s.y1 ? [0, inMap((s.x0 + s.x1)/2, s.y0 - 6) ? 1 : -1] : [inMap(s.x0 - 6, (s.y0 + s.y1)/2) ? 1 : -1, 0]))`));
+      open.forEach((w, i) => { if (w[2] !== old[i][0] || w[3] !== old[i][1]) moved++; seen++; });
+      for (const lock of [1, 3, 6]) { const shut = JSON.parse(spots(lock)); open.forEach((w, i) => { if (JSON.stringify(w) !== JSON.stringify(shut[i])) moved++; }); }
+    }
+    ok(seen > 300 && moved === 0, `10. walls: ${moved} walls of ${seen} stand elsewhere when a chamber is locked, or than they did with every door open`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) {
   console.error('FAIL ' + err.message);

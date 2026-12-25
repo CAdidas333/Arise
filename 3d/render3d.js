@@ -484,16 +484,17 @@ function rebuildLayout3D(line) {
   const northEdgeMat = new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity: 0.6 });
   const reflex = [].concat(...L.rooms.map(r => r.cuts.map(c => [c.x0 === r.x0 ? c.x1 : c.x0, c.y0 === r.y0 ? c.y1 : c.y0]))); // the inner corner of each cut corner
   const atReflex = (x, y) => reflex.some(p => p[0] === x && p[1] === y);
+  const onFloor = (x, y) => L.rects.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1); // the whole floor. inMap knows only the locked chamber while one is locked, so the other walls jumped 30 sideways each time
   for (const s of L.walls) {
     const horiz = s.y0 === s.y1, len = horiz ? Math.abs(s.x1 - s.x0) : Math.abs(s.y1 - s.y0);
     const e0 = atReflex(s.x0, s.y0) ? 0 : WT, e1 = atReflex(s.x1, s.y1) ? 0 : WT; // how far the wall box runs past each end; at an inner corner it stops, so no stub pokes into the floor
     let nx = 0, nz = 0;
     if (horiz) {
       const mx = (s.x0 + s.x1) / 2, my = s.y0;
-      nz = !inMap(mx, my - 6) ? -1 : 1;
+      nz = !onFloor(mx, my - 6) ? -1 : 1;
     } else {
       const mx = s.x0, my = (s.y0 + s.y1) / 2;
-      nx = !inMap(mx - 6, my) ? -1 : 1;
+      nx = !onFloor(mx - 6, my) ? -1 : 1;
     }
     const mx = (s.x0 + s.x1) / 2 + nx * (WT / 2) + (horiz ? (e1 - e0) / 2 : 0);
     const mz = (s.y0 + s.y1) / 2 + nz * (WT / 2) + (horiz ? 0 : (e1 - e0) / 2);
