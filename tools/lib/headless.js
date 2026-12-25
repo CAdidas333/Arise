@@ -9,6 +9,10 @@
 // in-memory localStorage, seeded Math.random). There are no dependencies: Node built-ins only.
 //
 // Used by tools/balance_bot.js. Run the bot, not this file.
+//
+// createGame({ view3d:true }) loads the 3D page instead: the real three.js and the real 3d/render3d.js, with only the WebGL renderer
+// (the part that needs a graphics card) replaced by a stand-in. It also returns fire(type, event), which calls the page's
+// window listeners; tick(ms), which moves performance.now(); el(id), a page element with fire(type, event) of its own; and errors, what console.error was given.
 
 const fs = require('fs');
 const path = require('path');
@@ -30,18 +34,32 @@ function makeSoak() {
   return soak;
 }
 
-// The <script src="..."> order in index.html, with the ?v= query strings removed.
+// One page element per id, for the 3D page: its text, its style and its listeners are real, so a test can press a button; the rest is the soak.
+function makeElement(id, soak) {
+  const on = {};
+  const own = { id, style: {}, addEventListener: (t, f) => { (on[t] || (on[t] = [])).push(f); }, fire: (t, ev) => { for (const f of on[t] || []) f(ev); } };
+  return new Proxy(function () {}, { get: (t, k) => (Object.prototype.hasOwnProperty.call(own, k) ? own[k] : soak[k]), set: (t, k, v) => { own[k] = v; return true; } });
+}
+
+// The <script src="..."> order in index.html (or 3d/index.html), with the ?v= query strings removed.
 function scriptOrder(html) {
   const order = [];
-  const re = /<script\s+src="(js\/[^"?]+)(?:\?[^"]*)?"/g;
+  const re = /<script\s+src="((?:js|3d)\/[^"?]+)(?:\?[^"]*)?"/g;
   let m;
   while ((m = re.exec(html))) order.push(m[1]);
   return order;
 }
 
+// Stands in for the one part of three.js that needs a graphics card. It still works out every matrix, as the real one does before it draws.
+const STAND_IN_RENDERER = `THREE.WebGLRenderer = function () {
+  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, capabilities: { getMaxAnisotropy: () => 8 },
+    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); this.frames++; } };
+};`;
+
 // Build the sandbox, run every game script in order, then install a seeded Math.random and
 // hand back an object of getters/functions for the live top-level bindings.
-function createGame() {
+// opts.view3d: the 3D page (below). opts.search: that page's address query, '?touch=1' for the touch layout.
+function createGame(opts = {}) {
   const soak = makeSoak();
 
   const store = new Map();
@@ -92,9 +110,29 @@ function createGame() {
     DOMMatrix: soak,  // buildFloor's tiled-floor transform, only on the (unreached) image path
   };
 
+  // The 3D page needs three real things: listeners a test can fire (its camera listens on window), a clock that only moves when the test
+  // says so, and page elements that remember their click handlers. Its console keeps the errors instead of printing them.
+  let page3D = null;
+  if (opts.view3d) {
+    const listeners = {}, els = new Map(), errors = [];
+    let now = 1000;
+    const on = (t, f) => { (listeners[t] || (listeners[t] = [])).push(f); };
+    const el = id => { if (!els.has(id)) els.set(id, makeElement(id, soak)); return els.get(id); };
+    Object.assign(win, { innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, addEventListener: on });
+    Object.assign(sandbox, {
+      addEventListener: on,
+      document: new Proxy({ getElementById: el }, { get: (t, k) => (k in t ? t[k] : soak), set: () => true }),
+      performance: { now: () => now },
+      matchMedia: () => ({ matches: false }),
+      console: Object.assign({}, console, { error: (...a) => { errors.push(a.map(String).join(' ')); } }),
+      location: { hash: '#debug', search: opts.search || '', href: 'http://localhost/3d/' },
+    });
+    page3D = { fire: (type, event) => { for (const f of (listeners[type] || []).slice()) f(event); }, tick: ms => { now += ms; }, el, errors };
+  }
+
   const ctx = vm.createContext(sandbox);
 
-  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, opts.view3d ? '3d/index.html' : 'index.html'), 'utf8');
   const files = scriptOrder(html);
   if (!files.length) throw new Error('headless: no <script src> tags found in index.html');
 
@@ -105,6 +143,7 @@ function createGame() {
     } catch (err) {
       throw new Error('headless: failed loading ' + file + ': ' + err.message);
     }
+    if (/three\.min\.js$/.test(file)) vm.runInContext(STAND_IN_RENDERER, ctx); // before 3d/render3d.js asks for one
   }
 
   // Install the seeded RNG from tools/test_gear.js in place of Math.random, and return a bag
@@ -142,7 +181,7 @@ function createGame() {
     };
   })()`, ctx);
 
-  return { ctx, api: bridge, soak };
+  return page3D ? { ctx, api: bridge, soak, ...page3D } : { ctx, api: bridge, soak };
 }
 
 module.exports = { createGame, scriptOrder, makeSoak, ROOT };
