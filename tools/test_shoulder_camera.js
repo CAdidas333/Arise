@@ -228,6 +228,11 @@ const cases = {
         return JSON.stringify(out); })()`));
       ok(cut[0].near > cut[0].wall && cut[0].near < cut[0].wall + 12 && cut[0].near < cut[0].most, `4. the wall behind him: the near plane is at ${cut[0].near.toFixed(0)}, and the foot of the wall is at ${cut[0].wall.toFixed(0)}`);
       ok(Math.abs(cut[1].near - 40) < 0.01, `4. the wall behind him: it is well behind the camera, yet the near plane is at ${cut[1].near.toFixed(0)}, not 40`);
+      // With his back right against that wall the camera comes in by about a third; out on the floor it stands at its full distance
+      const pull = JSON.parse(at(`(() => { const r = layout.rooms[3], x = (r.x0 + r.x1)/2, y = Math.max(...r.parts.filter(p => p.x0 < x && p.x1 > x).map(p => p.y1)), out = [];
+        for (const back of [21, 400]) { player.x = view3D.px = x; player.y = view3D.py = y - back; Object.assign(view3D, { mix:1, yaw:0, vel:0, swing:null }); for (let i = 0; i < 4; i++) stepCamera3D(5); out.push(view3D.pull); }
+        return JSON.stringify(out); })()`));
+      ok(pull[0] > 0.65 && pull[0] < 0.75 && Math.abs(pull[1] - 1) < 0.001, `4. his back to a wall: the camera stands at ${pull.map(p => p.toFixed(2))} of its distance, expected about 0.7 and 1`);
       ok(!g.errors.length, '4. never hidden: ' + g.errors[0]);
     }
   },

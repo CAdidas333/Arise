@@ -22,7 +22,7 @@ const hubImg3D = new Image(); hubImg3D.src = 'assets/bg/hub.webp';
 // Both cameras share the yaw. The shoulder camera (settings.view) keeps the player's own pitch and zoom in tilt and zoom, so nothing done there changes the high view's.
 const view3D = window.view3D = { yaw: 0, pitch: Math.atan2(300, 400), dist: 500, drag: null,
   mix: 0, shown: 'high',      // 0 the high camera, 1 the shoulder camera, between the two on the way; the setting it was last drawn for
-  tilt: 0, zoom: 1,           // added to the shoulder camera's pitch, and times its distance
+  tilt: 0, zoom: 1, pull: 1,  // added to the shoulder camera's pitch, and times its distance; pull brings it closer when his back is to a wall
   vel: 0, handT: 9,           // how fast it is turning by itself, and the seconds since the player last turned it
   swing: null, settle: false, // the yaw that V or a switch swings it to; V also lets tilt and zoom run back to normal
   px: 0, py: 0, side: 0, near: 40, aspect: 1, shape: null }; // the smoothed hunter, the smoothed side step and near plane, and the shape of the screen
@@ -87,7 +87,7 @@ let viewRun = null; // the dungeon the view was set up for: a different one mean
 function enterView() {
   const v = view3D, d = layout && layout.doors[0];
   viewRun = dungeon;
-  Object.assign(v, { mix: 0, shown: settings.view, vel: 0, handT: 9, swing: null, settle: false, px: player.x, py: player.y, side: 0, near: 40 });
+  Object.assign(v, { mix: 0, shown: settings.view, vel: 0, handT: 9, swing: null, settle: false, px: player.x, py: player.y, side: 0, near: 40, pull: 1 });
   if (settings.view === 'shoulder') v.yaw = d ? yawFacing((d.x0 + d.x1) / 2 - player.x, (d.y0 + d.y1) / 2 - player.y) : 0; // face the first door, so the view swoops down behind him; the high view starts as it always has
 }
 
@@ -129,18 +129,20 @@ function stepView(dt) {
   }
   if (!on && v.mix === 0) return; // the high camera needs nothing below
 
-  const sh = v.shape, d = sh.dist * v.zoom, rx = Math.cos(v.yaw), ry = -Math.sin(v.yaw);
+  const sh = v.shape, d = sh.dist * v.zoom * v.pull, rx = Math.cos(v.yaw), ry = -Math.sin(v.yaw);
   v.tilt = clamp(v.tilt, 0.08 - sh.pitch, 0.9 - sh.pitch); // never flat along the floor, never straight down
   let side = sh.side * d * Math.tan(sh.fov * Math.PI / 360) * v.aspect;
   while (side > 0 && !inMap(v.px + rx * side, v.py + ry * side, 8)) side -= 4; // no room beside him: step in behind him
   v.side += (Math.max(0, side) - v.side) * ease(8);
-  // Never pull the camera in at a wall; cut the wall away instead. When the floor behind him ends before the camera, the near plane moves out to just inside the wall
+  // At a wall the camera comes in by a third at most, and what still stands behind him is cut away: the near plane moves out to just inside the wall.
+  // Coming in all the way would fill the screen with his back; not at all left the bottom quarter of the picture black
   const pitch = sh.pitch + v.tilt, cp = Math.cos(pitch), sp = Math.sin(pitch), r = shoulderRig(v.px, v.py, v.yaw, pitch, d, v.side);
-  const bx = r.ex - player.x, by = r.ey - player.y, far = Math.hypot(bx, by) || 1, end = floorBehind(player.x, player.y, bx / far, by / far, far);
+  const bx = r.ex - player.x, by = r.ey - player.y, far = Math.hypot(bx, by) || 1, full = far / v.pull, end = floorBehind(player.x, player.y, bx / far, by / far, full);
   const back = -bx * ry + by * rx; // how far behind him the camera is, along the view: d * cp once the smoothed point has caught him up
   const most = Math.max(10, back * cp + d * sp * sp - 22); // so he himself is never cut: dist - 22 when he stands still, less while he dashes at the camera
   const want = end < far ? clamp((back * (1 - end / far) + 8) * cp + r.eh * sp, 40, most) : 40;
   v.near = Math.min(v.near + (want - v.near) * ease(10), most);
+  v.pull += (lerp(0.66, 1, end / full) - v.pull) * ease(4);
 }
 
 function canControlCamera() {
@@ -1597,7 +1599,7 @@ function stepCamera3D(dt) {
     camera3D.lookAt(camX, 20, camY);
     lens3D(50, 10);
   } else {
-    const s = view3D.shape, d = s.dist * view3D.zoom, r = shoulderRig(view3D.px, view3D.py, view3D.yaw, s.pitch + view3D.tilt, d, view3D.side);
+    const s = view3D.shape, d = s.dist * view3D.zoom * view3D.pull, r = shoulderRig(view3D.px, view3D.py, view3D.yaw, s.pitch + view3D.tilt, d, view3D.side);
     const q = lerp(1, d / 500, k); // closer in, the same shake would throw the picture further
     camera3D.position.set(lerp(camX + Math.sin(view3D.yaw)*hd, r.ex, k) + sx*q, lerp(20 + Math.sin(view3D.pitch)*view3D.dist, r.eh, k) + sy*q, lerp(camY + Math.cos(view3D.yaw)*hd, r.ey, k));
     camera3D.lookAt(lerp(camX, r.lx, k), lerp(20, r.lh, k), lerp(camY, r.ly, k));
