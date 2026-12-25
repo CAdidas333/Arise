@@ -312,10 +312,12 @@ function readPads() {
 }
 const PAD_PREV = []; // last frame's pressed state, per button: only the frame a button goes down fires
 const padDown = (pad, i) => { const b = pad.buttons && pad.buttons[i]; return !!(b && (b.pressed || ((i === 6 || i === 7) && b.value > 0.5))); }; // triggers can be analogue: value counts as a press
-// Menus: the container the pad drives (hub System menu or pause overlay), else null
+// Menus: the container the pad drives (hub System menu, pause overlay, or the screen that ends a run), else null
+const PAD_SCREENS = ['extraction-overlay', 'victory-overlay', 'death-overlay']; // the ARISE question, GATE CLEARED / RIFT CLOSED, YOU DIED
 function padMenu() {
   if (gameState === 'HUB' && !storyRun) return $('system-menu');
   if (gameState === 'DUNGEON' && paused) return $('pause-overlay');
+  if (gameState === 'DUNGEON') for (const id of PAD_SCREENS) { const el = $(id); if (el && el.style && el.style.display === 'flex') return el; } // only while it is up: without this a hunter on a controller could not answer ARISE or leave the result screen
   return null;
 }
 // Its visible, enabled buttons, in page order
