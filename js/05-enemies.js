@@ -360,6 +360,7 @@ function updateEnemies(dt) {
     if (!e.alive) continue;
     if (e.spawnT > 0) { e.spawnT -= dt; continue; }
     if (e.hitFlash > 0) e.hitFlash -= dt;
+    if (e.recoilT > 0) e.recoilT -= dt;
     e.animT += dt;
     if (e.kx || e.ky) { e.x += e.kx*dt; e.y += e.ky*dt; const k = Math.pow(0.002, dt); e.kx *= k; e.ky *= k; if (Math.abs(e.kx)+Math.abs(e.ky) < 6) e.kx = e.ky = 0; }
     if (e.isBoss && e.staggerCd > 0) e.staggerCd -= dt; // a boss buckling from a counter recovers on its own clock, even while stunned

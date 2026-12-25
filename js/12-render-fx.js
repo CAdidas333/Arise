@@ -26,6 +26,24 @@ function drawPlayer() {
   ctx.globalAlpha = 1;
 }
 
+function drawCut(a) {
+  const { s0, sweep, layers } = cutShape(a);
+  for (const L of layers) {
+    ctx.fillStyle = L.color; ctx.globalAlpha = L.alpha;
+    ctx.beginPath();
+    for (let i = 0; i < CUT_N; i++) {
+      const f = i / (CUT_N - 1), ang = s0 + sweep * f;
+      const x = a.x + Math.cos(ang) * a.r, y = a.y + Math.sin(ang) * a.r;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    for (let i = CUT_N - 1; i >= 0; i--) {
+      const f = i / (CUT_N - 1), ang = s0 + sweep * f, r = a.r - L.thick * cutWidth(f);
+      ctx.lineTo(a.x + Math.cos(ang) * r, a.y + Math.sin(ang) * r);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+}
+
 function drawWorld() {
   const z = camera.zoom, sh = camera.shake;
   ctx.save();
@@ -67,6 +85,7 @@ function drawWorld() {
     }
   }
   for (const a of arcs) { // slash crescents
+    if (a.hero) { drawCut(a); continue; }
     const p = a.t/a.dur, sweep = a.span*Math.min(1, p*2.4), s0 = a.a - a.dir*a.span/2, s1 = s0 + a.dir*sweep, lo = Math.min(s0, s1), hi = Math.max(s0, s1), al = 1-p;
     ctx.strokeStyle = a.color; ctx.globalAlpha = al*0.35; ctx.lineWidth = a.w*1.7;
     ctx.beginPath(); ctx.arc(a.x, a.y, a.r*0.76, lo, hi); ctx.stroke();

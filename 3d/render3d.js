@@ -1290,7 +1290,7 @@ const Fig = (function () {
       else if (o.name) { bones[o.name] = o; o.userData.y0 = o.position.y; }
     });
     if (aura) { const a = new THREE.Mesh(aura === 'ring' ? auraRing : auraDisc, null); a.userData.role = 'aura'; a.position.y = 0.03; fig.add(a); meshes.push(a); }
-    fig.userData = { meshes, bones, pal: null, pals: null, h: t.userData.h, anim: ANIM[t.userData.anim], phase: 0, amp: 0, lx: NaN, ly: 0, dx: 0, dy: 0, wound: false, cast: 0 };
+    fig.userData = { meshes, bones, pal: null, pals: null, h: t.userData.h, anim: ANIM[t.userData.anim], phase: 0, amp: 0, lx: NaN, ly: 0, dx: 0, dy: 0, wound: false, cast: 0, aura: aura ? meshes[meshes.length - 1] : null };
     return fig;
   }
   // Legs follow the ground actually covered, so feet never slide
@@ -1314,8 +1314,10 @@ const Fig = (function () {
       fig.userData.pals = fig.userData.pals.map(p => Object.assign({}, p, { aura: gildedAura }));
       fig.userData.flash = Object.assign({}, flashPal(), { aura: gildedAura });
     }
+    fig.rotation.order = 'YXZ';
     return fig;
   }
+  const flat = new THREE.Vector3(), unlean = new THREE.Quaternion();
   function enemy(fig, e, dt, now) {
     const ud = fig.userData, sz = e.size || 14, grow = e.spawnT > 0 ? Math.max(0, 1 - e.spawnT / 0.55) : 1, k = sz * (0.5 + 0.5 * grow);
     const blink = (e.state === 'wind' || e.state === 'cwind') && S(now * 45) > 0;
@@ -1323,6 +1325,14 @@ const Fig = (function () {
     fig.scale.set(k, k, k);
     fig.position.set(e.x, -(1 - grow) * ud.h * k, e.y);                            // spawning: it rises out of the floor
     if (e.facing && (e.facing.x || e.facing.y)) fig.rotation.y = Math.atan2(e.facing.x, e.facing.y);
+    const rock = recoilOf(e); // struck: it leans away from the blow, squashes and springs upright (drawing only)
+    if (rock) {
+      const yaw = fig.rotation.y, dx = Math.cos(e.recoilA), dz = Math.sin(e.recoilA), c = Math.cos(yaw), s = Math.sin(yaw);
+      fig.rotation.x = (dx * s + dz * c) * rock * 0.5; fig.rotation.z = -(dx * c - dz * s) * rock * 0.5;
+      fig.scale.set(k * (1 + 0.12 * rock), k * (1 - 0.16 * rock), k * (1 + 0.12 * rock));
+      fig.position.x += dx * rock * sz * 0.35; fig.position.z += dz * rock * sz * 0.35;
+    } else { fig.rotation.x = 0; fig.rotation.z = 0; }
+    if (ud.aura) ud.aura.quaternion.setFromUnitVectors(UP, flat.copy(UP).applyQuaternion(unlean.copy(fig.quaternion).invert()).multiply(fig.scale).normalize()); // the ring on the floor stays level while the body above it leans and squashes
     stride(ud, e.x, e.y, sz, dt);
     A.t = e.animT || 0; A.ph = ud.phase; A.amp = ud.amp; A.wind = 0; A.strike = 0; A.dash = (e.state === 'dash' || e.state === 'cdash') ? 1 : 0;
     if (e.isBoss) { ud.cast += (((e.state === 'cast' || e.state === 'swipe' || e.state === 'cwind' || e.state === 'spiral') ? 1 : 0) - ud.cast) * ease(dt, 7); A.wind = ud.cast; }
@@ -2188,6 +2198,39 @@ function drawFx3D() {
     if (typeof arcs !== 'undefined' && arcs) {
       const arcH = lerp(16, 34, smooth01(view3D.mix)); // from behind him a slash low on the floor would hide behind his legs
       for (const a of arcs) {
+        if (a.hero) {
+          const { s0, sweep, layers } = cutShape(a), near = smooth01(view3D.mix), pxH = pxAt(player.x, player.y);
+          const slim = []; // over the shoulder the part of the cut that comes past the camera is kept thin, or it would fill the screen
+          for (let i = 0; i < CUT_N; i++) {
+            const ang = s0 + sweep * i / (CUT_N - 1), px = near > 0 ? pxAt(a.x + Math.cos(ang) * a.r, a.y + Math.sin(ang) * a.r) : 0;
+            slim.push(near > 0 ? lerp(1, 0.62 * Math.pow(Math.min(1, pxH / Math.max(px, 0.01)), 1.6), near) : 1);
+          }
+          for (const L of layers) {
+            ctx.fillStyle = L.color; ctx.globalAlpha = L.alpha;
+            const out = [], inn = [];
+            for (let i = 0; i < CUT_N; i++) {
+              const f = i / (CUT_N - 1), ang = s0 + sweep * f, r = a.r - L.thick * cutWidth(f) * slim[i];
+              const c = Math.cos(ang), s = Math.sin(ang);
+              out.push(toScreen(a.x + c * a.r, a.y + s * a.r, arcH));
+              inn.push(toScreen(a.x + c * r, a.y + s * r, arcH));
+            }
+            let i = 0;
+            while (i < CUT_N) {
+              if (!out[i] || !inn[i]) { i++; continue; }
+              let j = i;
+              while (j < CUT_N && out[j] && inn[j]) j++;
+              if (j - i > 1) {
+                ctx.beginPath();
+                ctx.moveTo(out[i][0], out[i][1]);
+                for (let k = i + 1; k < j; k++) ctx.lineTo(out[k][0], out[k][1]);
+                for (let k = j - 1; k >= i; k--) ctx.lineTo(inn[k][0], inn[k][1]);
+                ctx.closePath(); ctx.fill();
+              }
+              i = j;
+            }
+          }
+          continue;
+        }
         const p = a.t / a.dur;
         const sweep = a.span * Math.min(1, p * 2.4);
         const s0 = a.a - a.dir * a.span / 2;

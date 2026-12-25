@@ -129,6 +129,26 @@ function arisePillar(x, y, big = false) {
   for (let i = 0; i < (big ? 70 : 28); i++) spawnParticle(x+rand(-22,22), y+rand(-10,10), i%3 ? COLORS.accent : '#220044', { vx:rand(-30,30), vy:rand(-520,-120), size:rand(3,9), life:rand(0.5,1.2), type:i%3?'glow':'smoke', drag:0.8 });
 }
 
+// The hunter's own sword cut, drawn as a blade of light: a thin tail, a broad body, a pointed leading edge. Its outer edge is the true reach of the blow.
+// It starts more than half way round, so the freeze when a blow lands shows the cut and not an empty floor. Drawing only.
+const CUT_N = 34;
+function cutShape(a) {
+  const p = a.t/a.dur, fl = FLASH_SCALE[settings.flashes] ?? 1, lit = 0.25 + 0.75*fl, tint = 0.55 + 0.45*fl; // Screen flashes LOW and OFF dim the white edge most, the colour less
+  const thick = Math.min(a.r*0.5, a.w*(a.hero === 2 ? 1.9 : 1.7))*(1 - 0.7*p), al = 1 - p*p;
+  // Laid one over the other they fade from the bright cutting edge to nothing on the inside
+  return { s0:a.a - a.dir*a.span/2, sweep:a.dir*a.span*Math.min(1, 0.55 + p*1.6), layers:[
+    { thick:thick*1.4, color:a.color, alpha:al*0.14*tint }, { thick, color:a.color, alpha:al*0.22*tint }, { thick:thick*0.66, color:a.color, alpha:al*0.34*tint },
+    { thick:thick*0.36, color:a.color, alpha:al*0.5*tint }, { thick:thick*0.2, color:'#ffffff', alpha:al*0.9*lit } ] };
+}
+const cutWidth = f => 1.64*Math.pow(f, 0.9)*(1 - Math.pow(f, 5)); // 0 at the tail, 1 about two thirds along, 0 at the leading point, with no corner in between
+// How far a struck enemy is rocked back right now: 1 at the blow, a small swing the other way, 0 when it is over. Drawing only: the enemy itself never moves for it
+const RECOIL_T = 0.22;
+function recoilOf(e) {
+  if (!(e.recoilT > 0)) return 0;
+  const u = 1 - e.recoilT/RECOIL_T;
+  return (e.recoilK || 0)*(e.isBoss ? 0.4 : 1)*(1 - u)*(1 - u)*Math.cos(u*Math.PI*1.5);
+}
+
 function updateFx(dt) {
   let n = 0;
   for (let i = 0; i < particles.length; i++) {

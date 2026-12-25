@@ -71,7 +71,7 @@ function useSkill(sd) {
       player.anim = 'attack'; player.atkDur = fin ? 0.3 : 0.19; player.atkT = player.atkDur; player.atkDir = step === 1 ? -1 : 1;
       const reach = fin ? 124 : 90, span = fin ? Math.PI*1.3 : Math.PI*0.85;
       movePlayerTo(player.x + cfx*(fin ? 26 : 10), player.y + cfy*(fin ? 26 : 10));
-      arcs.push({ x:player.x, y:player.y-14, a:cang, r:reach, span, dir:player.atkDir, t:0, dur:fin ? 0.26 : 0.17, color:wc, w:fin ? 30 : 18 });
+      arcs.push({ x:player.x, y:player.y-14, a:cang, r:reach, span, dir:player.atkDir, t:0, dur:fin ? 0.26 : 0.17, color:wc, w:fin ? 30 : 18, hero:fin ? 2 : 1 });
       let hits = 0;
       for (const e of liveEnemies()) {
         const ex = e.x-player.x, ey = e.y-player.y, ed = Math.hypot(ex, ey);
@@ -110,7 +110,7 @@ function useSkill(sd) {
         bolt(px, py-12, player.x, player.y-12, COLORS.accent);
         const dx = t.x-player.x, dy = t.y-player.y, d = Math.hypot(dx,dy) || 1;
         player.facing = { x:dx/d, y:dy/d };
-        arcs.push({ x:player.x, y:player.y-14, a:Math.atan2(dy,dx), r:80, span:2.6, dir:i%2?-1:1, t:0, dur:0.2, color:COLORS.accent, w:24 });
+        arcs.push({ x:player.x, y:player.y-14, a:Math.atan2(dy,dx), r:80, span:2.6, dir:i%2?-1:1, t:0, dur:0.2, color:COLORS.accent, w:24, hero:1 });
         damageEnemy(t, dmg*(i ? 0.7 : 1), { kb:260, crit:true }); // a strike from behind always crits
       });
       player.inv = Math.max(player.inv, 0.25); player.anim = 'attack'; player.atkDur = player.atkT = 0.2;

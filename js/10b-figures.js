@@ -470,6 +470,8 @@ function drawEnemy(e) {
   }
   ctx.globalAlpha = grow;
   ctx.save(); ctx.translate(e.x, e.y + (e.isBoss ? 0 : Math.sin(e.animT*6)*1.5)); ctx.scale(grow, grow);
+  const rock = recoilOf(e); // struck: the body is thrown back along the blow, squashed that way, and springs upright
+  if (rock) { const c = Math.cos(e.recoilA), s = Math.sin(e.recoilA); ctx.translate(c*rock*sz*0.35, s*rock*sz*0.35); ctx.rotate(e.recoilA); ctx.scale(1 - 0.26*rock, 1 + 0.2*rock); ctx.rotate(c*rock*0.3 - e.recoilA); }
   if (e.isBoss) {
     drawBoss(e.def.name, sz, e.animT, e.facing.x, e.facing.y, { body: col, dark: e.hitFlash > 0 ? '#ffffff' : '#07070c', light: e.hitFlash > 0 ? '#ffffff' : bossTrim(e.color), eye: e.phase >= 2 ? '#ffee66' : '#ff3344' });
   } else {

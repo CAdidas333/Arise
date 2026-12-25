@@ -12,6 +12,7 @@ function damageEnemy(e, dmg, o = {}) {
   if (direct && player.perfect) { isCrit = true; player.perfect = false; }
   const fd = Math.max(1, Math.floor(dmg * (isCrit ? pCritMult() : 1) * rand(0.93, 1.07)));
   e.hp -= fd; e.hitFlash = 0.12;
+  if (direct) { e.recoilT = RECOIL_T; e.recoilK = isCrit || (o.kb || 0) >= 300 ? 1 : 0.6; e.recoilA = Math.atan2(e.y - (o.oy ?? player.y), e.x - (o.ox ?? player.x)); } // it rocks back from the blow (drawing only, see recoilOf)
   if (!e.isBoss) {
     e.stun = Math.max(e.stun, o.stun ?? 0.12);
     if (o.kb) {
