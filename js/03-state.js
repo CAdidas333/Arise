@@ -71,8 +71,9 @@ function loadGame() {
   if (!d || typeof d !== 'object' || !d.name) return false;
   // A damaged or hand-edited save must still load: every field is read as what it should be, and anything else falls back to a safe value
   const list = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); // 'constructor' and the like are not names the game knows
   const whole = (v, lo = 0, hi = 1e9) => { const n = Math.floor(+v); return Number.isFinite(n) ? clamp(n, lo, hi) : lo; }; // a whole number in range; anything that is not a number counts as the lowest
-  player = createPlayer(String(d.name).slice(0, 16)); // the name box allows 16 letters
+  player = createPlayer(String(d.name).trim().slice(0, 16) || 'Hunter'); // the name box allows 16 letters, and never a blank
   player.level = whole(d.level, 1); player.rank = rankFor(player.level);
   const okColor = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : COLORS.accent; // saved strings end up in markup — keep them inert
   const st = obj(d.stats);
@@ -82,11 +83,11 @@ function loadGame() {
   const bossNames = GATE_DEFS.map(g => g.boss.name);
   player.shadows = list(d.shadows).filter(s => s && typeof s === 'object').slice(0, 40).map(s => ({ name:String(s.name).slice(0, 40), nick:cleanNick(s.nick),
     kind:['melee','ranged','charger','bomber','brute','caster','boss'].includes(s.kind) ? s.kind : shadowKindFor(s.name),
-    damage:+s.damage > 0 ? +s.damage : 5, level:whole(s.level, 1), color:okColor(s.color), size:+s.size > 0 ? +s.size : 14,
-    grade:GRADE_COLOR[s.grade] ? s.grade : (bossNames.includes(s.name) ? 'Marshal' : 'Soldier'), x:0, y:0, active:false, attackCd:0, animT:rand(0,9), facing:{ x:1, y:0 } }));
+    damage:+s.damage > 0 && +s.damage < 1e9 ? +s.damage : 5, level:whole(s.level, 1), color:okColor(s.color), size:+s.size > 0 && +s.size < 200 ? +s.size : 14,
+    grade:own(GRADE_COLOR, s.grade) ? s.grade : (bossNames.includes(s.name) ? 'Marshal' : 'Soldier'), x:0, y:0, active:false, attackCd:0, animT:rand(0,9), facing:{ x:1, y:0 } }));
   if (d.v >= 17) {
     player.xp = whole(d.xp); player.skillPoints = whole(d.skillPoints);
-    for (const id in obj(d.tree)) if (NODE[id]) player.tree[id] = clamp(d.tree[id]|0, 0, NODE[id].max);
+    for (const id in obj(d.tree)) if (own(NODE, id)) player.tree[id] = clamp(d.tree[id]|0, 0, NODE[id].max);
     // Saves from before skill points were slowed to one per 2 levels: refund everything at the new rate
     const allowed = Math.floor(player.level/2), spent = Object.values(player.tree).reduce((a, b) => a + b, 0);
     if ((d.spv|0) < 2 && spent + player.skillPoints > allowed) {
@@ -111,7 +112,7 @@ function loadGame() {
   for (const g of GATE_DEFS) if (sd.gates && sd.gates[g.id] === true) player.story.gates[g.id] = true;
   player.story.arose = sd.arose === true;
   const set = obj(d.settings); // only the settings the game has; a volume is a number from 0 to 1 (anything else would stop the sound engine starting)
-  for (const k in settings) if (k in set) settings[k] = set[k];
+  for (const k in settings) if (typeof set[k] === typeof settings[k]) settings[k] = set[k]; // a list or a number where a word belongs is ignored
   for (const k of ['music', 'sfx']) settings[k] = Number.isFinite(settings[k]) ? clamp(settings[k], 0, 1) : k === 'music' ? 0.4 : 0.6;
   if (!AIM_MODES.includes(settings.aim)) settings.aim = 'auto';
   if (settings.hunter !== 'classic') settings.hunter = 'new';

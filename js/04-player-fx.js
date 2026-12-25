@@ -44,7 +44,7 @@ const pDefense  = () => player.stats.VIT*0.8 * (1 + 0.1*tr('aegis')) * (1 + gear
 const cdMult    = () => (1 - 0.04*tr('flow')) * (1 - Math.min(0.25, gearMod('cdr')));
 const armyCap   = () => 6 + 2*tr('army');
 const rankFor   = lvl => { for (let i = RANKS.length-1; i >= 0; i--) if (lvl >= RANK_LEVELS[i]) return RANKS[i]; return 'E'; };
-const healPlayer = n => { player.hp = Math.min(player.maxHp, player.hp + n); };
+const healPlayer = n => { if (gameState === 'DUNGEON' && dungeon && dungeon.state === 'dead') return; player.hp = Math.min(player.maxHp, player.hp + n); }; // nothing heals a fallen hunter: an orb still in the air or a late level-up put health back under the death screen
 
 function gainUlt(n) {
   if (player.level < SKILL.ult.unlockLevel || player.ultT > 0 || player.ult >= 100) return;

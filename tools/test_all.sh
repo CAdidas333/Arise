@@ -18,9 +18,10 @@ if out=$(node -e "require('./tools/lib/headless.js').createGame()" 2>&1); then n
 
 # The 3D page is generated from index.html: rebuild it and see that nothing changed. A stale copy is put back, so this check never edits the tree.
 keep=$(mktemp) && cp 3d/index.html "$keep"
+trap 'cp "$keep" 3d/index.html; rm -f "$keep"; exit 1' INT TERM # stopped half way: the page is still put back
 if python3 tools/sync3d.py >/dev/null 2>&1 && cmp -s 3d/index.html "$keep"; then note 3d-page "in step with index.html"
 else note 3d-page "FAIL: 3d/index.html is not what tools/sync3d.py builds (run tools/stamp.sh)"; failed="$failed 3d-page"; fi
-cp "$keep" 3d/index.html; rm -f "$keep"
+cp "$keep" 3d/index.html; rm -f "$keep"; trap - INT TERM
 
 n=0
 for f in tools/test_*.js; do

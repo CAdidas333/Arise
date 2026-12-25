@@ -140,6 +140,16 @@ try {
   loadWith(d => { d.gold = 12.9; d.level = 31.7; d.name = 'A&B <3'; });
   ok(api.player.gold === 12 && api.player.level === 31 && api.player.name === 'A&B <3', 'a fraction was not rounded down, or a plain name was changed');
 
+  // names that every object carries, lists where a word belongs, and numbers without end (from the review of pull request 5)
+  loadWith(d => { d.settings = { shake:['full'], flashes:['low'], numbers:['off'], music:[0.3] }; });
+  ok(at('settings.shake') === defaults.shake && at('settings.flashes') === defaults.flashes && at('settings.music') === defaults.music, `a list was taken as a setting: ${at('JSON.stringify(settings)')}`);
+  ok(at('tabControls()').includes('Screen shake'), 'the CONTROLS tab cannot be drawn after a damaged setting');
+  loadWith(d => JSON.stringify(d).replace(/"tree":\{[^}]*\}/, '"tree":{"constructor":2,"toString":1,"edge":1}'));
+  ok(JSON.stringify(api.player.tree) === '{"edge":1}', `skill tree not cleaned: ${JSON.stringify(api.player.tree)}`);
+  loadWith(d => { d.shadows = [Object.assign({}, d.shadows[0], { grade:'constructor', damage:'1e999', size:'1e999' })]; });
+  ok(api.player.shadows[0].grade === 'Soldier' && api.player.shadows[0].damage === 5 && api.player.shadows[0].size === 14, `shadow not cleaned: ${JSON.stringify(api.player.shadows[0])}`);
+  for (const blank of [[], [''], '   ']) { loadWith(d => { d.name = blank; }); ok(api.player.name === 'Hunter', `a blank name loaded as ${JSON.stringify(api.player.name)}`); }
+
   // 6. the older-save paths still work: a save from before V17 gets its skill points, and an over-spent tree is refunded
   loadWith(d => { d.v = 16; });
   ok(api.player.xp === 0 && api.player.skillPoints === 15 && api.player.potions === 2 && Object.keys(api.player.tree).length === 0, 'a V16 save was not upgraded');

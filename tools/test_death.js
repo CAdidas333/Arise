@@ -81,7 +81,15 @@ try {
   fall();
   stillFallen('a bomber blast after the fall');
 
-  // 6. back in the hub and into a new gate, hits land again
+  // 6. nothing heals him after the fall: a health orb already in the air, and a level-up from a late kill
+  p = bossFight();
+  fall();
+  at("orbs.push({ type:'hp', val:0, x:player.x, y:player.y, vx:0, vy:0, t:1 }); for (let i = 0; i < 30; i++) step(1/60);");
+  ok(at('orbs.length') === 0 && p.hp === 0, `a health orb put ${p.hp} health on a fallen hunter`);
+  at('playerGainXp(player.xpToNext - player.xp + 1)');
+  ok(p.hp === 0, `a level-up put ${p.hp} health on a fallen hunter`);
+
+  // 7. back in the hub and into a new gate, hits land again
   at('returnToHub()'); api.startDungeon(api.GATE_DEFS[0]);
   at('(() => { const e = makeEnemy(dungeon.gate.enemies[0], player.x + 60, player.y, { scale:1 }); e.spawnT = 0; enemies.push(e); damageEnemy(e, 1e9, { crit:false }); })()');
   ok(api.run.kills === 1, 'a hit did not land in the gate after a fall');
