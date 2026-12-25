@@ -322,9 +322,11 @@ function returnToHub() {
 
 // --- BOONS ---
 function showBoons() {
-  dungeon.state = 'boon';
   const pool = BOONS.filter(b => b.instant ? player.hp < player.maxHp*0.8 : (run.boons[b.id] || 0) < b.max), picks = [];
   while (picks.length < 3 && pool.length) picks.push(pool.splice(randInt(0, pool.length-1), 1)[0]);
+  // Deep in the Demon Castle every boon can be at its cap with the hunter in good health: nothing is left to offer, so the next floor simply starts (an empty reward screen could not be left)
+  if (!picks.length) { dungeon.state = 'fight'; dungeon.wait = 1.2; say('wave_clear'); return; }
+  dungeon.state = 'boon';
   dungeon.picks = picks;
   $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${run.boons[b.id] ? `OWNED ×${run.boons[b.id]} · ` : ''}[ ${i+1} ]</div></div>`).join('');
   show('boon-overlay', 'flex'); playSfx('boon'); say('reward'); mouse.down = false; touchAttack = false;
