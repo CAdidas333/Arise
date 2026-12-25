@@ -6,6 +6,7 @@
 // o: { crit, kb, ox, oy, stun, shadow (dealt by a shadow), indirect (explosion / chain / nova), chained }
 function damageEnemy(e, dmg, o = {}) {
   if (!e.alive || e.spawnT > 0) return;
+  if (dungeon && dungeon.state === 'dead') return; // the hunter has fallen: a shadow's hit, a shot in the air or a blast on a timer landing after that must not kill the boss and clear the gate
   const direct = !o.shadow && !o.indirect;
   let isCrit = o.crit ?? (Math.random() < pCrit());
   if (direct && player.perfect) { isCrit = true; player.perfect = false; }
