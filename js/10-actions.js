@@ -161,6 +161,7 @@ $('system-menu').addEventListener('click', e => {
     case 'gear-sell-weaker': sellWeakerGear(); break;
     case 'aim': cycleAim(); break;
     case 'look': cycleLook(); break;
+    case 'view': cycleView(); break;
     case 'shake': cycleShake(); break;
     case 'flashes': cycleFlashes(); break;
     case 'numbers': toggleNumbers(); break;
@@ -191,6 +192,7 @@ function applySettings() {
   $('vol-music-pause').value = Math.round(settings.music*100); $('vol-sfx-pause').value = Math.round(settings.sfx*100);
   if (musicGain) { musicGain.gain.value = settings.music; sfxGain.gain.value = settings.sfx; }
   $('pause-aim').textContent = 'AIM: ' + settings.aim.toUpperCase(); $('pause-aim').style.display = isMobile ? 'none' : ''; $('pause-controls').style.display = isMobile ? 'none' : '';
+  $('pause-view').textContent = 'CAMERA: ' + settings.view.toUpperCase(); $('pause-view').style.display = window.view3D ? '' : 'none'; // only the 3D page has two cameras
 }
 function cycleAim() {
   settings.aim = AIM_MODES[(AIM_MODES.indexOf(settings.aim)+1) % AIM_MODES.length];
@@ -201,6 +203,12 @@ function cycleLook() {
   settings.hunter = settings.hunter === 'classic' ? 'new' : 'classic';
   saveGame(); playSfx('ui');
   toast(settings.hunter === 'classic' ? 'HUNTER LOOK: CLASSIC' : 'HUNTER LOOK: NEW', 'blue', 2000);
+}
+// The 3D view's camera: from above, or close behind the hunter's shoulder
+function cycleView() {
+  settings.view = settings.view === 'shoulder' ? 'high' : 'shoulder';
+  saveGame(); playSfx('ui'); applySettings();
+  toast(settings.view === 'shoulder' ? 'CAMERA: SHOULDER' : 'CAMERA: HIGH', 'blue', 2000);
 }
 // Screen shake cycles full, low, off with a toast
 function cycleShake() {
@@ -286,6 +294,7 @@ function onKey(key, e) {
   if (key === 'tab') { e.preventDefault(); return; }
   if (key === 'escape' || key === 'p') { e.preventDefault(); togglePause(); return; }
   if (paused) return; // block all input while paused
+  if (key === 'b' && window.view3D) { cycleView(); return; } // the 2D page has one camera, so there B does nothing
   if (dungeon.state === 'boon') { const i = ['1','2','3'].indexOf(key); if (i >= 0) chooseBoon(i); return; }
   if (key === ' ' || key === 'shift') { e.preventDefault(); dodge(); return; }
   if (key === 'x' || key === 'j') { useSkill(SKILL.slash); return; }
@@ -343,16 +352,18 @@ function padShowFocus(bs) {
 // The player's pad: stick to move, the face buttons and shoulders to act, Start to pause
 function pollPad(pads = readPads()) {
   const pad = pads && (pads.find(p => p && p.mapping === 'standard') || pads.find(p => p));
+  padLook.x = padLook.y = 0;
   if (!pad) { padMove.active = false; padAttack = false; return; }
   const ax = pad.axes || [], len = Math.hypot(ax[0] || 0, ax[1] || 0);
   if (len > 0.2) { padMove.active = true; padMove.dx = ax[0] || 0; padMove.dy = ax[1] || 0; } // raw values: updatePlayer caps the length at 1, so a light push walks slower
   else padMove.active = false;
+  if (pad.mapping === 'standard') { const rx = ax[2] || 0, ry = ax[3] || 0; if (Math.abs(rx) > 0.2) padLook.x = rx; if (Math.abs(ry) > 0.2) padLook.y = ry; } // each way on its own, so a turn does not drift up or down; on any other pad axes 2 and 3 can be the triggers
   const inRun = gameState === 'DUNGEON' && !storyRun;
   padAttack = !!inRun && !!dungeon && dungeon.state === 'fight' && padDown(pad, 0); // A held keeps the attack going
   const boon = !!(inRun && dungeon && dungeon.state === 'boon'); // a reward is up: the shoulders pick one
   const keyFor = i => i === 0 ? (inRun ? 'x' : 'enter') : i === 1 ? ' ' : i === 2 ? 'e' : i === 3 ? 'r'
     : i === 4 ? (boon ? '1' : '2') : i === 5 ? (boon ? '2' : '3') : i === 6 ? (boon ? '3' : '4')
-    : i === 7 ? '5' : i === 9 ? 'escape' : i === 13 ? 'f' : null;
+    : i === 7 ? '5' : i === 9 ? 'escape' : i === 11 ? 'b' : i === 13 ? 'f' : null;
   const box = padMenu();
   if (!box) { padFocus = -1; padLight(null); } // no menu: the highlight starts fresh and no outline is left behind
   for (let i = 0; i < 17; i++) {
@@ -393,6 +404,7 @@ $('pause-quit').addEventListener('click', () => { if (dungeon && dungeon.endless
 $('hud-pause-btn').addEventListener('click', togglePause);
 $('pause-aim').addEventListener('click', cycleAim);
 $('pause-photo').addEventListener('click', enterPhoto);
+$('pause-view').addEventListener('click', cycleView);
 for (const t of ['mousedown', 'touchstart']) addEventListener(t, e => { if (photoMode) { exitPhoto(); e.preventDefault(); e.stopPropagation(); } }, true); // a click or tap leaves photo mode and nothing else
 $('pause-fullscreen').addEventListener('click', () => {
   const el = document.documentElement;
