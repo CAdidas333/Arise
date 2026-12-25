@@ -151,6 +151,13 @@ const cases = {
     hold('C', () => at('keys.c = true; stepCamera3D(0.05); keys.c = false'), -0.11);
     hold('the right stick', () => at('padLook.x = 0.5; stepCamera3D(0.05); padLook.x = 0'), -0.035);
 
+    // After a long drag the pointer rests at the side of the screen. That is not aiming: the view must not go on turning after it
+    at('player.target = null; mouse.lastMove = -99;'); g.fire('mousedown', g.ev({ button: 2, clientX: 640, clientY: 400 })); for (let x = 670; x <= 940; x += 30) { g.fire('mousemove', g.ev({ clientX: x, clientY: 400 })); g.run(1 / 60); } g.fire('mouseup', g.ev({ button: 2 }));
+    y0 = yaw(); g.run(4); ok(Math.abs(yaw() - y0) < 0.01, `3. by hand: the view turned another ${(yaw() - y0).toFixed(2)} rad by itself after a right-drag`);
+    // Two fingers: sideways turns it the way one finger does, a pinch zooms it, between 0.6 and 1.6
+    y0 = yaw(); g.fire('touchstart', g.ev({ touches: [T(1, 400, 300), T(2, 600, 300)] })); g.fire('touchmove', g.ev({ touches: [T(1, 450, 300), T(2, 650, 300)] })); ok(Math.abs(yaw() - y0 + 0.4) < 1e-9 && at('view3D.zoom') === 1, `3. by hand: two fingers 50 to the right turned the yaw by ${yaw() - y0}, zoom ${at('view3D.zoom')}`);
+    g.fire('touchmove', g.ev({ touches: [T(1, 500, 300), T(2, 600, 300)] })); ok(at('view3D.zoom') === 1.6, `3. by hand: fingers brought from 200 to 100 apart zoomed to ${at('view3D.zoom')}, not the 1.6 limit`); g.fire('touchend', g.ev({ touches: [] })); at('view3D.zoom = 1;');
+
     // Small things that must turn nothing: a tap, a right click (it dodges), a finger that did not begin on the game view
     at('player.target = null; view3D.vel = 0; dungeon.state = "fight"; player.dodgeCd = 0;'); y0 = yaw(); const t0 = at('view3D.tilt');
     g.fire('touchstart', g.ev({ touches: [T(1, 500, 300)] })); g.fire('touchmove', g.ev({ touches: [T(1, 505, 304)] })); g.fire('touchend', g.ev({ touches: [] }));
@@ -261,6 +268,12 @@ const cases = {
     // The CONTROLS tab
     for (const [v, word, finger] of [['high', 'HIGH', 'TWO FINGERS'], ['shoulder', 'SHOULDER', 'ONE FINGER']]) {
       const h = at(`settings.view = '${v}'; tabControls()`); ok(new RegExp(`data-act="view">${word}<`).test(h) && h.includes(finger) && h.includes('PRESS RIGHT STICK') && h.includes('RIGHT-DRAG'), `6. the CONTROLS tab lacks its camera rows for ${v}`);
+    }
+
+    // On a phone: the one-time toast says how this camera turns
+    for (const [v, want] of [['shoulder', 'DRAG: LOOK AROUND · PINCH: ZOOM'], ['high', 'TWO FINGERS: TURN THE VIEW · PINCH: ZOOM']]) {
+      const p = open3D(375, 812, v, { search: '?touch=1' }); p.at('globalThis.said = []; toast = t => { said.push(t); }; startDungeon(GATE_DEFS[0]); draw(); draw();');
+      ok(p.at('said.filter(t => /PINCH/.test(t)).join()') === want && !p.errors.length, `6. the phone toast for ${v}: ${p.at('said.join(" | ")')} ${p.errors[0] || ''}`);
     }
 
     // Saves

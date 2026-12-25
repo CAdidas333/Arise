@@ -253,7 +253,7 @@ function tabRecord() {
 }
 
 function tabControls() {
-  const v3 = !!window.view3D, near = settings.view === 'shoulder'; // the camera rows belong to the 3D page only
+  const v3 = !!window.view3D, shoulder = settings.view === 'shoulder'; // the camera rows belong to the 3D page only
   const k = (what, keys) => `<div class="stat-row"><span class="stat-name" style="letter-spacing:1px">${what}</span><span class="stat-value" style="font-size:12px">${keys}</span></div>`;
   const or = ' <span style="opacity:.4;font-family:Rajdhani,sans-serif">or</span> ';
   const left = '<h3>Keyboard + Mouse</h3>' + k('Move', 'W A S D' + or + 'ARROWS') + k('Attack (hold it down)', 'X' + or + 'J' + or + 'CLICK')
@@ -270,10 +270,10 @@ function tabControls() {
   const flashText = { full:'Big hits and skills flash the screen.', low:'Softer flashes.', off:'The screen never flashes.' }[settings.flashes]; // Screen flashes: full, softer, or none
   const numbersText = { on:'Numbers rise from every hit.', off:'No damage numbers; messages such as PERFECT DODGE still show.' }[settings.numbers]; // Damage numbers: on or off
   const rumbleText = { on:'The controller rumbles on big hits.', off:'No rumble.' }[settings.rumble]; // Controller rumble: on or off
-  const right = '<h3>Touch</h3>' + k('Move and aim', 'LEFT STICK') + k('Attack (hold it down)', '⚔️') + k('Dodge', '🏃') + k('Skills', '💨 🗡️ 👑 ☠️') + k('Awakening', '👁️') + k('Healing potion', '✚') + k('Arise a fallen shadow', 'ARISE BUTTON') + (v3 ? k('Turn the camera', near ? 'ONE FINGER' : 'TWO FINGERS') : '')
+  const right = '<h3>Touch</h3>' + k('Move and aim', 'LEFT STICK') + k('Attack (hold it down)', '⚔️') + k('Dodge', '🏃') + k('Skills', '💨 🗡️ 👑 ☠️') + k('Awakening', '👁️') + k('Healing potion', '✚') + k('Arise a fallen shadow', 'ARISE BUTTON') + (v3 ? k('Turn the camera', shoulder ? 'ONE FINGER' : 'TWO FINGERS') : '')
     + '<h3>Settings</h3>' + (isMobile ? '' : `<div class="stat-row"><span class="stat-name">Aim</span><button class="sys-btn" data-act="aim">${settings.aim.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${aimText}</div>`)
     + `<div class="stat-row"><span class="stat-name">Hunter look</span><button class="sys-btn" data-act="look">${settings.hunter === 'classic' ? 'CLASSIC' : 'NEW'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${settings.hunter === 'classic' ? 'The original stick-figure hunter.' : 'The hunter with a full body.'}</div>`
-    + (v3 ? `<div class="stat-row"><span class="stat-name">Camera</span><button class="sys-btn" data-act="view">${near ? 'SHOULDER' : 'HIGH'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${near ? 'Close behind the hunter. It turns with the fight.' : 'From above, as always.'}</div>` : '')
+    + (v3 ? `<div class="stat-row"><span class="stat-name">Camera</span><button class="sys-btn" data-act="view">${shoulder ? 'SHOULDER' : 'HIGH'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shoulder ? 'Close behind the hunter. It turns with the fight.' : 'From above, as always.'}</div>` : '')
     + `<div class="stat-row"><span class="stat-name">Screen shake</span><button class="sys-btn" data-act="shake">${settings.shake.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shakeText}</div>`
     + `<div class="stat-row"><span class="stat-name">Screen flashes</span><button class="sys-btn" data-act="flashes">${settings.flashes.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${flashText}</div>`
     + `<div class="stat-row"><span class="stat-name">Damage numbers</span><button class="sys-btn" data-act="numbers">${settings.numbers.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${numbersText}</div>`

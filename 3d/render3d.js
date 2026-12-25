@@ -171,7 +171,10 @@ window.addEventListener('mousemove', e => {
     view3D.drag.y = e.clientY;
     view3D.drag.moved += Math.hypot(dx, dy);
     if (settings.view === 'shoulder') { // drag right to look right, down to look down from higher up. Under 6 pixels it may still be a right click, the dodge, and turns nothing
-      if (view3D.drag.moved >= 6) { turnedByHand(); view3D.yaw -= dx * 0.0045; view3D.tilt += dy * 0.003; }
+      if (view3D.drag.moved >= 6) {
+        turnedByHand(); view3D.yaw -= dx * 0.0045; view3D.tilt += dy * 0.003;
+        mouse.lastMove = -99; // turning the view is not aiming: with AIM: AUTO he would face the pointer where the drag left it, and the view would go on turning after him
+      }
       return;
     }
     turnedByHand();
@@ -221,16 +224,16 @@ function viewTouchUpdate(e) {
     if (n === 0) a = t; else if (n === 1) b = t;
     n++;
   }
-  const near = settings.view === 'shoulder';
-  if (near && n === 1 && canControlCamera()) viewFinger(a, e); else { viewTouch.one = null; viewTouch.turn = false; }
+  const close = settings.view === 'shoulder';
+  if (close && n === 1 && canControlCamera()) viewFinger(a, e); else { viewTouch.one = null; viewTouch.turn = false; }
   if (n !== 2 || !canControlCamera()) { viewTouch.ids = null; return; }
   const x = (a.clientX + b.clientX) / 2, d = Math.max(24, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
   const ids = a.identifier + ':' + b.identifier;
   if (viewTouch.ids === ids) { // the same two fingers as last time: apply what changed
     turnedByHand();
-    view3D.yaw += (x - viewTouch.x) * (near ? -0.008 : 0.008); // the shoulder view turns the way one finger turns it
+    view3D.yaw += (x - viewTouch.x) * (close ? -0.008 : 0.008); // the shoulder view turns the way one finger turns it
     if (Math.abs(d - viewTouch.d) > 3) { // a few pixels of slack, so a plain sideways drag does not also zoom
-      if (near) view3D.zoom = clamp(view3D.zoom * viewTouch.d / d, 0.6, 1.6);
+      if (close) view3D.zoom = clamp(view3D.zoom * viewTouch.d / d, 0.6, 1.6);
       else view3D.dist = Math.max(260, Math.min(900, view3D.dist * viewTouch.d / d));
       viewTouch.d = d;
     }
