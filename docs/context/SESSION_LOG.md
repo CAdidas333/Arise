@@ -1,5 +1,11 @@
 # Arise — Session Log
 
+## Session 11, close: 2026-11-14 to 2026-12-25
+
+- **11-14:** Kevin's idea K1 (from a Unity game video) recorded and answered through the KevinNotary session: an over-the-shoulder 3D camera and punchier sword hits, queued. Chris's pace limit on the AAA look recorded (be045c7, 3526be0, memory `arise-aaa-pace`).
+- **11-13 23:15 to 12-25:** parked by Houston for Mac load; nothing built.
+- **12-25 01:55:** Chris reopened the session at 79 percent context, past the 75 percent renew line, so it wrapped and renewed instead of starting K1. No status report was generated.
+
 ## Session 11, 2026-11-13 (Chris used a held reset at 17:25: "burn the week"; Houston runs games as 2 lanes, Claude-heavy, Mac-light)
 
 ### What Changed

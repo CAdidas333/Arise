@@ -1,23 +1,27 @@
 # Next Session Handoff
-_Written: 2026-11-13 21:40 (Friday) by Session 11, refreshed at Houston's request (the drift watch saw the 11-01 version).
-Supersedes earlier versions._
+_Written: 2026-12-25 02:00 (Friday) by Session 11, wrapped for renewal at 79 percent context, for Chris Whitney. Supersedes earlier versions._
 
 ## Where we left off
-**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261113223606, `main` = `v18-world` = 35a86e3 (F26 to F36).
-**Shipped 11-13 22:4x:** F32 controller in the hub and pause menus, F33 controller rumble
-(setting ON/OFF), F34 Recent runs in STATUS, F35 Photo mode (pause menu), F36 RECORD fight tips. Built 11-13 by four cloud runs
-(GitHub PRs 1 to 4) and two Claude sub-agents, each reviewed line by line; per-PR test runs all passed in the cloud, and the quick
-local checks on the combined code passed (gamepad 36, rumble 17, recent runs 19, photo mode 16, comfort settings 31).
-**How they shipped (the pattern for next time):** the full local suite, `tools/stamp.sh`, one muted browser check of both views (pause → PHOTO MODE; a
-controller-menu pass with a fake pad; STATUS shows Recent runs; RECORD shows a tip for a slain enemy), then
-`git branch -f main v18-world && git push origin main`, `gh run watch`, stamp on both public pages, a LIVE line in the night log.
-Free rein and Houston's proxy (CLAUDE.md top rule, 11-09) cover the ship. The full run was queued at 18:11 and died with the
-21:00 restart before it started.
-**Machine rules (11-13, Houston burn con, `_brain/Decisions/2026-11-13-Burn-And-Games.md`):** Claude-heavy, Mac-light; at most
-2 game lanes (Arise is lane 2); cloud runs for heavy work where the repo is on GitHub; a local heavy job only on the charger,
-battery 50%+, 1-minute load under 12, with power and load on its START line, one machine-wide; yield when load passes 12.
-The slot check lives in the session scratchpad (`slot2.py`) and is wiped by every restart: rebuild it from the S11 session log
-description (hold/lift in broadcast.md, no open START in the last 80 log lines, a START older than 3 hours is stale).
+**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261113223606, everything through F36 (last ship 11-13: controller menus F32,
+rumble F33, Recent runs F34, Photo mode F35, RECORD fight tips F36). `main` = e476c66; `v18-world` is ahead by docs only.
+Houston parked Arise 11-13 23:15 for Mac load; nothing was built from then until 12-25. Chris reopened this session on 12-25 01:55.
+Nothing is in flight: no worker, no cloud run, no preview server, no uncommitted work.
+
+**Rules in force on 12-25 (read the last two headings of `_brain/Comms/broadcast.md` first):**
+- Usage burn through Sunday 12-27 21:00 (Chris, typed; Houston S85 01:42): take unblocked work now, Claude sub-agents fine for code,
+  tests and reviews (up to 5 at once), commit and push every step. Nothing to production without Houston's line or Chris's words, so
+  stage on `v18-world` and card Houston (`decide.py add --from arise --to houston`) before pushing `main`.
+- Heavy local jobs (full suites, browser checks): one machine-wide, AVL build 78 first, only on AC with battery 50%+ and memory 20%+
+  free. At 01:55 the Mac was at load 738. Cloud runs (below) keep the Mac out of it.
+- Chris's pace limit on the AAA look (11-14): a little at a time over many months, never most of his usage in Arise. It still holds
+  during a burn: one modest, finished piece at a time.
+- New since the last ship: every shipped change republishes a **living walkthrough with real screenshots** (one per project, fixed
+  claude.ai artifact link, copy in `docs/walkthroughs/`; skill `living-walkthrough`). Arise has none yet: make it with the next ship.
+- New since the last ship: managers keep conclusions, not raw output: send test runs, logs and live checks to a `reader` sub-agent.
+
+**The ship pattern that works:** brief, build (worker, sub-agent or cloud run), review every line, full suite (`tools/test_*.js`, 19 files),
+`tools/stamp.sh`, muted browser check of both views, card Houston, then `git branch -f main v18-world && git push origin main`,
+`gh run watch`, the stamp on both public pages, a LIVE line in the night log, walkthrough, docs.
 
 ### Try this first (for Chris, plain words)
 1. **On an iPad:** it works now (before 10-27 an iPad held sideways got no joystick or buttons).
@@ -47,8 +51,9 @@ description (hold/lift in broadcast.md, no open START in the last 80 log lines, 
 20. **(New 11-13) RECORD:** each enemy you have met shows a one-line fight tip under its name.
 
 ## Ranked next actions
-0. **Kevin's idea K1 (11-14):** when Houston clears the Mac, brief and build (a) an optional over-the-shoulder camera in the 3D
-   view and (b) punchier sword hits; tell Kevin through the KevinNotary session when they are live. Unity is Chris's call.
+0. **Kevin's idea K1 (11-14), next up and not started (no brief yet):** (a) an optional over-the-shoulder camera in the 3D view, then
+   (b) punchier sword hits (bigger slash arcs, enemies react more; feel only, no damage change). Two separate small pieces. Kevin was
+   promised both, so tell him through the newest KevinNotary session when each is live. Unity is Chris's call.
    Chris's limit (11-14): the AAA look comes a little at a time over many months; never spend most of the week's usage on Arise.
 1. **When Chris has played, tune from what he says** (F12 boss fights, F11 square-up and counter, E1 too easy, E2 first boss,
    E4 rooms per gate, E5 gear drops). Do not make enemies hit harder before he has (his word, 2026-10-12). Levers when he asks:
