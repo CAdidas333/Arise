@@ -120,6 +120,7 @@ function loadGame() {
   if (!Object.prototype.hasOwnProperty.call(FLASH_SCALE, settings.flashes)) settings.flashes = 'full'; // bad or missing screen flash setting defaults to full
   if (settings.numbers !== 'off') settings.numbers = 'on'; // damage numbers default on
   if (settings.rumble !== 'off') settings.rumble = 'on'; // controller rumble default on
+  settings.view = set.view === 'shoulder' ? 'shoulder' : 'high'; // the 3D view's camera: from above unless the save says the shoulder one
   const hs = obj(d.highScores), qp = obj(d.questProgress); // records and quest counts are shown in the menu: whole numbers only, and the best gate is a rank or '-'
   for (const k in highScores) if (k !== 'bestGate') highScores[k] = whole(hs[k]);
   highScores.bestGate = RANKS.includes(hs.bestGate) ? hs.bestGate : '-';
@@ -215,6 +216,7 @@ const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || ('onto
   || (navigator.maxTouchPoints > 1 && matchMedia('(pointer: coarse)').matches) || /[?&]touch=1/.test(location.search);
 const touchJoystick = { active:false, dx:0, dy:0 };
 const padMove = { active:false, dx:0, dy:0 }; // left stick: the pad walks the hunter exactly like the touch stick
+const padLook = { x:0, y:0 }; // right stick: turns the 3D view's camera (3d/render3d.js reads it); the 2D game has nothing to turn
 let padAttack = false; // A is held down: keep attacking
 addEventListener('gamepadconnected', () => toast('CONTROLLER CONNECTED', 'blue', 2000)); // a pad was switched on
 

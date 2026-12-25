@@ -253,24 +253,27 @@ function tabRecord() {
 }
 
 function tabControls() {
+  const v3 = !!window.view3D, shoulder = settings.view === 'shoulder'; // the camera rows belong to the 3D page only
   const k = (what, keys) => `<div class="stat-row"><span class="stat-name" style="letter-spacing:1px">${what}</span><span class="stat-value" style="font-size:12px">${keys}</span></div>`;
   const or = ' <span style="opacity:.4;font-family:Rajdhani,sans-serif">or</span> ';
   const left = '<h3>Keyboard + Mouse</h3>' + k('Move', 'W A S D' + or + 'ARROWS') + k('Attack (hold it down)', 'X' + or + 'J' + or + 'CLICK')
     + k('Dodge', 'SPACE' + or + 'SHIFT') + k('Skills', '1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5') + k('Awakening, when the purple bar is full', 'R')
     + k('Arise a fallen shadow (stand on the wisp)', 'E') + k('Healing potion', 'F') + k('Pause', 'ESC' + or + 'P') + k('Change aim mode', 'M') + k('Pick a reward between waves', '1 &nbsp; 2 &nbsp; 3')
+    + (v3 ? k('Turn the camera', 'Z &nbsp; C' + or + 'RIGHT-DRAG') + k('Swing the camera behind you', 'V') + k('Camera: high or shoulder', 'B') : '')
     + '<h3>Controller</h3>' + k('Move', 'LEFT STICK') + k('Attack (hold it down)', 'A')
     + k('Dodge', 'B') + k('Arise a fallen shadow (stand on the wisp)', 'X') + k('Awakening, when the purple bar is full', 'Y')
     + k('Skills', 'LB &nbsp; RB &nbsp; LT &nbsp; RT') + k('Pick a reward between waves', 'LB &nbsp; RB &nbsp; LT')
-    + k('Healing potion', 'D-PAD DOWN') + k('Pause', 'START');
+    + k('Healing potion', 'D-PAD DOWN') + k('Pause', 'START') + (v3 ? k('Turn the camera', 'RIGHT STICK') + k('Camera: high or shoulder', 'PRESS RIGHT STICK') : '');
   const slider = (id, label) => `<div class="stat-row"><span class="stat-name">${label}</span><span class="audio-ctrl"><input type="range" data-set="${id}" min="0" max="100" value="${Math.round(settings[id]*100)}" style="width:150px"></span></div>`;
   const aimText = { auto:'Face where you move. The pointer takes over only while you move it.', keys:'Always face where you move.', mouse:'Always face the pointer.' }[settings.aim];
   const shakeText = { full:'The screen shakes on big hits.', low:'A gentle shake on big hits.', off:'The screen never shakes.' }[settings.shake]; // Screen shake: full, gentle, or none on hits
   const flashText = { full:'Big hits and skills flash the screen.', low:'Softer flashes.', off:'The screen never flashes.' }[settings.flashes]; // Screen flashes: full, softer, or none
   const numbersText = { on:'Numbers rise from every hit.', off:'No damage numbers; messages such as PERFECT DODGE still show.' }[settings.numbers]; // Damage numbers: on or off
   const rumbleText = { on:'The controller rumbles on big hits.', off:'No rumble.' }[settings.rumble]; // Controller rumble: on or off
-  const right = '<h3>Touch</h3>' + k('Move and aim', 'LEFT STICK') + k('Attack (hold it down)', '⚔️') + k('Dodge', '🏃') + k('Skills', '💨 🗡️ 👑 ☠️') + k('Awakening', '👁️') + k('Healing potion', '✚') + k('Arise a fallen shadow', 'ARISE BUTTON')
+  const right = '<h3>Touch</h3>' + k('Move and aim', 'LEFT STICK') + k('Attack (hold it down)', '⚔️') + k('Dodge', '🏃') + k('Skills', '💨 🗡️ 👑 ☠️') + k('Awakening', '👁️') + k('Healing potion', '✚') + k('Arise a fallen shadow', 'ARISE BUTTON') + (v3 ? k('Turn the camera', shoulder ? 'ONE FINGER' : 'TWO FINGERS') : '')
     + '<h3>Settings</h3>' + (isMobile ? '' : `<div class="stat-row"><span class="stat-name">Aim</span><button class="sys-btn" data-act="aim">${settings.aim.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${aimText}</div>`)
     + `<div class="stat-row"><span class="stat-name">Hunter look</span><button class="sys-btn" data-act="look">${settings.hunter === 'classic' ? 'CLASSIC' : 'NEW'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${settings.hunter === 'classic' ? 'The original stick-figure hunter.' : 'The hunter with a full body.'}</div>`
+    + (v3 ? `<div class="stat-row"><span class="stat-name">Camera</span><button class="sys-btn" data-act="view">${shoulder ? 'SHOULDER' : 'HIGH'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shoulder ? 'Close behind the hunter. It turns with the fight.' : 'From above, as always.'}</div>` : '')
     + `<div class="stat-row"><span class="stat-name">Screen shake</span><button class="sys-btn" data-act="shake">${settings.shake.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shakeText}</div>`
     + `<div class="stat-row"><span class="stat-name">Screen flashes</span><button class="sys-btn" data-act="flashes">${settings.flashes.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${flashText}</div>`
     + `<div class="stat-row"><span class="stat-name">Damage numbers</span><button class="sys-btn" data-act="numbers">${settings.numbers.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${numbersText}</div>`

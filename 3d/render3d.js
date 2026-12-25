@@ -19,8 +19,131 @@ const camera3D = new THREE.PerspectiveCamera(50, 1, 10, 6000); scene.add(camera3
 const hubImg3D = new Image(); hubImg3D.src = 'assets/bg/hub.webp';
 
 // Orbit camera. The defaults reproduce the old fixed view exactly: 500 units away, 36.87 degrees up, looking along -z.
-const view3D = window.view3D = { yaw: 0, pitch: Math.atan2(300, 400), dist: 500, drag: null };
+// Both cameras share the yaw. The shoulder camera (settings.view) keeps the player's own pitch and zoom in tilt and zoom, so nothing done there changes the high view's.
+const view3D = window.view3D = { yaw: 0, pitch: Math.atan2(300, 400), dist: 500, drag: null,
+  mix: 0, shown: 'high',      // 0 the high camera, 1 the shoulder camera, between the two on the way; the setting it was last drawn for
+  tilt: 0, zoom: 1, pull: 1,  // added to the shoulder camera's pitch, and times its distance; pull brings it closer when his back is to a wall
+  vel: 0, handT: 9,           // how fast it is turning by itself, and the seconds since the player last turned it
+  swing: null, settle: false, // the yaw that V or a switch swings it to; V also lets tilt and zoom run back to normal
+  px: 0, py: 0, side: 0, near: 40, aspect: 1, shape: null }; // the smoothed hunter, the smoothed side step and near plane, and the shape of the screen
 const VIEW_DEFAULT = { yaw: 0, pitch: Math.atan2(300, 400), dist: 500 };
+
+// ---------------------------------------------------------------- The shoulder camera: the maths. No THREE and no DOM up to stepView, so a test can call it all in node.
+// It depends on the shape of the screen: an upright phone is narrow, so there it stands further back and higher
+const SHOULDER = { wide: { fov: 66, dist: 230, pitch: 0.30, side: 0.16 }, tall: { fov: 74, dist: 390, pitch: 0.50, side: 0.08 }, head: 62 };
+const smooth01 = x => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
+// aspect 1.2 and wider is wide, 0.6 and narrower is tall, a straight mix between. zone: how far off the middle the enemy may be before the camera turns
+function shoulderShape(aspect) {
+  const t = clamp((aspect - 0.6) / 0.6, 0, 1), a = SHOULDER.tall, b = SHOULDER.wide, fov = lerp(a.fov, b.fov, t);
+  return { fov, dist: lerp(a.dist, b.dist, t), pitch: lerp(a.pitch, b.pitch, t), side: lerp(a.side, b.side, t), zone: 0.6 * Math.atan(Math.tan(fov * Math.PI / 360) * aspect) };
+}
+view3D.shape = shoulderShape(view3D.aspect);
+
+const yawFacing = (x, y) => Math.atan2(-x, -y); // the yaw that looks along (x, y)
+
+// How fast the camera wants to turn by itself, radians a second. s: { yaw, zone, target, aim, run }, each of the last three null or [dx, dy]; a target that is a boss has true after them
+function followTurn(s) {
+  if (s.target) { // turn only while he is outside the middle zone; gently when he is close, so circling an enemy does not spin the view. Not for a boss: one beside the camera fills half the screen
+    const off = angDiff(yawFacing(s.target[0], s.target[1]), s.yaw), over = Math.abs(off) - s.zone, d = Math.hypot(s.target[0], s.target[1]);
+    return over > 0 ? Math.sign(off) * Math.min(over * 3.2, 2.4) * (s.target[2] ? 1 : 0.25 + 0.75 * smooth01((d - 40) / 120)) : 0;
+  }
+  if (s.aim) { // the mouse aims: turn towards the side he faces, never when the pointer is behind him (that would spin for ever)
+    const off = angDiff(yawFacing(s.aim[0], s.aim[1]), s.yaw), a = Math.abs(off);
+    return Math.sign(off) * 1.6 * smooth01((a - 0.5) / 0.7) * (1 - smooth01((a - 2.2) / 0.6));
+  }
+  if (s.run) return 1.3 * Math.sin(angDiff(yawFacing(s.run[0], s.run[1]), s.yaw)); // full when he runs sideways, none straight ahead or straight back
+  return 0;
+}
+
+// Where the camera stands (ex, eh, ey) and the point it looks at (lx, lh, ly). side and dist in world units
+function shoulderRig(px, py, yaw, pitch, dist, side) {
+  const lx = px + Math.cos(yaw) * side, ly = py - Math.sin(yaw) * side, hd = dist * Math.cos(pitch);
+  return { ex: lx + Math.sin(yaw) * hd, eh: SHOULDER.head + dist * Math.sin(pitch), ey: ly + Math.cos(yaw) * hd, lx, lh: SHOULDER.head, ly };
+}
+
+// How far the floor goes on from (x, y) along the unit vector (bx, by): steps of 10, then the last one halved 4 times; `far` when it does not end before that
+function floorBehind(x, y, bx, by, far) {
+  let a = 0, b = Math.min(10, far);
+  while (inMap(x + bx * b, y + by * b)) { if (b >= far) return far; a = b; b = Math.min(b + 10, far); }
+  for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (inMap(x + bx * m, y + by * m)) a = m; else b = m; }
+  return a;
+}
+
+// Does the line from (ax, ay) to (bx, by) pass through the box x ± hw, y ± hh
+function lineMeetsBox(ax, ay, bx, by, x, y, hw, hh) {
+  const dx = bx - ax, dy = by - ay;
+  let t0 = 0, t1 = 1;
+  if (Math.abs(dx) < 1e-6) { if (Math.abs(ax - x) > hw) return false; }
+  else { const p = (x - hw - ax) / dx, q = (x + hw - ax) / dx; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+  if (Math.abs(dy) < 1e-6) { if (Math.abs(ay - y) > hh) return false; }
+  else { const p = (y - hh - ay) / dy, q = (y + hh - ay) / dy; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }
+  return t0 <= t1;
+}
+
+// The player turned the view himself: it stops at once and leaves itself alone for a while (stepView)
+function turnedByHand() { view3D.handT = 0; view3D.vel = 0; view3D.swing = null; view3D.settle = false; }
+
+let viewRun = null; // the dungeon the view was set up for: a different one means a new run has started
+function enterView() {
+  const v = view3D, d = layout && layout.doors[0];
+  viewRun = dungeon;
+  Object.assign(v, { mix: 0, shown: settings.view, vel: 0, handT: 9, swing: null, settle: false, px: player.x, py: player.y, side: 0, near: 40, pull: 1 });
+  if (settings.view === 'shoulder') v.yaw = d ? yawFacing((d.x0 + d.x1) / 2 - player.x, (d.y0 + d.y1) / 2 - player.y) : 0; // face the first door, so the view swoops down behind him; the high view starts as it always has
+}
+
+// Moves the view one frame: the mix of the two cameras, every turn it makes by itself, and where the shoulder camera wants its side step and near plane
+function stepView(dt) {
+  const v = view3D, on = settings.view === 'shoulder', f = camera.focus, ease = r => 1 - Math.exp(-r * dt);
+  if (v.shown !== settings.view) { // he has just switched: swing round behind the hunter, or back to where the high view looks
+    v.shown = settings.view; v.vel = 0; v.handT = 9; v.settle = false;
+    v.swing = on ? yawFacing(player.facing.x, player.facing.y) : 0;
+  }
+  v.mix = clamp(v.mix + (on && !f ? dt : -dt) / 0.9, 0, 1); // a boss's entrance, its death and the ARISE question are shown from above
+  if (!on && v.mix === 0) { v.px = player.x; v.py = player.y; }
+  else {
+    const gx = player.x - v.px, gy = player.y - v.py, gap = Math.hypot(gx, gy), e = gap > 600 ? 1 : ease(12 + 0.16 * gap); // over 600 is a new arena: jump
+    v.px += gx * e; v.py += gy * e;
+  }
+
+  // Turning. A swing comes first, then the boss being shown, then the fight
+  v.handT += dt;
+  if ((v.drag && v.drag.moved >= 6) || viewTouch.turn) v.handT = 0; // a held button or finger is still his turn, even when it rests
+  if (on && f) v.swing = null;
+  const alone = clamp((v.handT - 1.2) / 0.6, 0, 1); // after he has turned it: nothing for 1.2 s, then back to full strength over 0.6 s
+  if (v.swing !== null) {
+    const off = angDiff(v.swing, v.yaw);
+    v.yaw += off * ease(7); v.vel = 0;
+    if (Math.abs(off) < (on ? 0.02 : 0.0005)) { v.swing = null; if (!on) v.yaw = 0; } // the high view ends exactly where it always looks
+  } else if (!on || paused) v.vel = 0;
+  else if (f) { // turn to what is being shown, so a boss is straight ahead when the view drops back behind him
+    const dx = f.x - player.x, dy = f.y - player.y;
+    v.vel = 0; if (Math.hypot(dx, dy) > 1) v.yaw += clamp(angDiff(yawFacing(dx, dy), v.yaw) * 3, -2.4, 2.4) * alone * dt;
+  } else if (v.mix > 0 && dungeon.state === 'fight') {
+    const t = player.target, want = followTurn({ yaw: v.yaw, zone: v.shape.zone, target: t && t.alive ? [t.x - player.x, t.y - player.y, t.isBoss] : null,
+      aim: mouseAiming() ? [player.facing.x, player.facing.y] : null, run: player.moving ? [moveDir.x, moveDir.y] : null });
+    v.vel += (want * alone - v.vel) * ease(8); v.yaw += v.vel * dt;
+  } else v.vel = 0;
+  if (v.settle) {
+    v.tilt -= v.tilt * ease(7); v.zoom += (1 - v.zoom) * ease(7);
+    if (Math.abs(v.tilt) < 0.002 && Math.abs(v.zoom - 1) < 0.002) { v.tilt = 0; v.zoom = 1; v.settle = false; }
+  }
+  if (!on && v.mix === 0) return; // the high camera needs nothing below
+
+  const sh = v.shape, d = sh.dist * v.zoom * v.pull, rx = Math.cos(v.yaw), ry = -Math.sin(v.yaw);
+  v.tilt = clamp(v.tilt, 0.08 - sh.pitch, 0.9 - sh.pitch); // never flat along the floor, never straight down
+  let side = sh.side * d * Math.tan(sh.fov * Math.PI / 360) * v.aspect;
+  while (side > 0 && !inMap(v.px + rx * side, v.py + ry * side, 8)) side -= 4; // no room beside him: step in behind him
+  v.side += (Math.max(0, side) - v.side) * ease(8);
+  // At a wall the camera comes in by a third at most, and what still stands behind him is cut away: the near plane moves out to just inside the wall.
+  // Coming in all the way would fill the screen with his back; not at all left the bottom quarter of the picture black
+  const pitch = sh.pitch + v.tilt, cp = Math.cos(pitch), sp = Math.sin(pitch), r = shoulderRig(v.px, v.py, v.yaw, pitch, d, v.side);
+  const bx = r.ex - player.x, by = r.ey - player.y, far = Math.hypot(bx, by) || 1, full = far / v.pull, end = floorBehind(player.x, player.y, bx / far, by / far, full);
+  const back = -bx * ry + by * rx; // how far behind him the camera is, along the view: d * cp once the smoothed point has caught him up
+  const most = Math.max(10, back * cp + d * sp * sp - 22); // so he himself is never cut: dist - 22 when he stands still, less while he dashes at the camera
+  const want = end < far ? clamp((back * (1 - end / far) + 8) * cp + r.eh * sp, 40, most) : 40;
+  v.near = Math.min(v.near + (want - v.near) * ease(10), most);
+  v.pull += (lerp(0.66, 1, end / full) - v.pull) * ease(4);
+}
 
 function canControlCamera() {
   return typeof gameState !== 'undefined' && gameState === 'DUNGEON' && (typeof paused === 'undefined' || !paused);
@@ -28,6 +151,8 @@ function canControlCamera() {
 
 window.addEventListener('keydown', e => {
   if (e.key && e.key.toLowerCase() === 'v' && canControlCamera()) {
+    if (settings.view === 'shoulder') { view3D.swing = yawFacing(player.facing.x, player.facing.y); view3D.settle = true; view3D.handT = 9; return; } // swing round behind him, with the usual pitch and zoom
+    view3D.swing = null;
     view3D.yaw = VIEW_DEFAULT.yaw;
     view3D.pitch = VIEW_DEFAULT.pitch;
     view3D.dist = VIEW_DEFAULT.dist;
@@ -47,6 +172,14 @@ window.addEventListener('mousemove', e => {
     view3D.drag.x = e.clientX;
     view3D.drag.y = e.clientY;
     view3D.drag.moved += Math.hypot(dx, dy);
+    if (settings.view === 'shoulder') { // drag right to look right, down to look down from higher up. Under 6 pixels it may still be a right click, the dodge, and turns nothing
+      if (view3D.drag.moved >= 6) {
+        turnedByHand(); view3D.yaw -= dx * 0.0045; view3D.tilt += dy * 0.003;
+        mouse.lastMove = -99; // turning the view is not aiming: with AIM: AUTO he would face the pointer where the drag left it, and the view would go on turning after him
+      }
+      return;
+    }
+    turnedByHand();
     view3D.yaw += dx * 0.006;
     view3D.pitch = Math.max(0.35, Math.min(1.25, view3D.pitch - dy * 0.004));
   }
@@ -63,6 +196,7 @@ window.addEventListener('mouseup', e => {
 window.addEventListener('wheel', e => {
   if (e.target === renderer.domElement || e.target === _gameCanvas) e.preventDefault();
   if (canControlCamera()) {
+    if (settings.view === 'shoulder') { view3D.zoom = clamp(view3D.zoom * Math.exp(e.deltaY * 0.0012), 0.6, 1.6); view3D.settle = false; return; }
     view3D.dist *= Math.exp(e.deltaY * 0.0012);
     view3D.dist = Math.max(260, Math.min(900, view3D.dist));
   }
@@ -70,9 +204,20 @@ window.addEventListener('wheel', e => {
 
 // Touch: two fingers on the game view turn the camera (drag sideways) and zoom it (pinch).
 // Only touches that began on the canvas count, so the joystick and the action buttons are never read as part of a gesture,
-// and the hunter can keep moving on the joystick while two other fingers turn the view.
-const viewTouch = { ids: null, x: 0, d: 0, told: false };
+// and the hunter can keep moving on the joystick while two other fingers turn the view. In the shoulder view one finger turns it too.
+const viewTouch = { ids: null, x: 0, d: 0, told: false, one: null, x0: 0, y0: 0, fx: 0, fy: 0, turn: false };
 const onGameView = t => t.target === _gameCanvas || t.target === renderer.domElement;
+// Shoulder view: a finger that began on the game view turns it once it has gone 8 pixels, so a tap stays a tap
+function viewFinger(t, e) {
+  const v = viewTouch, x = t.clientX, y = t.clientY;
+  if (v.one !== t.identifier) { v.one = t.identifier; v.x0 = x; v.y0 = y; v.turn = false; }
+  else if (v.turn || Math.hypot(x - v.x0, y - v.y0) > 8) {
+    v.turn = true; turnedByHand();
+    view3D.yaw -= (x - v.fx) * 0.006; view3D.tilt += (y - v.fy) * 0.004;
+    if (e.cancelable) e.preventDefault();
+  }
+  v.fx = x; v.fy = y;
+}
 function viewTouchUpdate(e) {
   let a = null, b = null, n = 0;
   for (let i = 0; i < e.touches.length; i++) {
@@ -81,13 +226,17 @@ function viewTouchUpdate(e) {
     if (n === 0) a = t; else if (n === 1) b = t;
     n++;
   }
+  const close = settings.view === 'shoulder';
+  if (close && n === 1 && canControlCamera()) viewFinger(a, e); else { viewTouch.one = null; viewTouch.turn = false; }
   if (n !== 2 || !canControlCamera()) { viewTouch.ids = null; return; }
   const x = (a.clientX + b.clientX) / 2, d = Math.max(24, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
   const ids = a.identifier + ':' + b.identifier;
   if (viewTouch.ids === ids) { // the same two fingers as last time: apply what changed
-    view3D.yaw += (x - viewTouch.x) * 0.008;
+    turnedByHand();
+    view3D.yaw += (x - viewTouch.x) * (close ? -0.008 : 0.008); // the shoulder view turns the way one finger turns it
     if (Math.abs(d - viewTouch.d) > 3) { // a few pixels of slack, so a plain sideways drag does not also zoom
-      view3D.dist = Math.max(260, Math.min(900, view3D.dist * viewTouch.d / d));
+      if (close) view3D.zoom = clamp(view3D.zoom * viewTouch.d / d, 0.6, 1.6);
+      else view3D.dist = Math.max(260, Math.min(900, view3D.dist * viewTouch.d / d));
       viewTouch.d = d;
     }
     if (e.cancelable) e.preventDefault();
@@ -97,7 +246,7 @@ function viewTouchUpdate(e) {
 for (const type of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(type, viewTouchUpdate, { passive: false });
 
 const hintEl = document.querySelector('.hud-hint');
-if (hintEl) hintEl.innerHTML += ' &nbsp;·&nbsp; Z / C TURN CAMERA &nbsp;·&nbsp; V RESET'
+if (hintEl) hintEl.innerHTML += ' &nbsp;·&nbsp; Z / C TURN CAMERA &nbsp;·&nbsp; V RESET &nbsp;·&nbsp; B CAMERA'
   + ((typeof isMobile !== 'undefined' && isMobile) ? ' &nbsp;·&nbsp; TWO FINGERS: TURN, PINCH: ZOOM' : '');
 
 
@@ -126,6 +275,64 @@ function clearFloorAndWalls() {
   torchGlowMat3D = null;
   torchPoolMat3D = null;
   ventGlowMat3D = null;
+  pilMesh3D = null; pilSpots.length = 0; pilsOff = 0; wallRise = 0; // new walls are built low, with every pilaster showing
+}
+
+// Seen from behind the hunter a 70 high wall reads as a garden fence, so the walls grow with the eased mix k: 70 in the high view, 170 in the shoulder view.
+// The open arena's glowing border has no nx and stays as it is
+let pilMesh3D = null, wallRise = 0; // the pilasters, and the k the walls were last sized for
+const pilSpots = []; // one entry per pilaster: where it stands, and its place in each instanced mesh (itself, and the bracket, flame and glow of its torch)
+let pilsOff = 0; // how many are hidden now
+function raiseWalls(k) {
+  if (k === wallRise) return;
+  wallRise = k;
+  const h = lerp(70, 170, k);
+  for (const wm of wallMeshes) if (wm.userData.nx !== undefined) { wm.scale.y = h / 70; wm.position.y = h / 2; wm.userData.top.position.y = h + 1; }
+  if (pilMesh3D) pilMesh3D.scale.y = h / 70; // they stand on y = 0, so they grow upwards
+}
+
+// A pilaster cannot fade (they share one solid material), so it is taken away: its instances shrink to nothing, and come back from the copy made when they were built
+function hidePilaster(s, off) {
+  s.off = off; pilsOff += off ? 1 : -1;
+  for (let i = 0; i < s.meshes.length; i++) {
+    const im = s.meshes[i].instanceMatrix, base = s.meshes[i].userData.base, at = s.at[i] * 16;
+    for (let j = at; j < at + 16; j++) im.array[j] = off ? 0 : base[j];
+    im.needsUpdate = true;
+  }
+}
+
+// Cutaway so tall walls never hide the hunter. step: how much of the way each wall fades this frame
+function fadeWalls3D(step) {
+  const cx = camera3D.position.x, cz = camera3D.position.z, tcx = cx - player.x, tcz = cz - player.y;
+  // From behind him a wall fades only when it stands between: the camera on its outer side and the hunter on its inner side, or the line of sight through it
+  // (a wall runs 30 past a doorway into the corridor mouth, where he can stand behind or inside its end). 6: his shoulders, under the 8 the side step keeps
+  // clear, so the wall he walks along stays solid. A pilaster goes with the north wall it stands on.
+  if (view3D.mix > 0.5) {
+    for (let i = 0; i < wallMeshes.length; i++) {
+      const wm = wallMeshes[i], u = wm.userData;
+      if (u.nx === undefined) continue;
+      const between = u.nx ? (cx - u.face) * u.nx > 0 && (player.x - u.face) * u.nx < 0 : (cz - u.face) * u.nz > 0 && (player.y - u.face) * u.nz < 0;
+      const off = between || lineMeetsBox(cx, cz, player.x, player.y, wm.position.x, wm.position.z, u.hw + 6, u.hd + 6);
+      wm.material.opacity += ((off ? 0.18 : 0.95) - wm.material.opacity) * step;
+    }
+    for (let i = 0; i < pilSpots.length; i++) {
+      const s = pilSpots[i], off = (cz < s.y && player.y > s.y) || lineMeetsBox(cx, cz, player.x, player.y, s.x, s.y + 4, 15, 10);
+      if (off !== s.off) hidePilaster(s, off);
+    }
+    return;
+  }
+  if (pilsOff) for (let i = 0; i < pilSpots.length; i++) if (pilSpots[i].off) hidePilaster(pilSpots[i], false);
+  const tlen = Math.hypot(tcx, tcz);
+  if (tlen > 0.0001) {
+    const toCamX = tcx / tlen, toCamZ = tcz / tlen;
+    for (let i = 0; i < wallMeshes.length; i++) {
+      const wm = wallMeshes[i];
+      if (wm.userData && wm.userData.nx !== undefined) {
+        const target = (wm.userData.nx * toCamX + wm.userData.nz * toCamZ > 0.35) ? 0.18 : 0.95;
+        wm.material.opacity += (target - wm.material.opacity) * step;
+      }
+    }
+  }
 }
 
 function rebuildFloorAndWalls(w, h, line) {
@@ -277,16 +484,17 @@ function rebuildLayout3D(line) {
   const northEdgeMat = new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity: 0.6 });
   const reflex = [].concat(...L.rooms.map(r => r.cuts.map(c => [c.x0 === r.x0 ? c.x1 : c.x0, c.y0 === r.y0 ? c.y1 : c.y0]))); // the inner corner of each cut corner
   const atReflex = (x, y) => reflex.some(p => p[0] === x && p[1] === y);
+  const onFloor = (x, y) => L.rects.some(r => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1); // the whole floor. inMap knows only the locked chamber while one is locked, so the other walls jumped 30 sideways each time
   for (const s of L.walls) {
     const horiz = s.y0 === s.y1, len = horiz ? Math.abs(s.x1 - s.x0) : Math.abs(s.y1 - s.y0);
     const e0 = atReflex(s.x0, s.y0) ? 0 : WT, e1 = atReflex(s.x1, s.y1) ? 0 : WT; // how far the wall box runs past each end; at an inner corner it stops, so no stub pokes into the floor
     let nx = 0, nz = 0;
     if (horiz) {
       const mx = (s.x0 + s.x1) / 2, my = s.y0;
-      nz = !inMap(mx, my - 6) ? -1 : 1;
+      nz = !onFloor(mx, my - 6) ? -1 : 1;
     } else {
       const mx = s.x0, my = (s.y0 + s.y1) / 2;
-      nx = !inMap(mx - 6, my) ? -1 : 1;
+      nx = !onFloor(mx - 6, my) ? -1 : 1;
     }
     const mx = (s.x0 + s.x1) / 2 + nx * (WT / 2) + (horiz ? (e1 - e0) / 2 : 0);
     const mz = (s.y0 + s.y1) / 2 + nz * (WT / 2) + (horiz ? 0 : (e1 - e0) / 2);
@@ -297,12 +505,15 @@ function rebuildLayout3D(line) {
     wm.position.set(mx, WH / 2, mz);
     wm.userData.nx = nx;
     wm.userData.nz = nz;
+    wm.userData.face = horiz ? s.y0 : s.x0; // where its inner face stands
+    wm.userData.hw = bw / 2; wm.userData.hd = bd / 2;
     floorGroup.add(wm);
     wallMeshes.push(wm);
 
     const isNorth = (nz === -1);
     const topM = new THREE.Mesh(new THREE.BoxGeometry(bw, 2, bd), isNorth ? northEdgeMat : edgeMat);
     topM.position.set(mx, WH + 1, mz);
+    wm.userData.top = topM;
     floorGroup.add(topM);
     layoutMeshes.push(topM);
   }
@@ -344,6 +555,8 @@ function rebuildLayout3D(line) {
       pilMesh.setMatrixAt(i, dummy.matrix);
     }
     pilMesh.instanceMatrix.needsUpdate = true;
+    pilMesh3D = pilMesh; pilMesh.userData.base = pilMesh.instanceMatrix.array.slice();
+    for (let i = 0; i < pilCount; i++) pilSpots.push({ x: dc.pil[i].x, y: dc.pil[i].y, off: false, meshes: [pilMesh], at: [i] });
     floorGroup.add(pilMesh);
     layoutMeshes.push(pilMesh);
 
@@ -400,6 +613,9 @@ function rebuildLayout3D(line) {
       floorGroup.add(flameMesh); layoutMeshes.push(flameMesh);
       floorGroup.add(glowMesh); layoutMeshes.push(glowMesh);
       floorGroup.add(poolMesh); layoutMeshes.push(poolMesh);
+      const lamps = [bktMesh, flameMesh, glowMesh];
+      for (const m of lamps) m.userData.base = m.instanceMatrix.array.slice();
+      for (let i = 0, j = 0; i < pilCount; i++) if (dc.pil[i].torch) { pilSpots[i].meshes.push(...lamps); pilSpots[i].at.push(j, j, j); j++; } // the torches were built in the pilasters' order
     }
   }
 
@@ -1348,10 +1564,52 @@ window.mouseWorld3D = function() {
   raycaster.setFromCamera(mouseVec, camera3D);
   const hit = raycaster.ray.intersectPlane(groundPlane, rayHit);
   if (hit) return { x: rayHit.x, y: rayHit.z };
-  return { x: (typeof player !== 'undefined' && player) ? player.x : 0, y: (typeof player !== 'undefined' && player) ? player.y : 0 };
+  const o = raycaster.ray.origin, r = raycaster.ray.direction, l = Math.hypot(r.x, r.z) || 1; // above the horizon the pointer never meets the floor: a point far off the way it points
+  return { x: o.x + r.x / l * 1500, y: o.z + r.z / l * 1500 };
 };
 
 let lastW = 0, lastH = 0, lastDrawTime = 0;
+
+function lens3D(fov, near) {
+  if (camera3D.fov === fov && camera3D.near === near) return;
+  camera3D.fov = fov; camera3D.near = near; camera3D.updateProjectionMatrix();
+}
+
+// One frame of the camera in a gate: the player's own turns, the view's, then where the camera stands, how tall the walls are and which of them fade
+function stepCamera3D(dt) {
+  if (dungeon !== viewRun) enterView();
+  if (!paused) {
+    const lx = padLook.x, ly = padLook.y; // the right stick: a light push turns slowly
+    if (settings.view === 'shoulder') {
+      if (keys['z']) { turnedByHand(); view3D.yaw += 2.2 * dt; } // raising yaw turns the view to the left
+      if (keys['c']) { turnedByHand(); view3D.yaw -= 2.2 * dt; }
+      if (lx || ly) { turnedByHand(); view3D.yaw -= lx * Math.abs(lx) * 2.8 * dt; view3D.tilt += ly * 1.4 * dt; }
+    } else {
+      if (keys['z']) { turnedByHand(); view3D.yaw -= 1.8 * dt; }
+      if (keys['c']) { turnedByHand(); view3D.yaw += 1.8 * dt; }
+      if (lx || ly) { turnedByHand(); view3D.yaw -= lx * Math.abs(lx) * 2.2 * dt; view3D.pitch = Math.max(0.35, Math.min(1.25, view3D.pitch + ly * dt)); }
+    }
+  }
+  stepView(dt);
+
+  const camX = camera.x, camY = camera.y, sh = camera.shake ? camera.shake : 0;
+  const sx = sh ? (Math.random() * 2 - 1) * sh : 0, sy = sh ? (Math.random() * 2 - 1) * sh : 0;
+  const cp = Math.cos(view3D.pitch), hd = view3D.dist * cp, k = smooth01(view3D.mix);
+  if (k === 0) { // the high view, to the last digit
+    camera3D.position.set(camX + Math.sin(view3D.yaw)*hd + sx, 20 + Math.sin(view3D.pitch)*view3D.dist + sy, camY + Math.cos(view3D.yaw)*hd);
+    camera3D.lookAt(camX, 20, camY);
+    lens3D(50, 10);
+  } else {
+    const s = view3D.shape, d = s.dist * view3D.zoom * view3D.pull, r = shoulderRig(view3D.px, view3D.py, view3D.yaw, s.pitch + view3D.tilt, d, view3D.side);
+    const q = lerp(1, d / 500, k); // closer in, the same shake would throw the picture further
+    camera3D.position.set(lerp(camX + Math.sin(view3D.yaw)*hd, r.ex, k) + sx*q, lerp(20 + Math.sin(view3D.pitch)*view3D.dist, r.eh, k) + sy*q, lerp(camY + Math.cos(view3D.yaw)*hd, r.ey, k));
+    camera3D.lookAt(lerp(camX, r.lx, k), lerp(20, r.lh, k), lerp(camY, r.ly, k));
+    lens3D(lerp(50, s.fov, k), lerp(10, view3D.near, k));
+  }
+  viewYaw = view3D.yaw;
+  raiseWalls(k);
+  fadeWalls3D(Math.min(1, dt * 8));
+}
 
 function draw() {
   const now = performance.now();
@@ -1365,10 +1623,12 @@ function draw() {
     lastW = curW; lastH = curH;
     renderer.setPixelRatio(curDPR); renderer.setSize(curW, curH);
     camera3D.aspect = curW / (curH || 1); camera3D.updateProjectionMatrix();
+    view3D.aspect = camera3D.aspect; view3D.shape = shoulderShape(view3D.aspect);
   }
 
   if (typeof gameState === 'undefined' || gameState !== 'DUNGEON' || typeof dungeon === 'undefined' || !dungeon) {
     view3D.yaw = 0; viewYaw = 0;
+    viewRun = null; view3D.mix = 0; view3D.vel = 0; view3D.swing = null; lens3D(50, 10); raiseWalls(0); // nothing of the shoulder view stays behind
     hunterGroup.visible = false;
     hunterGlow3D.visible = false;
     groundShadows3D.count = 0;
@@ -1380,40 +1640,12 @@ function draw() {
     return;
   }
 
-  if ((typeof paused === 'undefined' || !paused) && typeof keys !== 'undefined') {
-    if (keys['z']) view3D.yaw -= 1.8 * dt;
-    if (keys['c']) view3D.yaw += 1.8 * dt;
-  }
   // Phones hide the hint line, so say once per visit how the view turns
   if (!viewTouch.told && typeof isMobile !== 'undefined' && isMobile && typeof toast === 'function') {
-    viewTouch.told = true; toast('TWO FINGERS: TURN THE VIEW · PINCH: ZOOM', 'blue', 4500);
+    viewTouch.told = true; toast(settings.view === 'shoulder' ? 'DRAG: LOOK AROUND · PINCH: ZOOM' : 'TWO FINGERS: TURN THE VIEW · PINCH: ZOOM', 'blue', 4500);
   }
 
-  // Camera
-  const camX = (typeof camera !== 'undefined' && camera) ? camera.x : 0;
-  const camY = (typeof camera !== 'undefined' && camera) ? camera.y : 0;
-  const sh = (typeof camera !== 'undefined' && camera && camera.shake) ? camera.shake : 0;
-  const sx = sh ? (Math.random() * 2 - 1) * sh : 0, sy = sh ? (Math.random() * 2 - 1) * sh : 0;
-  const cp = Math.cos(view3D.pitch), hd = view3D.dist * cp;
-  camera3D.position.set(camX + Math.sin(view3D.yaw)*hd + sx, 20 + Math.sin(view3D.pitch)*view3D.dist + sy, camY + Math.cos(view3D.yaw)*hd);
-  camera3D.lookAt(camX, 20, camY);
-  viewYaw = view3D.yaw;
-
-  // Cutaway so tall walls never hide the hunter
-  if (typeof player !== 'undefined' && player) {
-    const tcx = camera3D.position.x - player.x, tcz = camera3D.position.z - player.y;
-    const tlen = Math.hypot(tcx, tcz);
-    if (tlen > 0.0001) {
-      const toCamX = tcx / tlen, toCamZ = tcz / tlen;
-      for (let i = 0; i < wallMeshes.length; i++) {
-        const wm = wallMeshes[i];
-        if (wm.userData && wm.userData.nx !== undefined) {
-          const target = (wm.userData.nx * toCamX + wm.userData.nz * toCamZ > 0.35) ? 0.18 : 0.95;
-          wm.material.opacity += (target - wm.material.opacity) * Math.min(1, dt * 8);
-        }
-      }
-    }
-  }
+  stepCamera3D(dt);
 
   const clk = typeof clock !== 'undefined' ? clock : now / 1000;
   if (torchFlameMat3D) torchFlameMat3D.opacity = 0.75 + 0.2 * Math.sin(clk * 11);
@@ -1432,6 +1664,8 @@ function draw() {
   if (floorKey !== lastFloorKey || L3 !== lastLayoutRef || (!L3 && !floorMesh)) {
     lastFloorKey = floorKey; lastLayoutRef = L3;
     if (L3) rebuildLayout3D(curLine); else rebuildFloorAndWalls(curArenaW, curArenaH, curLine);
+    raiseWalls(smooth01(view3D.mix)); // new walls start low and solid: in the shoulder view they stand right from the first frame
+    if (view3D.mix > 0.5) fadeWalls3D(1);
   }
 
   // Hunter
@@ -1691,6 +1925,25 @@ function toScreen(x, y, h) {
   return [(_pv.x + 1) / 2 * W, (1 - _pv.y) / 2 * H];
 }
 
+const fxPts = []; // the screen points of the line being drawn (null: behind the camera), one list used again for every ring and arc
+
+// The way from the hunter along the unit vector (ux, uy) as an angle on the screen, up being away from the camera. Worked out from the yaw, so it holds for what is behind the camera too
+const screenWay = (ux, uy) => { const s = Math.sin(view3D.yaw), c = Math.cos(view3D.yaw); return Math.atan2(ux * s + uy * c, ux * c - uy * s); };
+
+// The shoulder view cannot show what is behind him, so it warns: where to draw a chevron for each enemy out of sight that is about to strike, nearest first, 4 at most.
+// A boss has its own arrow at the edge of the screen
+function edgeWarnings(w, h) {
+  const out = [];
+  for (const e of enemies) {
+    if (!e.alive || e.isBoss || e.state !== 'wind') continue;
+    const d = dist(player.x, player.y, e.x, e.y), p = d <= 560 && toScreen(e.x, e.y, 20);
+    if (d > 560 || (p && p[0] >= 20 && p[0] <= w - 20 && p[1] >= 20 && p[1] <= h - 20)) continue;
+    const a = screenWay((e.x - player.x) / (d || 1), (e.y - player.y) / (d || 1));
+    out.push({ x: w / 2 + Math.cos(a) * 0.36 * w, y: h / 2 + Math.sin(a) * 0.32 * h, a, d });
+  }
+  return out.sort((p, q) => p.d - q.d).slice(0, 4);
+}
+
 function drawFx3D() {
   if (typeof ctx === 'undefined' || !ctx) return;
   const dpr = typeof DPR !== 'undefined' ? DPR : (window.devicePixelRatio || 1);
@@ -1715,11 +1968,30 @@ function drawFx3D() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    function pxPer(x, y) {
+    function pxAt(x, y) {
       const p0 = toScreen(x, y, 0);
       const p1 = toScreen(x, y, 10);
       if (!p0 || !p1) return 1;
       return Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 10;
+    }
+    const near3D = view3D.mix > 0.5, pxMost = view3D.mix > 0 ? 2 * pxAt(player.x, player.y) : Infinity; // near the ground a spark right beside the camera would fill the screen
+    const pxPer = (x, y) => Math.min(pxAt(x, y), pxMost);
+
+    // One line through the first n of fxPts. Where a point is behind the camera the line stops and starts again after it; with every point in place it is one plain line
+    function strokePts(n, closed) {
+      let gap = -1, any = false, pen = false;
+      for (let i = 0; i < n; i++) if (fxPts[i]) any = true; else gap = i;
+      if (!any) return;
+      const from = closed ? gap + 1 : 0; // a broken ring starts after a gap, so there is no seam where it began
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const pt = fxPts[(from + i) % n];
+        if (!pt) pen = false;
+        else if (pen) ctx.lineTo(pt[0], pt[1]);
+        else { ctx.moveTo(pt[0], pt[1]); pen = true; }
+      }
+      if (closed && gap < 0) ctx.closePath();
+      ctx.stroke();
     }
 
     // A soft radial glow on the overlay, centred on a screen point (gradients track the projection, so they are made per frame)
@@ -1741,23 +2013,11 @@ function drawFx3D() {
         ctx.strokeStyle = r.color;
         ctx.lineWidth = r.w * (1 - p) + 1;
 
-        let ok = true;
-        const pts = [];
         for (let i = 0; i < 40; i++) {
           const ang = (i / 40) * Math.PI * 2;
-          const pt = toScreen(r.x + Math.cos(ang) * rad, r.y + Math.sin(ang) * rad, 2);
-          if (!pt) { ok = false; break; }
-          pts.push(pt);
+          fxPts[i] = toScreen(r.x + Math.cos(ang) * rad, r.y + Math.sin(ang) * rad, 2);
         }
-        if (ok && pts.length > 0) {
-          ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) {
-            ctx.lineTo(pts[i][0], pts[i][1]);
-          }
-          ctx.closePath();
-          ctx.stroke();
-        }
+        strokePts(40, true);
       }
     }
 
@@ -1826,21 +2086,11 @@ function drawFx3D() {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(0,212,255,0.55)';
       ctx.lineWidth = 2;
-      let ok = true;
-      const pts = [];
       for (let i = 0; i < 40; i++) {
         const ang = (i / 40) * Math.PI * 2;
-        const pt = toScreen(t.x + Math.cos(ang) * markR, t.y + Math.sin(ang) * markR, 2);
-        if (!pt) { ok = false; break; }
-        pts.push(pt);
+        fxPts[i] = toScreen(t.x + Math.cos(ang) * markR, t.y + Math.sin(ang) * markR, 2);
       }
-      if (ok && pts.length > 0) {
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.closePath();
-        ctx.stroke();
-      }
+      strokePts(40, true);
       ctx.globalCompositeOperation = 'lighter';
     }
 
@@ -1901,20 +2151,11 @@ function drawFx3D() {
         if (!e.alive || e.spawnT > 0 || !(e.elite || e.isBoss)) continue;
         ctx.strokeStyle = e.isBoss ? (e.phase >= 2 ? '#ff2222' : COLORS.danger) : '#ffcc66';
         ctx.globalAlpha = 0.7;
-        let ok = true;
-        const pts = [];
         for (let i = 0; i < 24; i++) {
           const ang = clock * 2 + (i / 23) * 4.2;
-          const pt = toScreen(e.x + Math.cos(ang) * e.size * 1.5, e.y + Math.sin(ang) * e.size * 1.5, 2);
-          if (!pt) { ok = false; break; }
-          pts.push(pt);
+          fxPts[i] = toScreen(e.x + Math.cos(ang) * e.size * 1.5, e.y + Math.sin(ang) * e.size * 1.5, 2);
         }
-        if (ok && pts.length > 0) {
-          ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-          ctx.stroke();
-        }
+        strokePts(24, false);
       }
       ctx.globalAlpha = 1;
     }
@@ -1945,6 +2186,7 @@ function drawFx3D() {
 
     // 4. Slash arcs
     if (typeof arcs !== 'undefined' && arcs) {
+      const arcH = lerp(16, 34, smooth01(view3D.mix)); // from behind him a slash low on the floor would hide behind his legs
       for (const a of arcs) {
         const p = a.t / a.dur;
         const sweep = a.span * Math.min(1, p * 2.4);
@@ -1965,22 +2207,11 @@ function drawFx3D() {
           ctx.globalAlpha = pass.alpha;
           ctx.lineWidth = pass.w;
 
-          let ok = true;
-          const pts = [];
           for (let i = 0; i < 16; i++) {
             const ang = lo + (i / 15) * (hi - lo);
-            const pt = toScreen(a.x + Math.cos(ang) * pass.r, a.y + Math.sin(ang) * pass.r, 16);
-            if (!pt) { ok = false; break; }
-            pts.push(pt);
+            fxPts[i] = toScreen(a.x + Math.cos(ang) * pass.r, a.y + Math.sin(ang) * pass.r, arcH);
           }
-          if (ok && pts.length > 0) {
-            ctx.beginPath();
-            ctx.moveTo(pts[0][0], pts[0][1]);
-            for (let i = 1; i < pts.length; i++) {
-              ctx.lineTo(pts[i][0], pts[i][1]);
-            }
-            ctx.stroke();
-          }
+          strokePts(16, false);
         }
       }
     }
@@ -2113,9 +2344,14 @@ function drawFx3D() {
       const far = dist(player.x, player.y, tx, ty);
       if (far <= 1) return;
       const ux = (tx - player.x) / far, uy = (ty - player.y) / far;
-      const p0 = toScreen(player.x, player.y, 0), p1 = toScreen(player.x + ux * 150, player.y + uy * 150, 0);
-      if (!p0 || !p1) return;
-      const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), mg = 70;
+      let a = 0;
+      if (near3D) a = screenWay(ux, uy); // a target behind a low camera has no place on the screen to measure from
+      else {
+        const p0 = toScreen(player.x, player.y, 0), p1 = toScreen(player.x + ux * 150, player.y + uy * 150, 0);
+        if (!p0 || !p1) return;
+        a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      }
+      const mg = 70;
       const kk = Math.min((w / 2 - mg) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - mg) / Math.abs(Math.sin(a) || 1e-6));
       const [ex, ey] = edgeClear(w / 2 + Math.cos(a) * kk, h / 2 + Math.sin(a) * kk);
       ctx.save(); ctx.translate(ex, ey);
@@ -2165,6 +2401,21 @@ function drawFx3D() {
     if (hp < 0.25 && player.hp > 0) {
       ctx.globalAlpha = (Math.sin(clock * 4) * 0.5 + 0.5) * 0.14;
       ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    // 8c. Shoulder view: a red chevron on the side of each enemy out of sight that is about to strike, pointing at it
+    if (near3D && !(typeof photoMode !== 'undefined' && photoMode)) {
+      ctx.fillStyle = '#ff5544';
+      for (const m of edgeWarnings(w, h)) {
+        const s = 1 + 0.15 * Math.sin(clock * 14), ux = Math.cos(m.a), uy = Math.sin(m.a);
+        ctx.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 14);
+        ctx.beginPath();
+        ctx.moveTo(m.x + ux * 9 * s, m.y + uy * 9 * s);
+        ctx.lineTo(m.x - (ux * 7 - uy * 10) * s, m.y - (uy * 7 + ux * 10) * s);
+        ctx.lineTo(m.x - (ux * 7 + uy * 10) * s, m.y - (uy * 7 - ux * 10) * s);
+        ctx.closePath(); ctx.fill();
+      }
       ctx.globalAlpha = 1;
     }
 
