@@ -1,5 +1,21 @@
 # Arise — Session Log
 
+## Session 13, 2026-12-25 (06:30 on; renewal of Session 12; usage burn)
+
+### What Changed (LIVE 08:20 on Houston's go, D-0598; main 5b144a5, code 6ccb8f0, stamp 20261225081555)
+- **Stronger sword hits (K1b, F39).** Brief `docs/briefs/v18-sword-feel.md` (6a82549), a free Gemini worker (def78a9, 276 s), accepted on code, then the look fixed by hand after frames: the cut was a flat blue slab over the shoulder and ignored flashes OFF in practice (dad6f0b), and the floor ring tipped into the ground under a struck boss (c512120). Merge d858bac.
+- Tools: `tools/fight_trace.js` (step-by-step fight comparison), `tools/test_sword_feel.js`, `tools/test_sword_light.js`, frame scenes for a swing in `tools/shots/setup.js`.
+- Walkthrough updated at its fixed link.
+
+### Checks
+Fight identical over 17,384 steps in four gates; 1-seed bot tables identical; suite ALL PASS; 12 deliberate breaks all caught. On the live pages a test hunter cleared a gate in 2D, high 3D and shoulder 3D with no error and the save untouched. At flashes OFF the cut gives 41 to 64 percent of the old arc's light (2D shapes).
+
+### Not checked
+A person playing it, a real phone, frame rate on a phone, the light at flashes OFF in the 3D cameras.
+
+### Notes
+- Waited from 06:39 to 08:02 for the Mac's heavy slot. Took 62 frames against about 30 agreed, and twice ran the suite and bot alongside Chrome; Houston: one at a time next time.
+
 ## Session 12, 2026-12-25 (02:00 to 04:15; Chris: "Continue as you see fit"; usage burn, at most 2 sub-agents)
 
 ### What Changed (all LIVE 04:06 on Houston's go, D-0591; main 8e85c7b, stamp 20261225040412)

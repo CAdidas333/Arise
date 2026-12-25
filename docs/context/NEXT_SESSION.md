@@ -1,9 +1,9 @@
 # Next Session Handoff
-_Written: 2026-12-25 04:15 (Friday) by Session 12 at about 75 percent context, for Chris Whitney. Supersedes earlier versions._
+_Updated: 2026-12-25 08:30 (Friday) by Session 13, still running, for Chris Whitney. Supersedes earlier versions._
 
 ## Where we left off
-**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261225040412, main 8e85c7b (04:06, Houston's go D-0591). New: the optional
-over-the-shoulder camera in 3D (Kevin's K1a, F37), Studio Mac S6's fixes (H1), a pause menu that fits a sideways phone (U18), walls that stay put (G11).
+**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261225081555, main 5b144a5 (08:20, Houston's go D-0598; rollback 8e85c7b). New: stronger sword hits (Kevin's K1b, F39).
+Live since 04:06 the same day: the optional over-the-shoulder camera (F37), Studio Mac S6's fixes (H1), the sideways pause menu (U18), walls that stay put (G11).
 `v18-world` is ahead of `main` by docs and tools only. Nothing in flight: no sub-agent, no worktree, no server, no open pull request.
 Walkthrough: https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1 (private to Chris; source `docs/walkthroughs/arise/`; republish it with every ship, slug
 8f276789-0628-4665-a87f-58127647eef6, from copies in the scratch folder because Google Drive hard-links files in ~/Projects).
@@ -43,17 +43,17 @@ card Houston with the frames, then `git branch -f main v18-world && git push ori
 20. **(New 11-13) RECORD:** each enemy you have met shows a one-line fight tip under its name.
 
 21. **(New 12-25) In 3D, press B** (or Pause, CAMERA; or press a controller's right stick): the camera drops in behind the hunter. B again goes back. Too fast, too slow or dizzy? Say so.
+22. **(New 12-25) Hit something.** The sword cut is a broad blade of light and the enemy rocks back. Too much or not enough? Say so. CONTROLS, Screen flashes, LOW or OFF makes the cut calmer.
 
 ## Ranked next actions
-0. **K1b, punchier sword hits** (Kevin; not started, no brief): bigger slash arcs, enemies react more. Feel only: no damage, speed or timing change. Look at it in 2D and in both 3D
-   cameras; `Screen shake` and `Screen flashes` settings must still tame it. Start: `arcs` in `js/07-skills-shadows.js`, `damageEnemy` in `js/06-combat.js`, slash arcs in `drawFx3D`.
+0. Nothing is queued or in flight. F38 and F40 (how the camera and the sword hits feel, frame rate on a real phone) wait for a person to play.
 1. **When Chris has played, tune from what he says** (F12 boss fights, F11 square-up and counter, E1 too easy, E2 first boss,
    E4 rooms per gate, E5 gear drops). Do not make enemies hit harder before he has (his word, 2026-10-12). Levers when he asks:
    `shadowDmg`, boss health, enemy damage.
 2. **Kevin's ideas** as they arrive from the KevinNotary session (it messages the newest "Arise S<n>" session): weigh them, build
    what Chris approves or free rein covers, reply through that session.
 3. **More variety without difficulty, our call under free rein** (Houston: use the runway; weekly resets Sunday 21:00): the listed
-   pieces are done (F26 to F37); pick the next from OPEN_THREADS or Kevin's ideas. Route: the free worker first; during a burn
+   pieces are done (F26 to F39); pick the next from OPEN_THREADS or Kevin's ideas. Route: the free worker first; during a burn
    cloud runs are welcome: `RemoteTrigger` one-time routine on `env_01URWNcYcvZ1WjNyVgsEXqqf`,
    `clear_mcp_connections: true`, a prompt that branches from `v18-world`, implements one brief and opens a non-draft PR into
    `v18-world`; wait with `gh pr list --head <branch>` (filter `.[]`, not `.[0]`, or an empty list prints "null"); review the diff;
@@ -61,7 +61,7 @@ card Houston with the frames, then `git branch -f main v18-world && git push ori
 4. Parked: shared leaderboard and co-op (F1, Chris's word to start).
 
 ### Checks after every merge (all must pass before `tools/stamp.sh`)
-`sh tools/test_all.sh` → `ALL PASS (27 test files)`. It takes a few minutes when the Mac is loaded, so run it in the background and read its last line. The bot (`node tools/balance_bot.js`)
+`sh tools/test_all.sh` → `ALL PASS (29 test files)`. It takes about 20 seconds on a quiet Mac, a few minutes when it is loaded, so run it in the background and read its last line. The bot (`node tools/balance_bot.js`)
 when balance or levelling changes.
 
 ## Tell Chris when he plays (plain words; his list, none of it blocks the work)

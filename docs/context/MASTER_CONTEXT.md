@@ -4,7 +4,7 @@ tags: [project]
 
 # Arise — Master Context
 
-**Last updated**: 2026-12-25 (Session 12)
+**Last updated**: 2026-12-25 (Session 13)
 **Live URL**: https://cadidas333.github.io/Arise/
 **Repo**: CAdidas333/Arise (public)
 
@@ -78,8 +78,11 @@ Boss signature attacks public; bosses use their patterns against a hunter in clo
 
 ### Changes on 2026-12-25 (Session 12, live; stamp 20261225040412)
 - **Two cameras in the 3D view.** `settings.view` is `high` (default, frozen: a test compares it with `===`) or `shoulder`. All of the shoulder camera is in `3d/render3d.js`: `SHOULDER` and `shoulderShape` (numbers by screen shape), `followTurn` (when it turns by itself), `stepView`, `stepCamera3D`, `fadeWalls3D`, `raiseWalls`, `edgeWarnings`. `view3D.mix` runs 0 to 1 between the two; boss intros, boss deaths and the ARISE question are always shown from above.
-- **Checks:** `sh tools/test_all.sh` runs everything a change must pass (27 test files). `createGame({ view3d:true })` in `tools/lib/headless.js` runs the real 3D page in node.
+- **Checks:** `sh tools/test_all.sh` runs everything a change must pass (29 test files since Session 13). `createGame({ view3d:true })` in `tools/lib/headless.js` runs the real 3D page in node.
 - **Walkthrough:** `docs/walkthroughs/arise/`, one page at https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1, republished with every ship (slug 8f276789-0628-4665-a87f-58127647eef6).
+
+### Changes on 2026-12-25 (Session 13, live 08:20; stamp 20261225081555)
+- **Stronger sword hits** (F39): arcs marked `hero` are drawn as a blade of light from `cutShape` (`js/04-player-fx.js`), and a directly hit enemy rocks back through `recoilOf`. Both are drawing only: nothing in a fight reads them. To prove a change is feel only, run `tools/fight_trace.js` on a copy of the old code and of the new; the hashes must match.
 
 ### Origin
 Kevin proposed building an MMO RPG that simulates the Solo Leveling experience. For V1, we scoped it to a single-player browser game capturing the core loop: enter gates, fight enemies, level up, extract shadows, repeat with harder content. By Session 1's end, the game was publicly deployed and mobile-ready.

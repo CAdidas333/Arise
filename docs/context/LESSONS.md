@@ -283,3 +283,13 @@
 **Outcome**: Chrome laid the page out 500 wide and cut the picture at 375. The artifact tool refuses a file with more than one hard link, which Google Drive makes when it syncs `~/Projects`.
 
 **Next time**: Shoot an upright phone as 500 by 1083 (the same shape). Copy files to the scratch folder with `cat` before publishing.
+
+---
+
+## 2026-12-25: Prove "feel only" step by step, and judge a new effect in every camera
+
+**Tried**: A new sword cut and enemy reaction that must not change a fight. The bot's result table was the planned proof, and the first look was judged from the 2D design.
+
+**Outcome**: The table only shows rounded medians, so it could hide a small change; hashing the whole fight state after every step (`tools/fight_trace.js`) settled it. The cut that looked right in 2D was a slab of flat blue beside the shoulder camera, because a shape drawn in world units grows near the camera. Frames where the blow killed the enemy hid the reaction. A live check that rewound the page's clock broke the 3D camera and looked like a bug in the new code; the old code does the same.
+
+**Next time**: For a drawing-only change run `tools/fight_trace.js` on old and new. Take frames in 2D and both 3D cameras with a target that survives the blow, and delete the old pictures before a retake. In a live check speed the clock up if needed but never set it back.
