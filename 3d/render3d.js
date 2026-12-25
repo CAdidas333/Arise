@@ -41,11 +41,11 @@ view3D.shape = shoulderShape(view3D.aspect);
 
 const yawFacing = (x, y) => Math.atan2(-x, -y); // the yaw that looks along (x, y)
 
-// How fast the camera wants to turn by itself, radians a second. s: { yaw, zone, target, aim, run }, each of the last three null or [dx, dy]
+// How fast the camera wants to turn by itself, radians a second. s: { yaw, zone, target, aim, run }, each of the last three null or [dx, dy]; a target that is a boss has true after them
 function followTurn(s) {
-  if (s.target) { // turn only while he is outside the middle zone; gently when he is close, so circling an enemy does not spin the view
+  if (s.target) { // turn only while he is outside the middle zone; gently when he is close, so circling an enemy does not spin the view. Not for a boss: one beside the camera fills half the screen
     const off = angDiff(yawFacing(s.target[0], s.target[1]), s.yaw), over = Math.abs(off) - s.zone, d = Math.hypot(s.target[0], s.target[1]);
-    return over > 0 ? Math.sign(off) * Math.min(over * 3.2, 2.4) * (0.25 + 0.75 * smooth01((d - 40) / 120)) : 0;
+    return over > 0 ? Math.sign(off) * Math.min(over * 3.2, 2.4) * (s.target[2] ? 1 : 0.25 + 0.75 * smooth01((d - 40) / 120)) : 0;
   }
   if (s.aim) { // the mouse aims: turn towards the side he faces, never when the pointer is behind him (that would spin for ever)
     const off = angDiff(yawFacing(s.aim[0], s.aim[1]), s.yaw), a = Math.abs(off);
@@ -119,7 +119,7 @@ function stepView(dt) {
     const dx = f.x - player.x, dy = f.y - player.y;
     v.vel = 0; if (Math.hypot(dx, dy) > 1) v.yaw += clamp(angDiff(yawFacing(dx, dy), v.yaw) * 3, -2.4, 2.4) * alone * dt;
   } else if (v.mix > 0 && dungeon.state === 'fight') {
-    const t = player.target, want = followTurn({ yaw: v.yaw, zone: v.shape.zone, target: t && t.alive ? [t.x - player.x, t.y - player.y] : null,
+    const t = player.target, want = followTurn({ yaw: v.yaw, zone: v.shape.zone, target: t && t.alive ? [t.x - player.x, t.y - player.y, t.isBoss] : null,
       aim: mouseAiming() ? [player.facing.x, player.facing.y] : null, run: player.moving ? [moveDir.x, moveDir.y] : null });
     v.vel += (want * alone - v.vel) * ease(8); v.yaw += v.vel * dt;
   } else v.vel = 0;

@@ -177,6 +177,10 @@ const cases = {
       const left = at('Math.abs(angDiff(yawFacing(player.facing.x, player.facing.y), view3D.yaw))'); ok(left <= 0.05, `3. V: still ${left.toFixed(3)} rad from behind him after 0.8 s`);
     }
     g.run(0.5, true); ok(at('view3D.tilt === 0 && view3D.zoom === 1'), '3. V: the pitch and the zoom are not back to normal');
+    const rate = t => at(`followTurn({ yaw:0, zone:0.4, target:${t}, aim:null, run:null })`); // 60 away, straight to his right
+    ok(Math.abs(rate('[60, 0, true]')) === 2.4 && Math.abs(rate('[60, 0]')) < 1, `3. turning: beside him a boss turns the view at ${rate('[60, 0, true]').toFixed(2)} and a lesser enemy at ${rate('[60, 0]').toFixed(2)} rad/s, expected 2.4 and under 1`);
+    at(`enemies = [{ x:player.x + 60, y:player.y, size:40, alive:true, isBoss:true, spawnT:0, state:'chase' }]; player.target = enemies[0]; globalThis.__f = followTurn; globalThis.__s = null; followTurn = s => { __s = s; return __f(s); }; Object.assign(view3D, { mix:1, handT:9, swing:null }); paused = false; dungeon.state = 'fight'; stepView(1/60); followTurn = __f;`);
+    ok(at('__s && __s.target[2]') === true, '3. turning: the view does not know that its target is a boss');
     ok(!g.errors.length, '3. turning: ' + g.errors[0]);
   },
 
