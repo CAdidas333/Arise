@@ -22,8 +22,8 @@
       const still = () => { player.inv = 0; lastMoveTime = gameTime; player.xpToNext = xpNeed(player.level); player.xp = Math.floor(player.xpToNext*0.62); }; hurtPlayer = () => false; say = () => {};
       if (q.get('bed') && window.view3D) { floorBehind = (x, y, a, b, far) => far;
         const g3 = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI/2), new THREE.MeshLambertMaterial({ color:+q.get('bed') })); g3.position.y = -1.5; scene.add(g3); }
-      // One sword swing, then the frame: combo 0 or 1 is a plain cut, 2 the finisher (default); after = steps since the blow (default 6; 1 is what the freeze on a hit shows)
-      const swing = () => { player.combo = +(q.get('combo') || 2); player.comboWin = 1; player.cds = {}; useSkill(SKILL.slash); hitStop = 0; run(+(q.get('after') || 6), still); };
+      // One sword swing, then the frame: combo 0 or 1 is a plain cut, 2 the finisher (default); after = steps since the blow (default 6; 1 is what the freeze on a hit shows); skill=teleport is Shadow Strike; ult=1 swings during the Awakening
+      const swing = () => { player.combo = +(q.get('combo') || 2); player.comboWin = 1; player.cds = {}; if (q.get('ult')) player.ultT = 6; useSkill(SKILL_DEFS.find(k => k.type === (q.get('skill') || 'melee'))); hitStop = 0; run(+(q.get('after') || 6), still); };
       if (q.get('flashes')) settings.flashes = q.get('flashes');
       if (q.get('shake')) settings.shake = q.get('shake');
       if (shot === 'controls') { menuTab = 'controls'; gameState = 'HUB'; show('system-menu'); renderSystemMenu(); const el = document.querySelector('[data-act="view"]'); if (el) el.scrollIntoView({ block:'center' }); }
