@@ -68,30 +68,37 @@ function hasSave() { return !!readSave(); }
 
 function loadGame() {
   const d = readSave();
-  if (!d || !d.name) return false;
-  player = createPlayer(d.name);
-  player.level = Math.max(1, d.level|0); player.rank = rankFor(player.level);
+  if (!d || typeof d !== 'object' || !d.name) return false;
+  // A damaged or hand-edited save must still load: every field is read as what it should be, and anything else falls back to a safe value
+  const list = v => Array.isArray(v) ? v : [], obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  const whole = (v, lo = 0, hi = 1e9) => { const n = Math.floor(+v); return Number.isFinite(n) ? clamp(n, lo, hi) : lo; }; // a whole number in range; anything that is not a number counts as the lowest
+  player = createPlayer(String(d.name).slice(0, 16)); // the name box allows 16 letters
+  player.level = whole(d.level, 1); player.rank = rankFor(player.level);
   const okColor = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : COLORS.accent; // saved strings end up in markup — keep them inert
-  Object.assign(player.stats, d.stats || {});
-  player.statPoints = d.statPoints|0; player.gold = Math.floor(d.gold || 0);
+  const st = obj(d.stats);
+  for (const k in player.stats) { const n = Math.floor(+st[k]); if (Number.isFinite(n) && n >= 1) player.stats[k] = Math.min(n, 1e6); } // only the five stats, as whole numbers; a bad one keeps its starting value
+  player.statPoints = whole(d.statPoints); player.gold = whole(d.gold, 0, 1e15);
   player.xpToNext = xpNeed(player.level);
   const bossNames = GATE_DEFS.map(g => g.boss.name);
-  player.shadows = (d.shadows || []).map(s => ({ name:String(s.name).slice(0, 40), nick:cleanNick(s.nick),
+  player.shadows = list(d.shadows).filter(s => s && typeof s === 'object').slice(0, 40).map(s => ({ name:String(s.name).slice(0, 40), nick:cleanNick(s.nick),
     kind:['melee','ranged','charger','bomber','brute','caster','boss'].includes(s.kind) ? s.kind : shadowKindFor(s.name),
-    damage:+s.damage || 5, level:s.level|0 || 1, color:okColor(s.color), size:+s.size || 14,
+    damage:+s.damage > 0 ? +s.damage : 5, level:whole(s.level, 1), color:okColor(s.color), size:+s.size > 0 ? +s.size : 14,
     grade:GRADE_COLOR[s.grade] ? s.grade : (bossNames.includes(s.name) ? 'Marshal' : 'Soldier'), x:0, y:0, active:false, attackCd:0, animT:rand(0,9), facing:{ x:1, y:0 } }));
   if (d.v >= 17) {
-    player.xp = d.xp|0; player.skillPoints = d.skillPoints|0;
-    for (const id in (d.tree || {})) if (NODE[id]) player.tree[id] = clamp(d.tree[id]|0, 0, NODE[id].max);
+    player.xp = whole(d.xp); player.skillPoints = whole(d.skillPoints);
+    for (const id in obj(d.tree)) if (NODE[id]) player.tree[id] = clamp(d.tree[id]|0, 0, NODE[id].max);
     // Saves from before skill points were slowed to one per 2 levels: refund everything at the new rate
     const allowed = Math.floor(player.level/2), spent = Object.values(player.tree).reduce((a, b) => a + b, 0);
     if ((d.spv|0) < 2 && spent + player.skillPoints > allowed) {
       player.tree = {}; player.skillPoints = allowed;
       toast('SKILL TREE REBALANCED — 1 POINT PER 2 LEVELS. YOUR POINTS WERE REFUNDED.', 'purple', 6000);
     }
-    player.weapon = clamp(d.weapon|0, 0, WEAPONS.length-1); player.potions = d.potions|0; player.cleared = d.cleared || {};
+    player.weapon = clamp(d.weapon|0, 0, WEAPONS.length-1); player.potions = whole(d.potions);
+    const cl = obj(d.cleared); // gate clears: only the gates the game has, as whole counts
+    for (const g of GATE_DEFS) { const n = whole(cl[g.id]); if (n > 0) player.cleared[g.id] = n; }
     // Gear: a save from before gear has none, and anything that is not a clean item is dropped
-    for (const s of GEAR_SLOTS) { const it = cleanGear(d.gear && d.gear[s]); player.gear[s] = it && it.slot === s ? it : null; }
+    const gr = obj(d.gear);
+    for (const s of GEAR_SLOTS) { const it = cleanGear(gr[s]); player.gear[s] = it && it.slot === s ? it : null; }
     player.bag = (Array.isArray(d.bag) ? d.bag.slice(0, 4*BAG_MAX) : []).map(cleanGear).filter(Boolean).slice(0, BAG_MAX);
   } else {
     // V16 save: the old XP curve was exponential, so re-seat XP on the new one and grant the skill points those levels would have earned
@@ -103,18 +110,23 @@ function loadGame() {
   player.story.opening = sd.opening === true || player.level > 1 || GATE_DEFS.some(g => player.cleared[g.id]);
   for (const g of GATE_DEFS) if (sd.gates && sd.gates[g.id] === true) player.story.gates[g.id] = true;
   player.story.arose = sd.arose === true;
-  if (d.settings) Object.assign(settings, d.settings);
+  const set = obj(d.settings); // only the settings the game has; a volume is a number from 0 to 1 (anything else would stop the sound engine starting)
+  for (const k in settings) if (k in set) settings[k] = set[k];
+  for (const k of ['music', 'sfx']) settings[k] = Number.isFinite(settings[k]) ? clamp(settings[k], 0, 1) : k === 'music' ? 0.4 : 0.6;
   if (!AIM_MODES.includes(settings.aim)) settings.aim = 'auto';
   if (settings.hunter !== 'classic') settings.hunter = 'new';
   if (!Object.prototype.hasOwnProperty.call(SHAKE_SCALE, settings.shake)) settings.shake = 'full'; // bad or missing shake setting defaults to full
   if (!Object.prototype.hasOwnProperty.call(FLASH_SCALE, settings.flashes)) settings.flashes = 'full'; // bad or missing screen flash setting defaults to full
   if (settings.numbers !== 'off') settings.numbers = 'on'; // damage numbers default on
   if (settings.rumble !== 'off') settings.rumble = 'on'; // controller rumble default on
-  highScores = Object.assign(highScores, d.highScores || {});
-  questProgress = Object.assign({ kills:0, damageTaken:0, gatesCleared:0 }, d.questProgress || {});
-  questDate = d.questDate || '';
-  (d.questsCompleted || []).forEach(id => { const q = DAILY_QUESTS.find(x => x.id === id); if (q) q.completed = true; });
-  (d.bonusCompleted || []).forEach(id => { const q = BONUS_QUESTS.find(x => x.id === id); if (q) q.completed = true; });
+  const hs = obj(d.highScores), qp = obj(d.questProgress); // records and quest counts are shown in the menu: whole numbers only, and the best gate is a rank or '-'
+  for (const k in highScores) if (k !== 'bestGate') highScores[k] = whole(hs[k]);
+  highScores.bestGate = RANKS.includes(hs.bestGate) ? hs.bestGate : '-';
+  questProgress = { kills:whole(qp.kills), damageTaken:whole(qp.damageTaken), gatesCleared:whole(qp.gatesCleared) };
+  questDate = typeof d.questDate === 'string' ? d.questDate : '';
+  DAILY_QUESTS.concat(BONUS_QUESTS).forEach(q => { q.completed = false; }); // the quest marks are the save's, not whatever an earlier load left behind
+  list(d.questsCompleted).forEach(id => { const q = DAILY_QUESTS.find(x => x.id === id); if (q) q.completed = true; });
+  list(d.bonusCompleted).forEach(id => { const q = BONUS_QUESTS.find(x => x.id === id); if (q) q.completed = true; });
   bonusQuestsUnlocked = !!d.bonusQuestsUnlocked;
   allQuestsJustCompleted = BONUS_QUESTS.every(q => q.completed);
   const knownTitles = new Set(TITLES.map(t => t.id));
