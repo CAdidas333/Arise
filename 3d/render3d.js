@@ -2197,12 +2197,17 @@ function drawFx3D() {
       const arcH = lerp(16, 34, smooth01(view3D.mix)); // from behind him a slash low on the floor would hide behind his legs
       for (const a of arcs) {
         if (a.hero) {
-          const { s0, sweep, layers } = cutShape(a);
+          const { s0, sweep, layers } = cutShape(a), near = smooth01(view3D.mix), pxH = pxAt(player.x, player.y);
+          const slim = []; // over the shoulder the part of the cut that comes past the camera is kept thin, or it would fill the screen
+          for (let i = 0; i < CUT_N; i++) {
+            const ang = s0 + sweep * i / (CUT_N - 1), px = near > 0 ? pxAt(a.x + Math.cos(ang) * a.r, a.y + Math.sin(ang) * a.r) : 0;
+            slim.push(near > 0 ? lerp(1, 0.62 * Math.pow(Math.min(1, pxH / Math.max(px, 0.01)), 1.6), near) : 1);
+          }
           for (const L of layers) {
             ctx.fillStyle = L.color; ctx.globalAlpha = L.alpha;
             const out = [], inn = [];
             for (let i = 0; i < CUT_N; i++) {
-              const f = i / (CUT_N - 1), ang = s0 + sweep * f, r = a.r - L.thick * cutWidth(f);
+              const f = i / (CUT_N - 1), ang = s0 + sweep * f, r = a.r - L.thick * cutWidth(f) * slim[i];
               const c = Math.cos(ang), s = Math.sin(ang);
               out.push(toScreen(a.x + c * a.r, a.y + s * a.r, arcH));
               inn.push(toScreen(a.x + c * r, a.y + s * r, arcH));

@@ -131,14 +131,16 @@ function arisePillar(x, y, big = false) {
 
 // The hunter's own sword cut, drawn as a blade of light: a thin tail, a broad body, a pointed leading edge. Its outer edge is the true reach of the blow.
 // It starts more than half way round, so the freeze when a blow lands shows the cut and not an empty floor. Drawing only.
-const CUT_N = 22;
+const CUT_N = 34;
 function cutShape(a) {
-  const p = a.t/a.dur, lit = 0.5 + 0.5*(FLASH_SCALE[settings.flashes] ?? 1); // Screen flashes LOW and OFF dim the white edge and the glow
+  const p = a.t/a.dur, fl = FLASH_SCALE[settings.flashes] ?? 1, lit = 0.25 + 0.75*fl, tint = 0.55 + 0.45*fl; // Screen flashes LOW and OFF dim the white edge most, the colour less
   const thick = Math.min(a.r*0.5, a.w*(a.hero === 2 ? 1.9 : 1.7))*(1 - 0.7*p), al = 1 - p*p;
+  // Laid one over the other they fade from the bright cutting edge to nothing on the inside
   return { s0:a.a - a.dir*a.span/2, sweep:a.dir*a.span*Math.min(1, 0.55 + p*1.6), layers:[
-    { thick:thick*1.45, color:a.color, alpha:al*0.3*lit }, { thick, color:a.color, alpha:al*0.75 }, { thick:thick*0.34, color:'#ffffff', alpha:al*0.95*lit } ] };
+    { thick:thick*1.4, color:a.color, alpha:al*0.14*tint }, { thick, color:a.color, alpha:al*0.22*tint }, { thick:thick*0.66, color:a.color, alpha:al*0.34*tint },
+    { thick:thick*0.36, color:a.color, alpha:al*0.5*tint }, { thick:thick*0.2, color:'#ffffff', alpha:al*0.9*lit } ] };
 }
-const cutWidth = f => Math.pow(f, 0.8)*Math.min(1, (1 - f)*7); // 0 at the tail, 1 behind the leading edge, 0 at its point
+const cutWidth = f => 1.64*Math.pow(f, 0.9)*(1 - Math.pow(f, 5)); // 0 at the tail, 1 about two thirds along, 0 at the leading point, with no corner in between
 // How far a struck enemy is rocked back right now: 1 at the blow, a small swing the other way, 0 when it is over. Drawing only: the enemy itself never moves for it
 const RECOIL_T = 0.22;
 function recoilOf(e) {

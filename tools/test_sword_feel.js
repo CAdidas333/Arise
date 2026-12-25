@@ -62,7 +62,7 @@ try {
   at('settings.flashes = "full";');
   const sFull = at('cutShape({ a: 0, r: 90, span: 2.6, dir: 1, t: 0, dur: 0.17, color: "#55aaff", w: 18, hero: 1 })');
   ok(Math.abs(sFull.sweep) >= 2.6 * 0.5, 'cutShape at t:0 should cover at least half the span');
-  ok(sFull.layers[1].thick <= 90 * 0.5, 'cutShape middle layer thick exceeded half of a.r');
+  ok(sFull.layers.every(l => l.thick <= 90 * 0.7) && sFull.layers[1].thick <= 90 * 0.5, 'cutShape middle layer thick exceeded half of a.r');
   const sFin = at('cutShape({ a: 0, r: 124, span: 4.0, dir: 1, t: 0, dur: 0.26, color: "#55aaff", w: 30, hero: 2 })');
   ok(sFin.layers[1].thick <= 124 * 0.5, 'cutShape finisher middle layer thick exceeded half of a.r');
   for (let i = 0; i < 22; i++) {
@@ -74,12 +74,16 @@ try {
   const sLow = at('cutShape({ a: 0, r: 90, span: 2.6, dir: 1, t: 0, dur: 0.17, color: "#55aaff", w: 18, hero: 1 })');
   at('settings.flashes = "off";');
   const sOff = at('cutShape({ a: 0, r: 90, span: 2.6, dir: 1, t: 0, dur: 0.17, color: "#55aaff", w: 18, hero: 1 })');
-  ok(sLow.layers[2].alpha < sFull.layers[2].alpha, 'white layer alpha under low flashes should be lower than full');
-  ok(sOff.layers[2].alpha < sFull.layers[2].alpha, 'white layer alpha under off flashes should be lower than full');
+  const white = s => s.layers.find(l => l.color === '#ffffff').alpha;
+  ok(white(sOff) < white(sLow) && white(sLow) < white(sFull), 'the white edge must dim from full to low to off');
+  ok(white(sOff) < white(sFull) * 0.3, 'flashes off must leave the white edge under a third of full');
+  ok(sFull.layers.every((l, i) => sLow.layers[i].alpha < l.alpha && sOff.layers[i].alpha < sLow.layers[i].alpha), 'every layer must dim with the setting');
+  for (let i = 0; i <= 100; i++) ok(at(`cutWidth(${i / 100})`) <= 1.01, 'cutWidth must never pass 1');
 
   // 4. Comfort: shake='off', flashes='off', finisher hit leaves camera.shake 0 and screenFlash.alpha 0
   at('settings.shake = "off"; settings.flashes = "off"; camera.shake = 0; screenFlash.alpha = 0;');
-  at('player.cds.slash = 0; player.combo = 2; player.comboWin = 0.5; _testE.x = player.x + 60; _testE.y = player.y; useSkill(SKILL.slash);');
+  at('_testE.recoilT = 0; player.cds.slash = 0; player.combo = 2; player.comboWin = 0.5; _testE.x = player.x + 60; _testE.y = player.y; useSkill(SKILL.slash);');
+  ok(at('_testE.recoilT') === at('RECOIL_T') && at('_testE.recoilK') === 1, 'the comfort finisher must really have hit, at full strength');
   ok(at('camera.shake') === 0, 'camera.shake should be 0 when settings.shake is off');
   ok(at('screenFlash.alpha') === 0, 'screenFlash.alpha should be 0 when settings.flashes is off');
 
