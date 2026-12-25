@@ -343,7 +343,7 @@ function storyCard(i) {
   box.style.animation = 'none'; void box.offsetWidth; box.style.animation = ''; // play the entrance again for every card
   add('story-kicker', h ? `CHAPTER ${h.chapter}` : '[ SYSTEM ]');
   if (h) { add('story-title', h.name); add('story-rank', `${h.rank}-RANK GATE`); }
-  s.cards[i].forEach((line, n) => add('story-line', line.replace(/\{name\}/g, player.name), 0.25 + n*0.6));
+  s.cards[i].forEach((line, n) => add('story-line', line.replace(/\{name\}/g, () => player.name), 0.25 + n*0.6)); // a function, so a name with $ in it is shown as typed
   const dots = $('story-dots'); dots.textContent = '';
   if (s.cards.length > 1) s.cards.forEach((_, n) => { const d = document.createElement('i'); if (n <= i) d.className = 'on'; dots.appendChild(d); });
   $('story-hint').textContent = h ? (isMobile ? 'TAP TO ENTER' : 'CLICK OR PRESS ANY KEY') : i === s.cards.length-1 ? (isMobile ? 'TAP TO BEGIN' : 'CLICK OR PRESS ENTER TO BEGIN') : (isMobile ? 'TAP TO CONTINUE' : 'CLICK, ENTER OR SPACE TO CONTINUE');
