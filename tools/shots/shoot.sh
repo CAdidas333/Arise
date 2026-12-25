@@ -1,0 +1,7 @@
+#!/bin/sh
+# One muted frame of the real game: tools/shots/shoot.sh <repo> <outdir> <name> <WxH> "shot=fight&gate=2" [2d]. First: python3 tools/serve.py 8768. Scenes are in setup.js. An upright phone is 500x1083 (Chrome goes no narrower). Delete the _shot* copies it leaves in the repo root.
+R=$1; O=$2; N=$3; W=${4%x*}; H=${4#*x}; Q=$5; PG=${6:-3d}
+SRC=$R/3d/index.html; [ "$PG" = 2d ] && SRC=$R/index.html
+sed -e 's|<base href="../">||' -e "s|</body>|<script src=\"_shot_setup.js\"></script></body>|" "$SRC" > "$R/_shot_$PG.html"; cp "$(dirname "$0")/setup.js" "$R/_shot_setup.js"
+perl -e 'alarm 60; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --mute-audio --no-first-run --no-default-browser-check --user-data-dir="$O/profile" ${GL:---use-angle=metal} --hide-scrollbars --window-size=$W,$H --virtual-time-budget=2600 --run-all-compositor-stages-before-draw --screenshot="$O/$N.png" "http://127.0.0.1:8768/_shot_$PG.html?$Q" >"$O/$N.log" 2>&1
+[ -s "$O/$N.png" ] && echo "$N ok" || { echo "$N FAILED"; tail -2 "$O/$N.log"; }

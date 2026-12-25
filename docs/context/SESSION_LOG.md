@@ -1,5 +1,20 @@
 # Arise — Session Log
 
+## Session 12, 2026-12-25 (02:00 to 04:15; Chris: "Continue as you see fit"; usage burn, at most 2 sub-agents)
+
+### What Changed (all LIVE 04:06 on Houston's go, D-0591; main 8e85c7b, stamp 20261225040412)
+- **Kevin's K1a, the over-the-shoulder camera in the 3D view (F37).** Optional; `settings.view` is `high` unless the player picks `shoulder` (B, pause menu, CONTROLS, pad R3). Brief `docs/briefs/v18-shoulder-camera.md` (2e6756a), one Opus sub-agent (e2313f5 to f949b10), then by hand after looking at frames: the camera comes in by up to a third at a wall (5d6c8a9), full-strength turning for a boss (9c0b5a9), walls no longer jump when a chamber locks (G11).
+- **Studio Mac S6's PRs 5 to 12 reviewed and merged** (H1): damaged saves, a fallen hunter, the empty reward screen, a dead boss's shots, controller on the end screens, names with $, `tools/test_all.sh`, two core-loop test files. Follow-ups by hand 5203eea.
+- **Pause menu fits a phone held sideways** (U18).
+- First living walkthrough: https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1 (private to Chris), source `docs/walkthroughs/arise/`.
+
+### Decisions
+- No pulling the camera all the way in at a wall and no dark ground plane: frames of both were compared; the near-plane cut plus a small move in looked cleanest.
+- K1b (sword hits) is its own later piece, in a fresh session (this one ended near 75 percent context).
+
+### Not checked
+- A person's feel for the camera, a real phone, a real controller, frame rate on a phone.
+
 ## Session 11, close: 2026-11-14 to 2026-12-25
 
 - **11-14:** Kevin's idea K1 (from a Unity game video) recorded and answered through the KevinNotary session: an over-the-shoulder 3D camera and punchier sword hits, queued. Chris's pace limit on the AAA look recorded (be045c7, 3526be0, memory `arise-aaa-pace`).

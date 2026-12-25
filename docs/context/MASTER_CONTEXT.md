@@ -4,7 +4,7 @@ tags: [project]
 
 # Arise — Master Context
 
-**Last updated**: 2026-10-20 (Session 8)
+**Last updated**: 2026-12-25 (Session 12)
 **Live URL**: https://cadidas333.github.io/Arise/
 **Repo**: CAdidas333/Arise (public)
 
@@ -75,6 +75,11 @@ Boss signature attacks public; bosses use their patterns against a hunter in clo
 - **The ARISE rise** (F14, 2026-10-18): a raised shadow climbs out of a dark pool over 0.8 seconds (0.5 when Legion or the Awakening calls the army) with the word ARISE over it; it neither moves nor attacks until it is up (`riseT`, `riseDur`).
 - **The System's level-up window** (F15, 2026-10-20): `systemPop()` in `js/09-ui.js`, `#sys-pop` in `index.html`; blue for a level-up, violet for a rank-up, both views.
 - **`tools/stamp.sh` refuses a broken build** (G8, 2026-10-20): before it stamps it runs `tools/check_names.sh`, `node --check` on every script (`js/*.js`, `3d/render3d.js`) and the headless load (`tools/lib/headless.js`); a failure prints `stamp refused: ...`, exits 1 and changes nothing. This catches a name declared twice inside one function, which `check_names.sh` alone cannot see (LESSONS 2026-10-18). Fix the cause; never work around a refusal.
+
+### Changes on 2026-12-25 (Session 12, live; stamp 20261225040412)
+- **Two cameras in the 3D view.** `settings.view` is `high` (default, frozen: a test compares it with `===`) or `shoulder`. All of the shoulder camera is in `3d/render3d.js`: `SHOULDER` and `shoulderShape` (numbers by screen shape), `followTurn` (when it turns by itself), `stepView`, `stepCamera3D`, `fadeWalls3D`, `raiseWalls`, `edgeWarnings`. `view3D.mix` runs 0 to 1 between the two; boss intros, boss deaths and the ARISE question are always shown from above.
+- **Checks:** `sh tools/test_all.sh` runs everything a change must pass (27 test files). `createGame({ view3d:true })` in `tools/lib/headless.js` runs the real 3D page in node.
+- **Walkthrough:** `docs/walkthroughs/arise/`, one page at https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1, republished with every ship (slug 8f276789-0628-4665-a87f-58127647eef6).
 
 ### Origin
 Kevin proposed building an MMO RPG that simulates the Solo Leveling experience. For V1, we scoped it to a single-player browser game capturing the core loop: enter gates, fight enemies, level up, extract shadows, repeat with harder content. By Session 1's end, the game was publicly deployed and mobile-ready.

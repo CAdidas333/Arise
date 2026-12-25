@@ -267,3 +267,19 @@
 **Outcome**: The game said it was not a touch device and showed no touch controls. The pane only emulates touch below 768 wide, so that alone proved nothing, but the code showed the real fault: `isMobile` tested the user agent for iPad and a width under 1024, and an iPad on iPadOS reports a Mac user agent and is 1180 to 1366 wide held sideways. Every iPad held sideways would have had no joystick or buttons.
 
 **Next time**: Detect touch by the device (`navigator.maxTouchPoints > 1` with `(pointer: coarse)`), never by the user agent alone. Test wide touch layouts with `?touch=1` at the real iPad sizes (820 by 1180, 1180 by 820, 1366 by 1024).
+
+## 2026-12-25 — The real 3D view runs in node, so a camera can be measured before anyone looks at it
+
+**Tried**: Loading the page's scripts, the vendored three.js and `3d/render3d.js` in node with only `WebGLRenderer` replaced, and letting the balance bot play while a prototype camera was measured.
+
+**Outcome**: It works (`createGame({ view3d:true })`). The first guess lost the target 10 percent of the time and threw the hunter off screen on every dash; the numbers were right before any code was written. What the numbers could not show, frames did: a black band at walls and a dragon filling half the screen.
+
+**Next time**: Measure first in node, then look at frames, and expect each to find what the other cannot.
+
+## 2026-12-25 — Chrome frames: headless is never narrower than 500, and Google Drive hard-links files
+
+**Tried**: `--window-size=375,812` for a phone frame, and `publish_files` with pictures from the repo.
+
+**Outcome**: Chrome laid the page out 500 wide and cut the picture at 375. The artifact tool refuses a file with more than one hard link, which Google Drive makes when it syncs `~/Projects`.
+
+**Next time**: Shoot an upright phone as 500 by 1083 (the same shape). Copy files to the scratch folder with `cat` before publishing.

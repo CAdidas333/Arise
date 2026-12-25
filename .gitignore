@@ -25,3 +25,4 @@ assets/music/takes/
 
 # Sub-agent worktrees
 .claude/worktrees/
+_shot_*

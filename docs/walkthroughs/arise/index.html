@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Arise Walkthrough</title>
+<meta name="claude:search" content="A living walkthrough of Arise, a free browser action game about a hunter who clears gates and raises shadow soldiers. Newest change first, each with what changed, why, how it works, how it was checked and real screenshots. Dark game look in cyan and violet. Also called release notes, changelog or what's new.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#06060c;--deep:#0c1020;--ink:#e9f3fa;--soft:#a9b9ca;--cyan:#00d4ff;--violet:#b48cff;--line:#1d2a44}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.55 Rajdhani,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Orbitron,"Trebuchet MS",sans-serif;line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,52px);font-weight:800}h2{font-size:clamp(25px,3.6vw,36px);font-weight:800}h3{font-size:18px;font-weight:600;color:var(--cyan)}
+p{margin:0;max-width:66ch}a{color:var(--cyan)}img{display:block;width:100%;height:auto}
+.in{max-width:1180px;margin:auto;padding:0 20px}
+.hero{position:relative;background:#000}.hero img{max-height:72vh;min-height:300px;object-fit:cover;object-position:42% 40%}
+.hero::after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,var(--bg))}
+.top{position:relative;z-index:1;margin-top:-92px;padding-bottom:36px}.top p{margin-top:12px;color:var(--soft)}
+.play{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}.play a{display:inline-flex;align-items:center;min-height:46px;padding:0 22px;border:1px solid var(--cyan);color:var(--ink);text-decoration:none;font-weight:700}
+.play a:first-child{background:var(--cyan);color:#04121a}.play a:hover,.play a:focus-visible{outline:2px solid var(--violet);outline-offset:3px}
+section{padding:52px 0}.alt{background:var(--deep)}
+.tag{display:inline-block;margin:12px 0 18px;color:#04121a;background:#6fe3a0;padding:1px 12px;font-weight:700;font-size:16px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:26px 34px;margin-top:26px}.cols p{margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:30px}figure{margin:0}figcaption{color:var(--soft);font-size:16px;margin-top:8px}
+.phones{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:26px;margin-top:30px;align-items:center}
+dl{margin:26px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:10px 26px}dt{color:var(--cyan);font-weight:700}dd{margin:0}
+ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:14px}li{padding-left:20px;position:relative;max-width:78ch}li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;background:var(--violet)}
+b{font-weight:700;color:#fff}
+@media(max-width:700px){.two,.phones{grid-template-columns:1fr}.phones figure:first-child{max-width:300px}.top{margin-top:-50px}section{padding:40px 0}dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:12px}}
+</style></head><body>
+<div class="hero"><img src="img/shoulder_boss_v2.jpg" alt="The hunter seen from behind, facing the Ancient Dragon as a red warning lane opens on the floor"></div>
+<div class="in top"><h1>Arise Walkthrough</h1>
+<p>Updated 2026-12-25 04:07 ET · Arise S12. Newest change first. Every picture is the real game, played by a test hunter, so a few show a made-up XP goal.</p>
+<div class="play"><a href="https://cadidas333.github.io/Arise/3d/">Play in 3D</a><a href="https://cadidas333.github.io/Arise/">Play in 2D</a></div></div>
+
+<section class="alt"><div class="in"><h2>Over-the-shoulder camera</h2><span class="tag">Live since 2026-12-25 04:06 ET</span>
+<p>The 3D view has a second camera: close behind the hunter, a little to his right and near the floor, with walls that tower over him. It is Kevin's idea. The view from above is still there, unchanged, and is what you get until you switch.</p>
+<div class="two"><figure><img src="img/high_camera_v1.jpg" alt="The hunter seen from above"><figcaption>From above, as always</figcaption></figure>
+<figure><img src="img/shoulder_fight_v1.jpg" alt="A similar fight seen from behind the hunter"><figcaption>Over the shoulder, in the same gate</figcaption></figure></div>
+<dl><dt>Keyboard</dt><dd>B switches. Z and C turn the view, or drag with the right mouse button. V swings it behind you.</dd>
+<dt>Phone</dt><dd>Pause, then CAMERA. Drag one finger to look around, pinch to zoom.</dd>
+<dt>Controller</dt><dd>Press the right stick to switch, push it to turn.</dd></dl>
+<div class="cols"><div><h3>Why it turns by itself</h3><p>From behind the hunter you cannot see what is behind him. So the camera swings round to keep the enemy you are fighting in the picture, and leaves itself alone for a moment after you turn it.</p></div>
+<div><h3>What it warns you about</h3><p>An enemy out of sight that is about to strike shows as a small red marker, on the side it is on.</p></div>
+<div><h3>At a wall</h3><p>The camera comes in a little, and whatever stands between you and the hunter is cut away, so he is never hidden.</p></div>
+<div><h3>How it was checked</h3><p>A scripted player cleared two gates at two screen sizes: the hunter stayed in frame the whole way, and his target was on screen about 95 percent of the time on a wide screen and 84 on an upright phone. The view from above was compared with the old code and matched exactly.</p></div></div>
+<div class="phones"><figure><img src="img/shoulder_phone_v1.jpg" alt="The shoulder camera on an upright phone"><figcaption>On an upright phone it stands further back and higher</figcaption></figure>
+<figure><img src="img/shoulder_gate_start_v1.jpg" alt="Entering the Goblin Cavern"><figcaption>Every gate opens with the camera dropping in behind you</figcaption></figure></div>
+<p style="margin-top:28px;color:var(--soft)">Not yet tried by a person, on a real phone or with a real controller. If it turns too fast, too slowly or makes you dizzy, say so: those are single numbers.</p>
+</div></section>
+
+<section><div class="in"><h2>Fixes in the same update</h2><span class="tag">Live since 2026-12-25 04:06 ET</span>
+<ul><li><b>A damaged save loads.</b> It used to leave the title screen blank until the save was cleared by hand.</li>
+<li><b>A fallen hunter stays fallen.</b> A late shot could clear the gate under the death screen, and a health orb could put life back.</li>
+<li><b>No empty reward screen.</b> Deep in the Demon Castle, once every reward was maxed out, the run could only be ended by reloading.</li>
+<li><b>A dead boss stops shooting.</b> Its last shots hung in the air, and in the Demon Castle they could still hit you on the next floor.</li>
+<li><b>Controllers can finish a run.</b> The ARISE, victory and death screens now take the D-pad and A.</li>
+<li><b>Walls stay put in 3D.</b> Some jumped sideways each time a chamber locked.</li>
+<li><b>The pause menu fits a phone held sideways.</b> QUIT TO HUB used to be below the screen.</li></ul>
+<div class="two"><figure><img src="img/pause_menu_sideways_before_v1.jpg" alt="The old pause menu running off the screen"><figcaption>Before: the list runs off the bottom</figcaption></figure>
+<figure><img src="img/pause_menu_sideways_v1.jpg" alt="The new pause menu with every button visible"><figcaption>After: every button in reach</figcaption></figure></div>
+<p style="margin-top:28px">Each of the first five fixes, and the walls, has a test that fails on the old code and passes now.</p></div></section>
+
+<section class="alt"><div class="in"><h2>Already in the game</h2>
+<p style="margin-top:14px">Six gates from the Goblin Cavern to the S-rank temple, each with its own weather and props, a boss with three phases, and the endless Demon Castle.</p>
+<figure style="margin-top:26px"><img src="img/gate_weather_six_v1.jpg" alt="The six gates side by side"><figcaption>The six gates, seen from above in 2D</figcaption></figure>
+<ul><li><b>Raise what you defeat.</b> Fallen enemies and bosses join your shadow army, and you can name them.</li>
+<li><b>Gear, skills and titles.</b> Loot in four rarities, a skill tree, and twelve titles whose colours you can wear.</li>
+<li><b>The Gilded Rift.</b> A rare treasure gate: eight gold goblins, sixty seconds.</li>
+<li><b>Hunter's Record, recent runs and photo mode.</b> See what you have slain, your last ten runs, and take a clean screenshot.</li></ul></div></section>
+
+<section><div class="in"><h2>Next</h2><p style="margin-top:14px">Punchier sword hits, also Kevin's idea: bigger slashes and enemies that react more, with no change to damage. Not started.</p></div></section>
+</body></html>

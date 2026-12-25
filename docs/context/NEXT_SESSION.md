@@ -1,27 +1,19 @@
 # Next Session Handoff
-_Written: 2026-12-25 02:00 (Friday) by Session 11, wrapped for renewal at 79 percent context, for Chris Whitney. Supersedes earlier versions._
+_Written: 2026-12-25 04:15 (Friday) by Session 12 at about 75 percent context, for Chris Whitney. Supersedes earlier versions._
 
 ## Where we left off
-**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261113223606, everything through F36 (last ship 11-13: controller menus F32,
-rumble F33, Recent runs F34, Photo mode F35, RECORD fight tips F36). `main` = e476c66; `v18-world` is ahead by docs only.
-Houston parked Arise 11-13 23:15 for Mac load; nothing was built from then until 12-25. Chris reopened this session on 12-25 01:55.
-Nothing is in flight: no worker, no cloud run, no preview server, no uncommitted work.
+**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261225040412, main 8e85c7b (04:06, Houston's go D-0591). New: the optional
+over-the-shoulder camera in 3D (Kevin's K1a, F37), Studio Mac S6's fixes (H1), a pause menu that fits a sideways phone (U18), walls that stay put (G11).
+`v18-world` is ahead of `main` by docs and tools only. Nothing in flight: no sub-agent, no worktree, no server, no open pull request.
+Walkthrough: https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1 (private to Chris; source `docs/walkthroughs/arise/`; republish it with every ship, slug
+8f276789-0628-4665-a87f-58127647eef6, from copies in the scratch folder because Google Drive hard-links files in ~/Projects).
 
-**Rules in force on 12-25 (read the last two headings of `_brain/Comms/broadcast.md` first):**
-- Usage burn through Sunday 12-27 21:00 (Chris, typed; Houston S85 01:42): take unblocked work now, Claude sub-agents fine for code,
-  tests and reviews (up to 5 at once), commit and push every step. Nothing to production without Houston's line or Chris's words, so
-  stage on `v18-world` and card Houston (`decide.py add --from arise --to houston`) before pushing `main`.
-- Heavy local jobs (full suites, browser checks): one machine-wide, AVL build 78 first, only on AC with battery 50%+ and memory 20%+
-  free. At 01:55 the Mac was at load 738. Cloud runs (below) keep the Mac out of it.
-- Chris's pace limit on the AAA look (11-14): a little at a time over many months, never most of his usage in Arise. It still holds
-  during a burn: one modest, finished piece at a time.
-- New since the last ship: every shipped change republishes a **living walkthrough with real screenshots** (one per project, fixed
-  claude.ai artifact link, copy in `docs/walkthroughs/`; skill `living-walkthrough`). Arise has none yet: make it with the next ship.
-- New since the last ship: managers keep conclusions, not raw output: send test runs, logs and live checks to a `reader` sub-agent.
+**Rules in force:** usage burn through Sunday 12-27 21:00, Opus 5.6 at Extra, Ultracode off, no new workflows, at most 2 sub-agents, one short test run at a time on
+this Mac (Houston, broadcast 12-25 02:02 and 02:58). A Chrome frame run needs a word from Houston. Nothing to `main` without Houston's go: card with `decide.py add --from arise --to houston`.
+Chris's pace limit on the AAA look (11-14) holds during a burn: one modest, finished piece at a time.
 
-**The ship pattern that works:** brief, build (worker, sub-agent or cloud run), review every line, full suite (`tools/test_*.js`, 19 files),
-`tools/stamp.sh`, muted browser check of both views, card Houston, then `git branch -f main v18-world && git push origin main`,
-`gh run watch`, the stamp on both public pages, a LIVE line in the night log, walkthrough, docs.
+**The ship pattern that works:** brief, build (sub-agent in its own worktree), read every line, `sh tools/test_all.sh`, frames with `tools/shots/`, fix what the frames show, `tools/stamp.sh`,
+card Houston with the frames, then `git branch -f main v18-world && git push origin main`, `gh run watch`, the stamp on both public pages, the walkthrough, a LIVE line in the night log, docs.
 
 ### Try this first (for Chris, plain words)
 1. **On an iPad:** it works now (before 10-27 an iPad held sideways got no joystick or buttons).
@@ -50,32 +42,27 @@ Nothing is in flight: no worker, no cloud run, no preview server, no uncommitted
 19. **(New 11-13) Pause, PHOTO MODE:** everything over the game disappears for a clean screenshot; any key, click or tap returns.
 20. **(New 11-13) RECORD:** each enemy you have met shows a one-line fight tip under its name.
 
+21. **(New 12-25) In 3D, press B** (or Pause, CAMERA; or press a controller's right stick): the camera drops in behind the hunter. B again goes back. Too fast, too slow or dizzy? Say so.
+
 ## Ranked next actions
-0. **Kevin's idea K1 (11-14), next up and not started (no brief yet):** (a) an optional over-the-shoulder camera in the 3D view, then
-   (b) punchier sword hits (bigger slash arcs, enemies react more; feel only, no damage change). Two separate small pieces. Kevin was
-   promised both, so tell him through the newest KevinNotary session when each is live. Unity is Chris's call.
-   Chris's limit (11-14): the AAA look comes a little at a time over many months; never spend most of the week's usage on Arise.
+0. **K1b, punchier sword hits** (Kevin; not started, no brief): bigger slash arcs, enemies react more. Feel only: no damage, speed or timing change. Look at it in 2D and in both 3D
+   cameras; `Screen shake` and `Screen flashes` settings must still tame it. Start: `arcs` in `js/07-skills-shadows.js`, `damageEnemy` in `js/06-combat.js`, slash arcs in `drawFx3D`.
 1. **When Chris has played, tune from what he says** (F12 boss fights, F11 square-up and counter, E1 too easy, E2 first boss,
    E4 rooms per gate, E5 gear drops). Do not make enemies hit harder before he has (his word, 2026-10-12). Levers when he asks:
    `shadowDmg`, boss health, enemy damage.
 2. **Kevin's ideas** as they arrive from the KevinNotary session (it messages the newest "Arise S<n>" session): weigh them, build
    what Chris approves or free rein covers, reply through that session.
 3. **More variety without difficulty, our call under free rein** (Houston: use the runway; weekly resets Sunday 21:00): the listed
-   pieces are done (F26 to F36); pick the next from OPEN_THREADS or Kevin's ideas. Route: the free worker first; during the burn
-   (until the 11-15 21:00 reset) cloud runs are welcome: `RemoteTrigger` one-time routine on `env_01URWNcYcvZ1WjNyVgsEXqqf`,
+   pieces are done (F26 to F37); pick the next from OPEN_THREADS or Kevin's ideas. Route: the free worker first; during a burn
+   cloud runs are welcome: `RemoteTrigger` one-time routine on `env_01URWNcYcvZ1WjNyVgsEXqqf`,
    `clear_mcp_connections: true`, a prompt that branches from `v18-world`, implements one brief and opens a non-draft PR into
    `v18-world`; wait with `gh pr list --head <branch>` (filter `.[]`, not `.[0]`, or an empty list prints "null"); review the diff;
    `gh pr merge`. Small review fixes go to a Sonnet sub-agent in a worktree. Then test both views, stamp, ship.
 4. Parked: shared leaderboard and co-op (F1, Chris's word to start).
 
 ### Checks after every merge (all must pass before `tools/stamp.sh`)
-`bash tools/check_names.sh`, `node -e "require('./tools/lib/headless.js').createGame()"`, `node tools/test_layout.js` (PASS 8000),
-`test_gear` (PASS 626220), `test_army` (PASS 570), `test_boxes` (PASS 3595), `test_titles` (PASS 71), `test_shadow_names` (PASS 16),
-`test_record` (PASS 166 before F36; more after), `test_equip_best` (PASS 22), `test_rift` (PASS 310), and every other
-`tools/test_*.js` (title colours 43, shadow style 15, bot paths 46002, shake 18, comfort 31, gamepad 36, rumble 17, recent runs 19,
-photo mode 16); the bot when balance or levelling changes. Frames: the headless Chrome recipe
-(LESSONS 2026-10-15; the browser pane hangs under heavy load, so prefer headless; give each run its own `--user-data-dir` and a
-`perl -e 'alarm 100; exec @ARGV'` guard).
+`sh tools/test_all.sh` → `ALL PASS (27 test files)`. It takes a few minutes when the Mac is loaded, so run it in the background and read its last line. The bot (`node tools/balance_bot.js`)
+when balance or levelling changes.
 
 ## Tell Chris when he plays (plain words; his list, none of it blocks the work)
 - **Try first: raise a shadow.** Beat an enemy, walk to the purple wisp it leaves and press E (ARISE on a phone): the word

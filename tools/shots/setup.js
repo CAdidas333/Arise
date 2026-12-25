@@ -1,0 +1,55 @@
+// Injected into a throwaway copy of the page. ?shot=<name> picks the scene; the frame is then held still.
+(() => {
+  const q = new URLSearchParams(location.search), shot = q.get('shot') || 'fight', errs = [];
+  addEventListener('error', e => errs.push(String(e.message)));
+  const ce = console.error; console.error = (...a) => { errs.push(a.map(String).join(' ').slice(0, 200)); ce(...a); };
+  addEventListener('load', () => setTimeout(() => {
+    try {
+      let t = performance.now(); performance.now = () => t;
+      const run = (n, k) => { for (let i = 0; i < n; i++) { if (k) k(i); step(1/60); if (i % 3 === 2) { t += 50; draw(); updateHUD(); } } };
+      const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); { const s2 = document.createElement('style'); s2.textContent = '#toast-container{display:none!important}'; document.head.appendChild(s2); }
+      hide('title-screen');
+      let seed = 7; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      const g = +(q.get('gate') || 2), lvl = +(q.get('lvl') || 45);
+      player = createPlayer('Chris'); player.level = lvl; player.statPoints = 5*lvl; autoAssign(); player.skillPoints = 0; player.weapon = 2; player.story.opening = true; player.story.arose = true;
+      GATE_DEFS.forEach(d => { player.story.gates[d.id] = true; }); recalcPlayer(player); player.hp = player.maxHp;
+      settings.view = q.get('view') || 'shoulder'; settings.music = settings.sfx = 0;
+      const genLayoutOnce = () => { const f = genLayout; genLayout = (n, sd) => f(n, sd === undefined ? +(q.get('seed') || 11) : sd); };
+      const dead = () => { for (const e of enemies) e.alive = false; enemies = []; spawnQueue = []; };
+      const foe = (dx, dy, i, o) => { const d = dungeon.gate.enemies[i % dungeon.gate.enemies.length], e = makeEnemy(d, player.x + dx, player.y + dy, Object.assign({ scale:1 }, o)); e.spawnT = 0; e.cd = 9; enemies.push(e); return e; };
+      const face = (x, y) => { const l = Math.hypot(x, y); player.facing = { x:x/l, y:y/l }; };
+      const inRoom = i => { const r = layout.rooms[i]; player.x = (r.x0 + r.x1)/2; player.y = (r.y0 + r.y1)/2; camera.x = player.x; camera.y = player.y; layout.cleared = i; dungeon.wave = i + 1; lastMovePos = { x:player.x, y:player.y }; };
+      const still = () => { player.inv = 0; lastMoveTime = gameTime; player.xpToNext = xpNeed(player.level); player.xp = Math.floor(player.xpToNext*0.62); }; hurtPlayer = () => false; say = () => {};
+      if (q.get('bed') && window.view3D) { floorBehind = (x, y, a, b, far) => far;
+        const g3 = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI/2), new THREE.MeshLambertMaterial({ color:+q.get('bed') })); g3.position.y = -1.5; scene.add(g3); }
+      if (shot === 'controls') { menuTab = 'controls'; gameState = 'HUB'; show('system-menu'); renderSystemMenu(); const el = document.querySelector('[data-act="view"]'); if (el) el.scrollIntoView({ block:'center' }); }
+      else {
+        genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {};
+        const aim = { n:[0,-1], s:[0,1], e:[1,0], w:[-1,0] }[q.get('dir') || 'n'];
+        if (shot === 'start') run(+(q.get('n') || 90), still);
+        else if (shot === 'swoop') run(30, still);
+        else if (shot === 'hall') { const h = layout.halls[1]; player.x = (h.x0+h.x1)/2; player.y = (h.y0+h.y1)/2; const d = layout.doors[3], dx = (d.x0+d.x1)/2 - player.x, dy = (d.y0+d.y1)/2 - player.y; face(dx, dy); if (window.view3D) view3D.yaw = Math.atan2(-dx, -dy); run(90, still); }
+        else if (shot === 'boss' || shot === 'arena') { dungeon.wave = dungeon.maxWaves; enterBossArena(); run(200, still); const b = dungeon.bossRef; player.x = b.x - 210*aim[0]; player.y = b.y - 210*aim[1]; camera.x = player.x; camera.y = player.y; face(aim[0], aim[1]); b.cd = 0.1; view3D && (view3D.yaw = Math.atan2(-aim[0], -aim[1])); run(+(q.get('n') || 84), still); }
+        else {
+          inRoom(1); const r = layout.rooms[1], m = 22;
+          if (shot === 'wall') { if (aim[1]) player.y = aim[1] < 0 ? r.y1 - m : r.y0 + m; else player.x = aim[0] > 0 ? r.x0 + m : r.x1 - m; const p = keepIn(player.x, player.y, 20); player.x = p.x; player.y = p.y; }
+          if (shot === 'corner') { player.x = r.x0 + m; player.y = r.y1 - m; const p = keepIn(player.x, player.y, 20); player.x = p.x; player.y = p.y; }
+          const f = shot === 'corner' ? [0.7, -0.7] : aim; face(f[0], f[1]); if (window.view3D && settings.view === 'shoulder') view3D.yaw = Math.atan2(-f[0], -f[1]);
+          const side = (a, b) => [f[0]*a - f[1]*b, f[1]*a + f[0]*b];
+          layout.lock = 1; dungeon.wait = 99; dead();
+          if (shot !== 'empty') { [[95, 0], [170, 90], [190, -110], [300, 20]].forEach((p, i) => { const s = side(p[0], p[1]); foe(s[0], s[1], i, i === 3 ? { elite:true } : {}); }); }
+          if (shot === 'behind') { [[-190, 60], [-210, -70], [40, 330]].forEach((p, i) => { const s = side(p[0], p[1]); const e = foe(s[0], s[1], 0); e.kind = 'melee'; }); }
+          run(75, () => { still(); player.hp = player.maxHp; for (const e of enemies) if (e.hold) { e.x = e.hold[0]; e.y = e.hold[1]; } });
+          if (shot === 'fight' || shot === 'wall') { player.combo = 2; player.comboWin = 1; player.cds = {}; useSkill(SKILL.slash); hitStop = 0; run(6, still); }
+          if (shot === 'behind') { enemies.slice(4).forEach(e => { e.state = 'wind'; e.st = 0.3; e.cd = 0; }); run(3, still); }
+          if (shot === 'awaken') { player.ult = 100; player.level = 60; castUlt(); slowT = 0; timeScale = 1; run(9, still); }
+          if (shot === 'photo') { paused = true; enterPhoto(); }
+          if (shot === 'pause') { paused = false; applySettings(); togglePause(); document.body.dataset.fit = JSON.stringify([...document.querySelectorAll('#pause-overlay .continue-btn')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; })); }
+        }
+        if (shot !== 'pause') paused = true;
+      }
+      draw();
+      document.title = 'READY ' + JSON.stringify({ shot, errs, stamp:(document.querySelector('script[src*="13-loop"]')||{}).src, mix:window.view3D && view3D.mix, near:typeof camera3D !== 'undefined' ? Math.round(camera3D.near) : 0 });
+    } catch (e) { document.title = 'BROKEN ' + e.stack; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;z-index:999;color:#f66;background:#000;font-size:14px">' + e.stack + '</pre>'); }
+  }, 800));
+})();
