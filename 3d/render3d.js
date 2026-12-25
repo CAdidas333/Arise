@@ -1919,6 +1919,25 @@ function toScreen(x, y, h) {
   return [(_pv.x + 1) / 2 * W, (1 - _pv.y) / 2 * H];
 }
 
+const fxPts = []; // the screen points of the line being drawn (null: behind the camera), one list used again for every ring and arc
+
+// The way from the hunter along the unit vector (ux, uy) as an angle on the screen, up being away from the camera. Worked out from the yaw, so it holds for what is behind the camera too
+const screenWay = (ux, uy) => { const s = Math.sin(view3D.yaw), c = Math.cos(view3D.yaw); return Math.atan2(ux * s + uy * c, ux * c - uy * s); };
+
+// The shoulder view cannot show what is behind him, so it warns: where to draw a chevron for each enemy out of sight that is about to strike, nearest first, 4 at most.
+// A boss has its own arrow at the edge of the screen
+function edgeWarnings(w, h) {
+  const out = [];
+  for (const e of enemies) {
+    if (!e.alive || e.isBoss || e.state !== 'wind') continue;
+    const d = dist(player.x, player.y, e.x, e.y), p = d <= 560 && toScreen(e.x, e.y, 20);
+    if (d > 560 || (p && p[0] >= 20 && p[0] <= w - 20 && p[1] >= 20 && p[1] <= h - 20)) continue;
+    const a = screenWay((e.x - player.x) / (d || 1), (e.y - player.y) / (d || 1));
+    out.push({ x: w / 2 + Math.cos(a) * 0.36 * w, y: h / 2 + Math.sin(a) * 0.32 * h, a, d });
+  }
+  return out.sort((p, q) => p.d - q.d).slice(0, 4);
+}
+
 function drawFx3D() {
   if (typeof ctx === 'undefined' || !ctx) return;
   const dpr = typeof DPR !== 'undefined' ? DPR : (window.devicePixelRatio || 1);
@@ -1943,11 +1962,30 @@ function drawFx3D() {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    function pxPer(x, y) {
+    function pxAt(x, y) {
       const p0 = toScreen(x, y, 0);
       const p1 = toScreen(x, y, 10);
       if (!p0 || !p1) return 1;
       return Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 10;
+    }
+    const near3D = view3D.mix > 0.5, pxMost = view3D.mix > 0 ? 2 * pxAt(player.x, player.y) : Infinity; // near the ground a spark right beside the camera would fill the screen
+    const pxPer = (x, y) => Math.min(pxAt(x, y), pxMost);
+
+    // One line through the first n of fxPts. Where a point is behind the camera the line stops and starts again after it; with every point in place it is one plain line
+    function strokePts(n, closed) {
+      let gap = -1, any = false, pen = false;
+      for (let i = 0; i < n; i++) if (fxPts[i]) any = true; else gap = i;
+      if (!any) return;
+      const from = closed ? gap + 1 : 0; // a broken ring starts after a gap, so there is no seam where it began
+      ctx.beginPath();
+      for (let i = 0; i < n; i++) {
+        const pt = fxPts[(from + i) % n];
+        if (!pt) pen = false;
+        else if (pen) ctx.lineTo(pt[0], pt[1]);
+        else { ctx.moveTo(pt[0], pt[1]); pen = true; }
+      }
+      if (closed && gap < 0) ctx.closePath();
+      ctx.stroke();
     }
 
     // A soft radial glow on the overlay, centred on a screen point (gradients track the projection, so they are made per frame)
@@ -1969,23 +2007,11 @@ function drawFx3D() {
         ctx.strokeStyle = r.color;
         ctx.lineWidth = r.w * (1 - p) + 1;
 
-        let ok = true;
-        const pts = [];
         for (let i = 0; i < 40; i++) {
           const ang = (i / 40) * Math.PI * 2;
-          const pt = toScreen(r.x + Math.cos(ang) * rad, r.y + Math.sin(ang) * rad, 2);
-          if (!pt) { ok = false; break; }
-          pts.push(pt);
+          fxPts[i] = toScreen(r.x + Math.cos(ang) * rad, r.y + Math.sin(ang) * rad, 2);
         }
-        if (ok && pts.length > 0) {
-          ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) {
-            ctx.lineTo(pts[i][0], pts[i][1]);
-          }
-          ctx.closePath();
-          ctx.stroke();
-        }
+        strokePts(40, true);
       }
     }
 
@@ -2054,21 +2080,11 @@ function drawFx3D() {
       ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(0,212,255,0.55)';
       ctx.lineWidth = 2;
-      let ok = true;
-      const pts = [];
       for (let i = 0; i < 40; i++) {
         const ang = (i / 40) * Math.PI * 2;
-        const pt = toScreen(t.x + Math.cos(ang) * markR, t.y + Math.sin(ang) * markR, 2);
-        if (!pt) { ok = false; break; }
-        pts.push(pt);
+        fxPts[i] = toScreen(t.x + Math.cos(ang) * markR, t.y + Math.sin(ang) * markR, 2);
       }
-      if (ok && pts.length > 0) {
-        ctx.beginPath();
-        ctx.moveTo(pts[0][0], pts[0][1]);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.closePath();
-        ctx.stroke();
-      }
+      strokePts(40, true);
       ctx.globalCompositeOperation = 'lighter';
     }
 
@@ -2129,20 +2145,11 @@ function drawFx3D() {
         if (!e.alive || e.spawnT > 0 || !(e.elite || e.isBoss)) continue;
         ctx.strokeStyle = e.isBoss ? (e.phase >= 2 ? '#ff2222' : COLORS.danger) : '#ffcc66';
         ctx.globalAlpha = 0.7;
-        let ok = true;
-        const pts = [];
         for (let i = 0; i < 24; i++) {
           const ang = clock * 2 + (i / 23) * 4.2;
-          const pt = toScreen(e.x + Math.cos(ang) * e.size * 1.5, e.y + Math.sin(ang) * e.size * 1.5, 2);
-          if (!pt) { ok = false; break; }
-          pts.push(pt);
+          fxPts[i] = toScreen(e.x + Math.cos(ang) * e.size * 1.5, e.y + Math.sin(ang) * e.size * 1.5, 2);
         }
-        if (ok && pts.length > 0) {
-          ctx.beginPath();
-          ctx.moveTo(pts[0][0], pts[0][1]);
-          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-          ctx.stroke();
-        }
+        strokePts(24, false);
       }
       ctx.globalAlpha = 1;
     }
@@ -2173,6 +2180,7 @@ function drawFx3D() {
 
     // 4. Slash arcs
     if (typeof arcs !== 'undefined' && arcs) {
+      const arcH = lerp(16, 34, smooth01(view3D.mix)); // from behind him a slash low on the floor would hide behind his legs
       for (const a of arcs) {
         const p = a.t / a.dur;
         const sweep = a.span * Math.min(1, p * 2.4);
@@ -2193,22 +2201,11 @@ function drawFx3D() {
           ctx.globalAlpha = pass.alpha;
           ctx.lineWidth = pass.w;
 
-          let ok = true;
-          const pts = [];
           for (let i = 0; i < 16; i++) {
             const ang = lo + (i / 15) * (hi - lo);
-            const pt = toScreen(a.x + Math.cos(ang) * pass.r, a.y + Math.sin(ang) * pass.r, 16);
-            if (!pt) { ok = false; break; }
-            pts.push(pt);
+            fxPts[i] = toScreen(a.x + Math.cos(ang) * pass.r, a.y + Math.sin(ang) * pass.r, arcH);
           }
-          if (ok && pts.length > 0) {
-            ctx.beginPath();
-            ctx.moveTo(pts[0][0], pts[0][1]);
-            for (let i = 1; i < pts.length; i++) {
-              ctx.lineTo(pts[i][0], pts[i][1]);
-            }
-            ctx.stroke();
-          }
+          strokePts(16, false);
         }
       }
     }
@@ -2341,9 +2338,14 @@ function drawFx3D() {
       const far = dist(player.x, player.y, tx, ty);
       if (far <= 1) return;
       const ux = (tx - player.x) / far, uy = (ty - player.y) / far;
-      const p0 = toScreen(player.x, player.y, 0), p1 = toScreen(player.x + ux * 150, player.y + uy * 150, 0);
-      if (!p0 || !p1) return;
-      const a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]), mg = 70;
+      let a = 0;
+      if (near3D) a = screenWay(ux, uy); // a target behind a low camera has no place on the screen to measure from
+      else {
+        const p0 = toScreen(player.x, player.y, 0), p1 = toScreen(player.x + ux * 150, player.y + uy * 150, 0);
+        if (!p0 || !p1) return;
+        a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      }
+      const mg = 70;
       const kk = Math.min((w / 2 - mg) / Math.abs(Math.cos(a) || 1e-6), (h / 2 - mg) / Math.abs(Math.sin(a) || 1e-6));
       const [ex, ey] = edgeClear(w / 2 + Math.cos(a) * kk, h / 2 + Math.sin(a) * kk);
       ctx.save(); ctx.translate(ex, ey);
@@ -2393,6 +2395,21 @@ function drawFx3D() {
     if (hp < 0.25 && player.hp > 0) {
       ctx.globalAlpha = (Math.sin(clock * 4) * 0.5 + 0.5) * 0.14;
       ctx.fillStyle = '#ff0000'; ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+    }
+
+    // 8c. Shoulder view: a red chevron on the side of each enemy out of sight that is about to strike, pointing at it
+    if (near3D && !(typeof photoMode !== 'undefined' && photoMode)) {
+      ctx.fillStyle = '#ff5544';
+      for (const m of edgeWarnings(w, h)) {
+        const s = 1 + 0.15 * Math.sin(clock * 14), ux = Math.cos(m.a), uy = Math.sin(m.a);
+        ctx.globalAlpha = 0.75 + 0.25 * Math.sin(clock * 14);
+        ctx.beginPath();
+        ctx.moveTo(m.x + ux * 9 * s, m.y + uy * 9 * s);
+        ctx.lineTo(m.x - (ux * 7 - uy * 10) * s, m.y - (uy * 7 + ux * 10) * s);
+        ctx.lineTo(m.x - (ux * 7 + uy * 10) * s, m.y - (uy * 7 - ux * 10) * s);
+        ctx.closePath(); ctx.fill();
+      }
       ctx.globalAlpha = 1;
     }
 
