@@ -177,6 +177,7 @@ function clearGate(b) {
   if (RANKS.indexOf(g.rank) > RANKS.indexOf(highScores.bestGate)) highScores.bestGate = g.rank;
   // A Gilded Rift opens: always after the first clear, then 35% of the time, and never a second while one is open. The hub announces it (returnToHub), clear of the extraction screen.
   if (!player.rift && (player.rifts === 0 && !player.riftSeen || Math.random() < 0.35)) { player.rift = true; player.riftSeen = true; riftNews = true; }
+  saveGame(); // the clear is kept even if the page goes away while the ARISE question is up
   setMusic('off'); playSfx('victory');
   if (g.boss.shadow) { pendingExtraction = { def:g.boss, x:b.x, y:b.y }; extractTries = 3; showExtraction(); }
   else { camera.focus = null; showVictory(); }
@@ -207,7 +208,7 @@ function doExtract() {
     if (Math.random() < extractChance()) {
       if (!playClip('s_extract_success', 0.7)) playSfx('extract');
       say('extract_success', true, 0.1); flash('#8844ff', 0.6);
-      addShadow({ name:p.def.name, kind:'boss', damage:Math.floor(p.def.damage*0.4), level:player.level, color:p.def.color, size:Math.min(p.def.size*0.4, 18), grade:'Marshal', x:p.x, y:p.y });
+      addShadow({ name:p.def.name, kind:'boss', damage:Math.floor(p.def.damage*0.4), level:player.level, color:p.def.color, size:Math.min(p.def.size*0.4, 18), grade:'Marshal', x:p.x, y:p.y }); saveGame();
       toast(`SHADOW EXTRACTED: ${p.def.name}`, 'purple', 3000);
       // second beat, timed to the second hit in the sound
       after(1.1, () => { arisePillar(p.x, p.y, true); ring(p.x, p.y, '#ffffff', 20, 420, 0.7, 10); flash('#bb66ff', 0.55); shake(18); }, true);
