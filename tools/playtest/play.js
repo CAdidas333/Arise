@@ -199,7 +199,7 @@ async function open(opts = {}) {
       else if (s.d === 'fight' && !s.paused) { await g.steer(...s.do.j); await g.hold(s.do.hold); for (const id of s.do.taps) await g.press(id); await g.wait(50); }
       else { await g.lift(); await g.wait(200); }
     }
-    await g.lift(); await g.wait(300);
+    await g.lift(); await g.wait(700);
     out.minHp = +minHp.toFixed(2); out.sawBoss = sawBoss; out.wall = Math.round((Date.now()-t0)/1000);
     if (!stay && ['cleared', 'died'].includes(out.end) && (await g.state()).g !== 'HUB') out.stuck.push('not back in the hub');
     return out;

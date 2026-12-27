@@ -114,6 +114,16 @@ test('the buttons over the fight work while the other thumb is on the joystick',
   p.tick(700); secondFinger(p, 'boon-overlay', c); ok(p.at('dungeon.state') === 'fight', 'a second finger could not take a reward');
 });
 
+test('a double tap on RETURN does not enter a gate or spend the rift', (p, ok) => {
+  const hub = (act, v) => p.fire('system-menu', 'click', { target:{ closest: () => ({ dataset:{ act, v } }) } });
+  for (const [act, v] of [['endless'], ['gate', 'd_gate'], ['rift']]) {
+    p.hunter(60, 0); p.at('player.rift = true; player.story.gates.d_gate = true; returnToHub()'); p.tick(120); hub(act, v);
+    ok(p.api.gameState === 'HUB' && p.api.player.rift === true, `the second tap of a double tap started "${act}"`);
+    p.tick(600); hub(act, v); ok(p.api.gameState === 'DUNGEON', `"${act}" did not start 0.7 s after the return`);
+  }
+  p.hunter(60, 0); p.at('returnToHub()'); hub('tab', 'status'); ok(p.at('menuTab') === 'status', 'the tabs do not answer at once');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

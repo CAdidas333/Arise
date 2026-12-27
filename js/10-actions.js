@@ -142,6 +142,7 @@ window.devDown = () => { if (player) { devDown(); if (gameState === 'HUB') rende
 $('system-menu').addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || gameState !== 'HUB') return;
   if (e.detail > 1 && el.dataset.act.startsWith('gear-')) return; // the list re-renders under the pointer: a double click must not sell or equip the next item too
+  if (tooSoon() && ['gate', 'endless', 'rift', 'gate-go'].includes(el.dataset.act)) return; // just back from a gate: a double tap on RETURN must not enter another or spend the rift
   const v = el.dataset.v;
   switch (el.dataset.act) {
     case 'tab': menuTab = v; gateAsk = null; nickEdit = -1; playSfx('ui'); break;

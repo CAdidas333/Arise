@@ -327,7 +327,7 @@ function showDeath() {
 function returnToHub() {
   gameState = 'HUB'; paused = false; timeScale = 1; slowT = 0; hitStop = 0;
   ['hud','victory-overlay','death-overlay','extraction-overlay','boon-overlay','pause-overlay','cine'].forEach(hide);
-  show('system-menu');
+  show('system-menu'); holdTaps(); // the second tap of a double tap on RETURN lands on the GATES list
   enemies = []; projectiles = []; telegraphs = []; zones = []; orbs = []; remnants = []; rewardBoxes = []; spawnQueue = []; timers = [];
   dungeon = null; run = null; layout = null; legionTimer = 0; pendingExtraction = null; camera.focus = null; mouse.down = false; touchAttack = false;
   player.hp = player.maxHp; player.mp = player.maxMp;
