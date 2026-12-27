@@ -413,7 +413,7 @@
   .sys-tab:hover { color:#00d4ff; border-color:rgba(0,212,255,0.4); }
   .sys-tab.on { color:#00d4ff; border-color:rgba(0,212,255,0.7); background:rgba(0,40,70,0.5); box-shadow:0 0 18px rgba(0,212,255,0.18); }
   .sys-tab .pip { position:absolute; top:-5px; right:-5px; min-width:16px; height:16px; border-radius:8px; background:#ffaa00; color:#000; font-size:9px; line-height:16px; text-align:center; letter-spacing:0; }
-  .sys-body { display:grid; grid-template-columns:280px 1fr; gap:16px; padding:18px 40px 10px; max-width:1240px; margin:0 auto; }
+  .sys-body { display:grid; grid-template-columns:280px minmax(0,1fr); gap:16px; padding:18px 40px 10px; max-width:1240px; margin:0 auto; }
   .sys-card, .sys-main { background:rgba(0,15,30,0.62); border:1px solid rgba(0,212,255,0.15); padding:20px; position:relative; }
   .sys-main { min-height:60vh; }
   .sys-card::before, .sys-main::before { content:''; position:absolute; top:0; left:0; width:100%; height:2px; background:linear-gradient(90deg,transparent,rgba(0,212,255,0.5),transparent); }
@@ -425,6 +425,8 @@
   .card-name { text-align:center; font-family:'Orbitron',monospace; font-size:16px; letter-spacing:3px; color:#e0e8ff; margin-top:22px; }
   .card-sub { text-align:center; font-size:12px; letter-spacing:3px; color:rgba(0,212,255,0.5); margin-bottom:14px; }
   .two-col { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .shadow-list { gap:0 22px; } .shadow-item > div:not(.shadow-icon) { min-width:0; } .shadow-item #nick-input { max-width:100%; } /* the name box gives way, so OK and CLEAR stay on the screen */
+  @media (max-width: 1100px) { .two-col.shadow-list { grid-template-columns:minmax(0,1fr); } } /* a tablet: two columns of names and buttons are wider than the space beside the card */
   .gate-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
   .gate-item { margin-bottom:0; }
   .gate-item.endless { border-color:rgba(136,68,255,0.4); } .gate-item.endless .gate-rank { color:#bb88ff; }
@@ -520,7 +522,7 @@
   .touch-btn.ult { border-color:rgba(187,102,255,0.5); } .touch-btn.ult.ready { box-shadow:0 0 18px rgba(187,102,255,0.9); background:rgba(136,68,255,0.3); }
   #tbtn-arise { position:absolute; left:50%; bottom:calc(120px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); width:auto; height:auto; border-radius:4px; padding:10px 22px; font-family:'Orbitron',monospace; font-size:13px; letter-spacing:5px; color:#bb88ff; border-color:#8844ff; display:none; }
   @media (max-width: 768px) {
-    .sys-body { grid-template-columns:1fr; padding:10px 12px 60px; } .two-col, .tree { grid-template-columns:1fr; }
+    .sys-body { grid-template-columns:minmax(0,1fr); padding:10px 12px 60px; } .two-col, .tree { grid-template-columns:1fr; }
     .sys-tab { padding:8px 10px; font-size:9px; letter-spacing:1px; } .rank-badge { width:56px; height:56px; font-size:28px; } .hud-hint { display:none; }
     .boon-card { width:150px; padding:14px 10px; } #victory-grade { font-size:64px; }
   }
@@ -697,22 +699,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233657"></script>
-<script src="js/02-audio.js?v=20261227233657"></script>
-<script src="js/03-state.js?v=20261227233657"></script>
-<script src="js/03a-layout.js?v=20261227233657"></script>
-<script src="js/04-player-fx.js?v=20261227233657"></script>
-<script src="js/05-enemies.js?v=20261227233657"></script>
-<script src="js/06-combat.js?v=20261227233657"></script>
-<script src="js/07-skills-shadows.js?v=20261227233657"></script>
-<script src="js/08-dungeon.js?v=20261227233657"></script>
-<script src="js/09-ui.js?v=20261227233657"></script>
-<script src="js/10-actions.js?v=20261227233657"></script>
-<script src="js/10b-figures.js?v=20261227233657"></script>
+<script src="js/01-data.js?v=20261227233659"></script>
+<script src="js/02-audio.js?v=20261227233659"></script>
+<script src="js/03-state.js?v=20261227233659"></script>
+<script src="js/03a-layout.js?v=20261227233659"></script>
+<script src="js/04-player-fx.js?v=20261227233659"></script>
+<script src="js/05-enemies.js?v=20261227233659"></script>
+<script src="js/06-combat.js?v=20261227233659"></script>
+<script src="js/07-skills-shadows.js?v=20261227233659"></script>
+<script src="js/08-dungeon.js?v=20261227233659"></script>
+<script src="js/09-ui.js?v=20261227233659"></script>
+<script src="js/10-actions.js?v=20261227233659"></script>
+<script src="js/10b-figures.js?v=20261227233659"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261227233657"></script>
-<script src="js/12b-overlay.js?v=20261227233657"></script>
-<script src="js/12a-card.js?v=20261227233657"></script>
-<script src="js/13-loop.js?v=20261227233657"></script>
+<script src="3d/render3d.js?v=20261227233659"></script>
+<script src="js/12b-overlay.js?v=20261227233659"></script>
+<script src="js/12a-card.js?v=20261227233659"></script>
+<script src="js/13-loop.js?v=20261227233659"></script>
 </body>
 </html>

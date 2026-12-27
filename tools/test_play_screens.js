@@ -4,7 +4,8 @@
 // Node has no page layout, so css() below reads the style rules of index.html and works out what a screen of a given size gets.
 // Run: node tools/test_play_screens.js   (prints PASS <number of cases checked>)
 
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { createGame } = require('./lib/headless.js');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const fail = msg => { throw new Error(msg); };
 let checked = 0;
@@ -39,6 +40,8 @@ function css(sels, prop, [w, h]) {
 const px = (sels, prop, size) => parseFloat(css(sels, prop, size)) || 0;
 const PHONE = [390, 664], SMALL = [360, 560], PHONE_SIDE = [750, 342], SMALL_SIDE = [640, 300], TABLET = [820, 1106], TABLET_SIDE = [1180, 746];
 const name = s => s.join('x');
+const { ctx, api } = createGame();
+const at = expr => vm.runInContext(expr, ctx);
 
 try {
   // 1. the end screens and the ARISE question: what does not fit can be scrolled to, and nothing is cut off the top
@@ -65,6 +68,16 @@ try {
     ok('GATE CLEARED'.length*(px(h2, 'font-size', s)*0.77 + px(h2, 'letter-spacing', s)) <= s[0] - 16, `GATE CLEARED breaks into two lines at ${name(s)}`);
     ok('EXTRACT SHADOW'.length*(px(b, 'font-size', s)*0.77 + px(b, 'letter-spacing', s)) + 2*parseFloat(css(b, 'padding', s).split(' ')[1]) + 4 <= s[0] - 16, `EXTRACT SHADOW runs from edge to edge at ${name(s)}`);
   }
+
+  // 3. the SHADOWS tab: one column of shadows on phones and tablets (two do not fit beside the card), two on a wide screen, and the page can never be wider than the glass
+  api.player = api.createPlayer('Screens'); api.resetWorld();
+  at("player.shadows = [1, 2, 3, 4].map(i => ({ name:'Orc ' + i, kind:'melee', damage:10*i, level:1, color:'#8844ff', size:14, grade:'Soldier' }))");
+  const list = at('tabShadows()').match(/<div class="([^"]*)"[^>]*><div class="shadow-item"/)[1].split(' ').map(c => '.' + c), listSels = [...list, list.join('')];
+  const cols = (sels, s) => css(sels, 'grid-template-columns', s);
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, [1024, 700]]) ok(cols(listSels, s) === 'minmax(0,1fr)', `the shadows are in columns of ${cols(listSels, s)} at ${name(s)}`);
+  for (const s of [TABLET_SIDE, [1440, 800]]) ok(cols(listSels, s) === '1fr 1fr', `the shadows are not in two columns at ${name(s)}`);
+  for (const s of [PHONE, SMALL, TABLET, TABLET_SIDE]) ok(/minmax\(0,1fr\)$/.test(cols(['.sys-body'], s)), `a wide tab stretches the whole hub at ${name(s)}`);
+  ok(css(['.shadow-item #nick-input'], 'max-width', SMALL) === '100%', 'the box a shadow is named in does not give way to OK and CLEAR');
 
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

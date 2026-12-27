@@ -217,7 +217,7 @@ function tabShadows() {
   const nReserve = roles.filter(r => r.role === 'reserve').length;
   let h = `<h3>Shadow Army — ${nEscort} escort · ${nLegion} answer the call · ${nReserve} in reserve</h3>`;
   if (!ranked.length) return h + '<div style="color:rgba(255,255,255,0.35);font-size:14px;line-height:1.7">No shadows extracted yet.<br>Slain enemies sometimes leave a shadow behind — stand over it and press <b style="color:#bb88ff">E</b> to say the word.<br>Bosses can always be extracted. You get three attempts.</div>';
-  h += '<div class="two-col" style="gap:0 22px">';
+  h += '<div class="two-col shadow-list">';
   roles.forEach(({ shadow: s, role }) => {
     const i = player.shadows.indexOf(s), naming = i === nickEdit; // each shadow can be named; a name sits over what it was
     const name = naming
