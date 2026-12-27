@@ -36,6 +36,16 @@ function startDungeon(gateDef, endless = false) {
   if (!layout && !rift) spawnWave(); // with a layout, wave 1 starts when the hunter walks into the first chamber (roomStep); the rift has no waves
 }
 
+// Where one of a wave's enemies appears: 280 or more from the hunter. On the open floor a point past a wall is brought back inside first, or it would land on a hunter who stands by that wall
+function spawnPoint() {
+  if (layout) return pointInRoom(layout.lock, player.x, player.y, 280);
+  let far = null, fd = -1;
+  for (let i = 0; i < 24 && fd < 280; i++) {
+    const a = rand(0, TAU), r = rand(300, 520), p = keepIn(player.x + Math.cos(a)*r, player.y + Math.sin(a)*r, 40), d = dist(p.x, p.y, player.x, player.y);
+    if (d > fd) { far = p; fd = d; }
+  }
+  return far;
+}
 function spawnWave() {
   const w = dungeon.wave;
   enemies = enemies.filter(e => e.alive);
@@ -45,9 +55,8 @@ function spawnWave() {
   const count = dungeon.endless ? Math.min(26, 7 + Math.floor(w*0.9)) : 4 + w*2 + Math.floor(w/3);
   const pool = dungeon.gate.enemies.filter(d => d.w <= lw);
   for (let i = 0; i < count; i++) {
-    const a = rand(0, TAU), r = rand(300, 520);
     const elite = lw >= 3 && Math.random() < Math.min(0.14, 0.04 + 0.012*w);
-    const pt = layout ? pointInRoom(layout.lock, player.x, player.y, 280) : { x:player.x + Math.cos(a)*r, y:player.y + Math.sin(a)*r };
+    const pt = spawnPoint();
     spawnQueue.push({ t:0.3 + i*0.07, def:pick(pool), x:pt.x, y:pt.y, o:{ scale:dungeon.scale, elite } });
   }
   toast(dungeon.endless ? `FLOOR ${w}` : layout ? `CHAMBER ${w} OF ${dungeon.maxWaves-1}` : `WAVE ${w}`, 'blue', 1500);
