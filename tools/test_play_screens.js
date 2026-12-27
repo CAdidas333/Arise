@@ -93,5 +93,11 @@ try {
     ok(up ? a >= b + 53 || a + 40 <= b : s[1] - a - 40 >= b + 40, `the boss bar is drawn over the ARISE button at ${name(s)}`);
   }
 
+  // 6. the + buttons that spend points are 40 by 40 or more under a thumb, and stay beside their number
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE]) for (const p of ['width', 'height']) ok(px(['.stat-btn', '.touch .stat-btn'], p, s) >= 40, `a + button's ${p} is ${css(['.stat-btn', '.touch .stat-btn'], p, s)} at ${name(s)}`);
+  at("player.statPoints = 5; menuTab = 'status'");
+  const plus = at('tabStatus()').match(/<span class="stat-value"[^>]*>\d+<button class="stat-btn"/g) || [];
+  ok(plus.length === 5 && plus.every(p => /white-space:nowrap/.test(p)), 'a + button drops under its number when the row is narrow');
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

@@ -126,7 +126,7 @@ function tabStatus() {
   let left = '<h3>Attributes</h3>';
   if (player.statPoints > 0) left += `<div class="stat-points">Available Points: <span>${player.statPoints}</span> <button class="sys-btn" style="margin-left:10px" data-act="auto">AUTO</button></div>`;
   const hint = { STR:'damage', AGI:'speed · attack rate', INT:'mana · extraction', VIT:'health · defense', PER:'critical hits' };
-  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:10px;opacity:.4;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
+  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:10px;opacity:.4;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value" style="white-space:nowrap">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
   left += '<h3>Records</h3>' + row('Best Level', highScores.bestLevel) + row('Best Combo', highScores.bestCombo+'x') + row('Total Kills', fmtNum(highScores.totalKills))
     + row('Gates Cleared', highScores.gatesCleared) + row('Best Gate', highScores.bestGate+'-RANK') + row('Demon Castle', highScores.bestFloor ? 'FLOOR '+highScores.bestFloor : '—');
   left += '<h3>Recent runs</h3>'; // the last 10 runs, newest first: what was entered, the grade (or FELL), and how it went
