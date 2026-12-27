@@ -75,8 +75,24 @@ function silentAtZero() {
   check(saved.at('[sfxGain, musicGain]').every(g => g.gain.value === 0) && !saved.log.made.some(n => n.kind === 'Gain' && n.out.some(d => d.kind === 'Convolver') && n.gain.value !== 0), 'volumes saved as 0 are not silent when the game starts');
 }
 
+// 3. An effect whose file is missing or broken plays its synthesised version; a good file opened from disk still plays itself
+async function brokenClip() {
+  const { ctx, at, log } = soundGame(), made = [];
+  ctx.fetch = () => Promise.reject(new Error('no file'));
+  ctx.Audio = class { constructor(url) { this.url = url; this.plays = 0; made.push(this); } play() { this.plays++; return Promise.resolve(); } pause() {} };
+  ctx.setTimeout = f => { f(); return 0; };
+  at('initAudio()'); await new Promise(r => setImmediate(r));
+  const boss = made.find(a => /boss_appear/.test(a.url)), voices = () => log.made.filter(n => n.kind === 'Oscillator').length;
+  check(boss && made.length > 40, 'the clips did not fall back to page audio');
+  let n = voices(); at('playSfx("boss")'); check(boss.plays === 1 && voices() === n, 'a good file must play itself, once, with nothing synthesised over it');
+  made.forEach(a => { if (a.onerror) a.onerror(); }); // what the browser reports for a file it cannot load
+  for (const type of ['levelup', 'boss', 'ult', 'legion', 'death']) { n = voices(); at(`AC.currentTime += 1; playSfx("${type}")`); check(voices() > n, `${type}: silent when its file is broken`); }
+  check(at('playClip("s_extract_success", 0.7)') === null, 'a broken extraction clip says it is playing');
+}
+
 (async () => {
   hiddenPage();
   silentAtZero();
+  await brokenClip();
   console.log('PASS ' + checked);
 })().catch(err => { console.error('FAIL'); console.error(err.stack); process.exit(1); });

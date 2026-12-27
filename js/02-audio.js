@@ -92,7 +92,10 @@ let voiceNode = null, voiceUntil = 0;
 function loadClips() {
   // fetch() is blocked when the game is opened straight from disk (file://); an <audio> element still works there
   const add = (key, url) => fetch(url).then(r => r.arrayBuffer()).then(b => AC.decodeAudioData(b)).then(buf => { clips[key] = buf; })
-    .catch(() => { const a = new Audio(url); a.preload = 'auto'; clips[key] = a; });
+    .catch(() => {
+      const a = new Audio(url); a.preload = 'auto'; clips[key] = a;
+      a.onerror = () => { if (clips[key] === a) delete clips[key]; }; // a missing or broken file is no clip at all: the synthesised effect plays instead of silence
+    });
   VOICE_IDS.forEach(id => add('v_'+id, `assets/voice/${id}.mp3`));
   SFX_IDS.forEach(id => add('s_'+id, `assets/sfx/${id}.mp3`));
 }
