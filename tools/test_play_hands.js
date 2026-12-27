@@ -46,6 +46,30 @@ test('a shadow won at the ARISE question is saved at once', (p, ok) => {
   ok(p.saved().shadows.length === 1, 'the shadow that rose is not in the save');
 });
 
+test('what was earned in a gate is saved when the page is hidden or left', (p, ok) => {
+  for (const [how, go] of [['hidden', () => { p.doc.hidden = true; p.docFire('visibilitychange'); p.doc.hidden = false; }], ['left', () => p.winFire('pagehide')]]) for (const paused of [false, true]) {
+    const h = p.hunter(30, 0), gold = p.saved().gold; if (paused) p.at('togglePause()');
+    h.gold += 500; h.xp += 20; h.shadows.push({ name:'Goblin', kind:'melee', damage:5, level:1, color:'#ffffff', size:10, grade:'Soldier' }); go();
+    const d = p.saved(); ok(d.gold === gold + 500 && d.xp === h.xp && d.shadows.length === 1, `page ${how}${paused ? ' from the pause menu' : ''}: the save has ${d.gold - gold} of 500 gold and ${d.shadows.length} of 1 shadow`);
+  }
+  // a reload in the middle of a gate: the hunter comes back in the hub with all of it
+  p.at('player = null; dungeon = null; gameState = "TITLE"; paused = false; beginFromTitle()');
+  ok(p.api.gameState === 'HUB' && p.api.player.shadows.length === 1 && p.api.player.gold === p.saved().gold && p.api.player.hp === p.api.player.maxHp, 'the hunter did not come back whole in the hub');
+});
+test('leaving an endless climb keeps the best floor, as QUIT TO HUB does', (p, ok) => {
+  p.hunter(60, null); p.at('startDungeon(ENDLESS, true); dungeon.wave = 8'); p.winFire('pagehide');
+  ok(p.saved().highScores.bestFloor === 7, `the save has best floor ${p.saved().highScores.bestFloor}, not 7`);
+  p.at('dungeon.wave = 10'); p.fire('pause-quit', 'click'); ok(p.saved().highScores.bestFloor === 9 && p.api.gameState === 'HUB', 'QUIT TO HUB lost the best floor');
+});
+test('leaving never writes over a save it should not touch', (p, ok) => {
+  p.hunter(30, null); const good = p.store.getItem('arise_save');
+  p.at('player.gold = 1; player.level = 1; gameState = "TITLE"'); p.winFire('pagehide'); // a load that broke half way leaves half a hunter at the title
+  ok(p.store.getItem('arise_save') === good, 'a half loaded hunter at the title screen was written over the save');
+  p.at('player = null'); p.winFire('pagehide'); ok(p.store.getItem('arise_save') === good, 'the title screen wrote a save');
+  p.at('gameState = "TITLE"; beginFromTitle()'); const newer = JSON.stringify({ ...p.saved(), gold:987654 }); p.store.setItem('arise_save', newer); p.winFire('pagehide'); // another tab, or the other view, has played on since
+  ok(p.store.getItem('arise_save') === newer, 'an old tab wrote over what a newer one had saved');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

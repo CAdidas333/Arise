@@ -45,6 +45,7 @@ const after = (sec, fn, real = false) => timers.push({ t:sec, fn, real });
 // ================================================================
 //  SAVE / LOAD
 // ================================================================
+let lastSave = null; // the save as this page last read or wrote it
 function saveGame() {
   if (!player) return;
   const d = {
@@ -60,10 +61,19 @@ function saveGame() {
     bonusCompleted:BONUS_QUESTS.filter(q => q.completed).map(q => q.id), bonusQuestsUnlocked,
     settings:{...settings},
   };
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
+  try { const raw = JSON.stringify(d); localStorage.setItem(SAVE_KEY, raw); lastSave = raw; } catch (e) {}
+}
+// An endless climb left early still counts the floors it cleared
+function keepFloor() { if (dungeon && dungeon.endless) highScores.bestFloor = Math.max(highScores.bestFloor, dungeon.wave-1); }
+// The page is hidden or left (a locked phone, a closed tab, a reload, the 2D/3D switch): keep what was earned since the last save.
+// Not before the hunter is loaded, and not when another tab or the other view has saved since: this page's hunter is then the older one.
+function saveOnLeave() {
+  if (!player || gameState === 'TITLE' || gameState === 'CREATE') return;
+  try { if (localStorage.getItem(SAVE_KEY) !== lastSave) return; } catch (e) { return; }
+  keepFloor(); saveGame();
 }
 
-function readSave() { try { const raw = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+function readSave() { try { const raw = lastSave = localStorage.getItem(SAVE_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
 function hasSave() { return !!readSave(); }
 
 function loadGame() {
@@ -207,7 +217,8 @@ addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', () => { mouse.down = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'DUNGEON' && !paused && dungeon && dungeon.state === 'fight') togglePause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'DUNGEON' && !paused && dungeon && dungeon.state === 'fight') togglePause(); if (document.hidden) saveOnLeave(); });
+addEventListener('pagehide', saveOnLeave);
 
 // --- MOBILE TOUCH CONTROLS ---
 // An iPad reports itself as a Mac and is 1180 to 1366 wide held sideways, so it is caught by its touch screen being the main pointer.

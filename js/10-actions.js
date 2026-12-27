@@ -400,7 +400,7 @@ $('victory-share').addEventListener('click', () => { if (typeof shareResultCard 
 $('death-share').addEventListener('click', () => { if (typeof shareResultCard === 'function') shareResultCard('death'); });
 $('boon-cards').addEventListener('click', e => { const c = e.target.closest('[data-boon]'); if (c) chooseBoon(+c.dataset.boon); });
 $('pause-resume').addEventListener('click', () => { if (paused) togglePause(); });
-$('pause-quit').addEventListener('click', () => { if (dungeon && dungeon.endless) highScores.bestFloor = Math.max(highScores.bestFloor, dungeon.wave-1); returnToHub(); });
+$('pause-quit').addEventListener('click', () => { keepFloor(); returnToHub(); });
 $('hud-pause-btn').addEventListener('click', togglePause);
 $('pause-aim').addEventListener('click', cycleAim);
 $('pause-photo').addEventListener('click', enterPhoto);
