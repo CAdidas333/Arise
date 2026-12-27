@@ -70,6 +70,12 @@ test('leaving never writes over a save it should not touch', (p, ok) => {
   ok(p.store.getItem('arise_save') === newer, 'an old tab wrote over what a newer one had saved');
 });
 
+test('a tap leaves photo mode and nothing else', (p, ok) => {
+  p.hunter(30, 0); p.at('togglePause(); enterPhoto()'); const o = (p.opts.touchstart || []).find(x => x && (x === true || x.capture));
+  ok(o && o.capture === true && o.passive === false, 'the tap cannot be stopped: the listener is not marked passive:false, so the browser presses the menu button under the finger');
+  const e = p.winFire('touchstart'); ok(e.prevented && p.at('!photoMode && paused') && p.api.gameState === 'DUNGEON', 'the tap did not go back to the pause menu alone');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

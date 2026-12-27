@@ -405,7 +405,7 @@ $('hud-pause-btn').addEventListener('click', togglePause);
 $('pause-aim').addEventListener('click', cycleAim);
 $('pause-photo').addEventListener('click', enterPhoto);
 $('pause-view').addEventListener('click', cycleView);
-for (const t of ['mousedown', 'touchstart']) addEventListener(t, e => { if (photoMode) { exitPhoto(); e.preventDefault(); e.stopPropagation(); } }, true); // a click or tap leaves photo mode and nothing else
+for (const t of ['mousedown', 'touchstart']) addEventListener(t, e => { if (photoMode) { exitPhoto(); e.preventDefault(); e.stopPropagation(); } }, { capture:true, passive:false }); // a click or tap leaves photo mode and nothing else (a browser takes a bare touchstart listener here as passive, and the tap would press the menu button under it)
 $('pause-fullscreen').addEventListener('click', () => {
   const el = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
