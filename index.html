@@ -503,6 +503,11 @@
   #victory-overlay, #death-overlay, #extraction-overlay { height:100dvh; overflow-y:auto; justify-content:flex-start; padding:calc(8px + env(safe-area-inset-top,0px)) 0 calc(8px + env(safe-area-inset-bottom,0px)); }
   #victory-overlay::before, #victory-overlay::after, #death-overlay::before, #death-overlay::after, #extraction-overlay::before, #extraction-overlay::after { content:''; margin:auto; }
   .end-btns { display:flex; flex-direction:column; align-items:center; }
+  #victory-overlay h2 { text-align:center; }
+  @media (max-width: 520px) { /* a phone held upright: the title on one line, and the whole result with both buttons on a small screen */
+    #victory-overlay h2 { font-size:26px; letter-spacing:4px; margin-bottom:16px; } .victory-stats div { font-size:16px; letter-spacing:1px; margin:6px 0; } #victory-story { margin-top:14px; padding-top:12px; }
+    .end-btns { margin-top:22px; } .end-btns #victory-btn { margin-top:0; } .extract-btn { padding:16px 24px; letter-spacing:4px; }
+  }
   @media (max-height: 500px) and (orientation: landscape) { /* a phone held sideways: smaller lines, and the two buttons side by side, so the whole result fits */
     .end-btns { flex-direction:row; gap:12px; margin-top:10px; } .end-btns .continue-btn { margin-top:0 !important; padding:12px 20px; font-size:13px; letter-spacing:2px; }
     #victory-overlay h2 { font-size:22px; letter-spacing:6px; margin-bottom:4px; } #victory-overlay #victory-grade { font-size:38px; margin-bottom:4px; } .victory-stats div { font-size:15px; margin:2px 0; letter-spacing:1px; }
@@ -690,22 +695,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233656"></script>
-<script src="js/02-audio.js?v=20261227233656"></script>
-<script src="js/03-state.js?v=20261227233656"></script>
-<script src="js/03a-layout.js?v=20261227233656"></script>
-<script src="js/04-player-fx.js?v=20261227233656"></script>
-<script src="js/05-enemies.js?v=20261227233656"></script>
-<script src="js/06-combat.js?v=20261227233656"></script>
-<script src="js/07-skills-shadows.js?v=20261227233656"></script>
-<script src="js/08-dungeon.js?v=20261227233656"></script>
-<script src="js/09-ui.js?v=20261227233656"></script>
-<script src="js/10-actions.js?v=20261227233656"></script>
-<script src="js/10b-figures.js?v=20261227233656"></script>
-<script src="js/11-render-world.js?v=20261227233656"></script>
-<script src="js/12-render-fx.js?v=20261227233656"></script>
-<script src="js/12b-overlay.js?v=20261227233656"></script>
-<script src="js/12a-card.js?v=20261227233656"></script>
-<script src="js/13-loop.js?v=20261227233656"></script>
+<script src="js/01-data.js?v=20261227233657"></script>
+<script src="js/02-audio.js?v=20261227233657"></script>
+<script src="js/03-state.js?v=20261227233657"></script>
+<script src="js/03a-layout.js?v=20261227233657"></script>
+<script src="js/04-player-fx.js?v=20261227233657"></script>
+<script src="js/05-enemies.js?v=20261227233657"></script>
+<script src="js/06-combat.js?v=20261227233657"></script>
+<script src="js/07-skills-shadows.js?v=20261227233657"></script>
+<script src="js/08-dungeon.js?v=20261227233657"></script>
+<script src="js/09-ui.js?v=20261227233657"></script>
+<script src="js/10-actions.js?v=20261227233657"></script>
+<script src="js/10b-figures.js?v=20261227233657"></script>
+<script src="js/11-render-world.js?v=20261227233657"></script>
+<script src="js/12-render-fx.js?v=20261227233657"></script>
+<script src="js/12b-overlay.js?v=20261227233657"></script>
+<script src="js/12a-card.js?v=20261227233657"></script>
+<script src="js/13-loop.js?v=20261227233657"></script>
 </body>
 </html>

@@ -58,5 +58,13 @@ try {
   }
   for (const b of ['victory', 'death']) ok(new RegExp(`<div class="end-btns">\\s*<button[^>]*id="${b}-btn"[\\s\\S]*?id="${b}-share"[^>]*>[^<]*</button>\\s*</div>`).test(html), `the two ${b} buttons do not share a row`);
 
+  // 2. upright, the end screen's title is centred and on one line (Orbitron capitals are about 0.77 of the size wide), and so is the button of the ARISE question
+  for (const s of [PHONE, SMALL]) {
+    const h2 = ['#victory-overlay h2'], b = ['.extract-btn'];
+    ok(css(h2, 'text-align', s) === 'center', `the end screen's title is not centred at ${name(s)}`);
+    ok('GATE CLEARED'.length*(px(h2, 'font-size', s)*0.77 + px(h2, 'letter-spacing', s)) <= s[0] - 16, `GATE CLEARED breaks into two lines at ${name(s)}`);
+    ok('EXTRACT SHADOW'.length*(px(b, 'font-size', s)*0.77 + px(b, 'letter-spacing', s)) + 2*parseFloat(css(b, 'padding', s).split(' ')[1]) + 4 <= s[0] - 16, `EXTRACT SHADOW runs from edge to edge at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
