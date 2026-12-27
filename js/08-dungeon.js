@@ -160,6 +160,7 @@ function onBossDeath(b) {
 function endlessBossCleared() {
   camera.focus = null; arenaW = 1400; arenaH = 1000;
   movePlayerTo(player.x, player.y);
+  remnants.forEach(r => Object.assign(r, keepIn(r.x, r.y, 20))); // a shadow left outside the smaller floor comes in too, or it could never be raised
   dungeon.state = 'fight'; setMusic('battle');
   toast(`FLOOR ${dungeon.wave} CONQUERED`, 'gold', 2500, true); say('floor_cleared'); playSfx('victory');
   healPlayer(player.maxHp*0.3);

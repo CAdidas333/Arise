@@ -92,6 +92,17 @@ const checks = {
     ok(at('zones.length') === 1 && at('zoneSlow()') < 1, 'the web no longer slows');
     ok(land(20) > 1, 'a circle that does damage no longer hurts');
   },
+  // Endless: the floor shrinks when a boss falls. A shadow left out there comes in with the hunter, near enough to be raised
+  'a shadow lost outside the smaller arena'() {
+    enter(20, 'endless'); at('spawnQueue = []; enemies = []; dungeon.wave = 5; spawnWave()');
+    for (let i = 0; i < 400 && at('dungeon.state') !== 'fight'; i++) frames(1);
+    at(`player.x = 1040; player.y = 760; remnants = [[1000, 760], [-1300, 0], [100, 50]].map(([x, y]) => ({ x, y, name:'Goblin', kind:'melee', damage:10, color:'#55aa55', size:14, elite:true, t:0, dur:14 }))`);
+    at('killEnemy(dungeon.bossRef)'); for (let i = 0; i < 400 && at('arenaW') > 1400; i++) frames(1);
+    ok(at('arenaW') === 1400 && at('dungeon.wave') === 6 && at('remnants').length === 3, 'the boss floor did not end with its three shadows still there');
+    for (const r of at('remnants')) { const d = at(`(() => { const p = keepIn(${r.x}, ${r.y}, 20); return dist(p.x, p.y, ${r.x}, ${r.y}); })()`); ok(d < 95, `a shadow lies ${Math.round(d)} from the nearest place the hunter can stand; ARISE reaches 95`); }
+    ok(!!api.nearRemnant(), 'the shadow beside the hunter is out of his reach after the floor shrank');
+    ok(at('remnants[2].x') === 100 && at('remnants[2].y') === 50, 'a shadow that was inside already was moved');
+  },
 };
 
 let bad = 0;
