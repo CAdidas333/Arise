@@ -156,7 +156,7 @@
   .boss-bar-fill { height: 100%; background: linear-gradient(90deg, #cc2200, #ff4422); box-shadow: 0 0 12px rgba(255,68,68,0.4); transition: width 0.2s; }
 
   /* Combo display */
-  .hud-combo { position: absolute; top: calc(160px + env(safe-area-inset-top, 0px)); left: calc(20px + env(safe-area-inset-left, 0px)); text-align: left; display: none; }
+  .hud-combo { position: absolute; top: calc(240px + env(safe-area-inset-top, 0px)); /* under three rows of reward icons */ left: calc(20px + env(safe-area-inset-left, 0px)); text-align: left; display: none; }
   .combo-count { font-family: 'Orbitron', monospace; font-size: 48px; font-weight: 900; color: #ffcc00; text-shadow: 0 0 20px rgba(255,204,0,0.6); line-height: 1; }
   .combo-label { font-family: 'Orbitron', monospace; font-size: 12px; letter-spacing: 4px; color: rgba(255,204,0,0.6); }
   .combo-multi { font-family: 'Orbitron', monospace; font-size: 14px; color: #ff8844; margin-top: 2px; }
@@ -541,6 +541,7 @@
     #sys-pop { top:28%; min-width:0; padding:10px 16px 9px; } #sys-pop .sp-big { font-size:22px; letter-spacing:2px; } #sys-pop .sp-sub { font-size:10px; letter-spacing:1px; }
     .toast { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; text-align:center; font-size:10px; letter-spacing:1px; padding:5px 12px; } .toast.streak { font-size:12px; letter-spacing:2px; padding:6px 14px; }
   }
+  @media (max-height: 500px) and (orientation: landscape) { .hud-combo { top:calc(5px + env(safe-area-inset-top,0px)); left:calc(178px + env(safe-area-inset-left,0px)); } .combo-count { font-size:26px; } .combo-label { font-size:9px; letter-spacing:2px; } .combo-multi { font-size:11px; margin-top:1px; } } /* sideways the joystick is right under the icons: the number goes beside the stat bars, above the boss bar */
   @media (max-height: 500px) and (orientation: landscape) { .hud-hint { display:none; } .boon-card { width:170px; padding:10px; } .boon-card .b-ico { font-size:26px; } #boon-overlay p { margin-bottom:10px; font-size:14px; } }
   /* Touch screens (body.touch, set with isMobile): tap targets of 40 pixels or more, sliders a thumb can hold, the name box inside a
      phone's width, no gate label under the attack button, and on upright phones the ARISE button above the joystick's touch area */
@@ -699,22 +700,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233659"></script>
-<script src="js/02-audio.js?v=20261227233659"></script>
-<script src="js/03-state.js?v=20261227233659"></script>
-<script src="js/03a-layout.js?v=20261227233659"></script>
-<script src="js/04-player-fx.js?v=20261227233659"></script>
-<script src="js/05-enemies.js?v=20261227233659"></script>
-<script src="js/06-combat.js?v=20261227233659"></script>
-<script src="js/07-skills-shadows.js?v=20261227233659"></script>
-<script src="js/08-dungeon.js?v=20261227233659"></script>
-<script src="js/09-ui.js?v=20261227233659"></script>
-<script src="js/10-actions.js?v=20261227233659"></script>
-<script src="js/10b-figures.js?v=20261227233659"></script>
+<script src="js/01-data.js?v=20261227233700"></script>
+<script src="js/02-audio.js?v=20261227233700"></script>
+<script src="js/03-state.js?v=20261227233700"></script>
+<script src="js/03a-layout.js?v=20261227233700"></script>
+<script src="js/04-player-fx.js?v=20261227233700"></script>
+<script src="js/05-enemies.js?v=20261227233700"></script>
+<script src="js/06-combat.js?v=20261227233700"></script>
+<script src="js/07-skills-shadows.js?v=20261227233700"></script>
+<script src="js/08-dungeon.js?v=20261227233700"></script>
+<script src="js/09-ui.js?v=20261227233700"></script>
+<script src="js/10-actions.js?v=20261227233700"></script>
+<script src="js/10b-figures.js?v=20261227233700"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261227233659"></script>
-<script src="js/12b-overlay.js?v=20261227233659"></script>
-<script src="js/12a-card.js?v=20261227233659"></script>
-<script src="js/13-loop.js?v=20261227233659"></script>
+<script src="3d/render3d.js?v=20261227233700"></script>
+<script src="js/12b-overlay.js?v=20261227233700"></script>
+<script src="js/12a-card.js?v=20261227233700"></script>
+<script src="js/13-loop.js?v=20261227233700"></script>
 </body>
 </html>

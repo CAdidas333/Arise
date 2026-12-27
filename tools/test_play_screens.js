@@ -79,5 +79,13 @@ try {
   for (const s of [PHONE, SMALL, TABLET, TABLET_SIDE]) ok(/minmax\(0,1fr\)$/.test(cols(['.sys-body'], s)), `a wide tab stretches the whole hub at ${name(s)}`);
   ok(css(['.shadow-item #nick-input'], 'max-width', SMALL) === '100%', 'the box a shadow is named in does not give way to OK and CLEAR');
 
+  // 4. the combo number: under three rows of reward icons (which end 231 down) on tablets and desktops; sideways on a phone above the boss bar and right of the stat bars
+  const calc = (sels, prop, s) => parseFloat((css(sels, prop, s).match(/(\d+)px/) || [0, 0])[1]); // the first number of calc(120px + safe area)
+  for (const s of [TABLET, TABLET_SIDE, [744, 1020], [960, 520], [1440, 800]]) ok(calc(['.hud-combo'], 'top', s) >= 232, `the combo number covers the reward icons at ${name(s)}`);
+  for (const s of [PHONE_SIDE, SMALL_SIDE]) {
+    const end = calc(['.hud-combo'], 'top', s) + px(['.combo-count'], 'font-size', s) + 1.3*(px(['.combo-label'], 'font-size', s) + px(['.combo-multi'], 'font-size', s));
+    ok(calc(['.hud-combo'], 'left', s) >= 165 && end <= calc(['.boss-bar-wrap'], 'top', s), `the combo number covers the stat bars, the boss bar or the joystick at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
