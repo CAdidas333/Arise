@@ -116,10 +116,15 @@ function drawPortal(hub) {
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 
-// Where the minimap sits: dropped 10px on upright phones so the boss name above it never crowds it
+// Where the minimap sits: dropped 10px on upright phones so the boss name above it never crowds it. On a phone held sideways
+// the touch buttons reach up into that corner: there it goes up beside the pause button, made smaller if it must be to stay above them
 function minimapBox() {
-  const L = layout, mw = isMobile ? 90 : 130, mh = L ? Math.round(mw*0.75) : mw*arenaH/arenaW;
+  const L = layout, mw = isMobile ? 90 : 130, mh = L ? Math.round(mw*0.75) : mw*arenaH/arenaW, t = touchBoxes();
   const my = (H > W && W <= 520) ? 70 : 60, mx = W - mw - 20;
+  if (t && t.btns.y0 < my + mh + 18) { // 18px under the map is the standing-still warning
+    const top = t.pause.y0, room = t.btns.y0 - top - 18, h = Math.min(mh, Math.max(40, room)), w = mw*h/mh, x1 = (room < 40 ? t.btns.x0 : t.pause.x0) - 8; // no room above the buttons at all: left of them
+    return { x0: x1 - w, y0: top, x1, y1: top + h + 18 };
+  }
   return { x0: mx, y0: my, x1: mx + mw, y1: my + mh + 18 };
 }
 
@@ -138,9 +143,11 @@ function touchBoxes() {
 // buttons (it stops beside them) and the joystick (it stops above it). The arrow reaches 16px each way, its number 20px sideways and 31px up
 function edgeClear(x, y) {
   const b = minimapBox(), t = touchBoxes(), on = (r, px, py) => px > r.x0 - 20 && px < r.x1 + 20 && py > r.y0 - 16 && py < r.y1 + 31;
-  if (!(x < b.x0 - 34 || x > b.x1 || y < b.y0 || y > b.y1 + 34)) { x = Math.min(x, W - 70); y = b.y1 + 40; }
-  if (t && on(t.btns, x, y)) x = t.btns.x0 - 22;
-  if (t && on(t.stick, x, y)) y = t.stick.y0 - 22; // asked second: on a very narrow phone beside the buttons is over the joystick
+  for (let i = 0; i < 2; i++) { // twice: beside the buttons can be under the minimap on a very short screen
+    if (!(x < b.x0 - 34 || x > b.x1 || y < b.y0 || y > b.y1 + 34)) { x = Math.min(x, W - 70); y = b.y1 + 40; }
+    if (t && on(t.btns, x, y)) x = t.btns.x0 - 22;
+    if (t && on(t.stick, x, y)) y = t.stick.y0 - 22; // asked second: on a very narrow phone beside the buttons is over the joystick
+  }
   return [x, y];
 }
 function drawMinimap() {

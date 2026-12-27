@@ -1,8 +1,9 @@
 'use strict';
 
 // Checks what the edge-of-screen arrow, the minimap and the wall glow do on phones and tablets. Run: node tools/test_play_arrow.js
-//  1. The edge arrow and its distance never sit under the touch buttons, the joystick or the minimap: seven screen sizes, all 360 directions,
+//  1. The edge arrow and its distance never sit under the touch buttons, the joystick or the minimap: eight screen sizes, all 360 directions,
 //     after a turn of the phone too, and on a computer nothing has moved.
+//  2. The minimap never sits under the touch buttons, the pause button or the boss's health bar, nor the warning below it under a button.
 
 const vm = require('vm');
 const { createGame } = require('./lib/headless.js');
@@ -17,6 +18,7 @@ const SCREENS = {
   'small':       { w:360,  h:560,  btns:[217, 288, 345, 530],    stick:[35, 405, 145, 515],  pause:[310, 10, 350, 50] },
   'tiny':        { w:300,  h:640,  btns:[157, 368, 285, 610],    stick:[35, 485, 145, 595],  pause:[250, 10, 290, 50] }, // a small phone just turned upright
   'small-side':  { w:640,  h:300,  btns:[524, 82, 630, 290],     stick:[25, 185, 115, 275],  pause:[590, 10, 630, 50],  bar:[170, 60, 470, 94] },
+  'shortest':    { w:568,  h:232,  btns:[452, 14, 558, 222],     stick:[25, 117, 115, 207],  pause:[518, 10, 558, 50],   bar:[134, 60, 434, 94] }, // a very small phone sideways with the browser's bars showing
   'tablet':      { w:820,  h:1106, btns:[672, 844, 810, 1096],   stick:[30, 961, 140, 1071], pause:[770, 10, 810, 50] },
   'tablet-side': { w:1180, h:746,  btns:[1032, 484, 1170, 736],  stick:[30, 601, 140, 711],  pause:[1130, 10, 1170, 50] },
 };
@@ -40,7 +42,10 @@ const touch = game('?touch=1'), desk = game('');
 check(touch.run('isMobile') === true && desk.run('isMobile') === false, 'the test pages are one touch page and one mouse page');
 for (const k of Object.keys(SCREENS)) { // one game, turned from screen to screen without a second passing: the boxes must be measured again
   touch.turn(k);
-  const s = now, bad = { buttons:0, joystick:0, minimap:0, pause:0, edge:0 }, m = touch.run('(() => { const b = minimapBox(); return [b.x0, b.y0, b.x1, b.y1 - 18]; })()');
+  const s = now, mb = touch.run('(() => { const b = minimapBox(); return [b.x0, b.y0, b.x1, b.y1]; })()');
+  for (const [n, b] of [['touch buttons', s.btns], ['pause button', s.pause], ['boss bar', s.bar]]) if (b) check(!hits(b, mb[0], mb[1], mb[2], mb[3] - (n === 'boss bar' ? 18 : 0)), `${k}: the minimap is under the ${n}`);
+  check(mb[0] >= 0 && mb[1] >= 0 && mb[2] <= s.w && mb[2]-mb[0] >= 50, `${k}: the minimap is off the screen or too small to read`);
+  const bad = { buttons:0, joystick:0, minimap:0, pause:0, edge:0 }, m = touch.run('(() => { const b = minimapBox(); return [b.x0, b.y0, b.x1, b.y1 - 18]; })()');
   for (let d = 0; d < 360; d++) {
     const [, , x, y] = way(touch, d);
     if (onBox(s.btns, x, y)) bad.buttons++; if (onBox(s.stick, x, y)) bad.joystick++; if (onBox(m, x, y)) bad.minimap++; if (onBox(s.pause, x, y)) bad.pause++;
@@ -51,8 +56,9 @@ for (const k of Object.keys(SCREENS)) { // one game, turned from screen to scree
 now = SCREENS['small-side']; desk.run('W = 1280; H = 800;');
 for (let d = 0; d < 360; d++) { // with a mouse: only the old nudge from the minimap
   const [x0, y0, x, y] = way(desk, d), b = desk.run('minimapBox()'), out = x0 < b.x0-34 || x0 > b.x1 || y0 < b.y0 || y0 > b.y1+34;
+  if (d === 0) check(b.x0 === 1130 && b.y0 === 60 && b.x1 === 1260, 'on a computer the minimap moved');
   if (x !== (out ? x0 : Math.min(x0, 1210)) || y !== (out ? y0 : b.y1+40)) { check(false, 'on a computer the arrow moved, at ' + d + ' degrees'); break; }
 }
 
-console.log(fails ? `FAIL: ${fails} check(s)` : 'PASS: the edge arrow stays clear of the buttons, the joystick and the minimap');
+console.log(fails ? `FAIL: ${fails} check(s)` : 'PASS: the edge arrow stays clear of the buttons, the joystick and the minimap, and the minimap clear of the buttons');
 process.exit(fails ? 1 : 0);
