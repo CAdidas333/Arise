@@ -3,7 +3,7 @@
 // ================================================================
 //  AUDIO ENGINE (Web Audio API — everything synthesized at runtime)
 // ================================================================
-let AC = null, master, musicGain, sfxGain, revSend, noiseBuf;
+let AC = null, master, musicGain, sfxGain, sfxRev, synthRev, noiseBuf;
 let musicMode = 'off', musicStep = 0, nextStepT = 0, musicIntensity = 0.5;
 let synthBus, trkVol, trk = null, trkIv = -1, synthT = 1; // recorded-music state, see RECORDED MUSIC below
 const settings = { music:0.4, sfx:0.6, aim:'auto', hunter:'new', shake:'full', flashes:'full', numbers:'on', rumble:'on', view:'high' }; // Screen shake full/low/off; screen flashes full/low/off; damage numbers on/off; controller rumble on/off; the 3D view's camera high/shoulder
@@ -17,15 +17,16 @@ function initAudio() {
   const comp = AC.createDynamicsCompressor();
   comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
   master = AC.createGain(); master.gain.value = 0.9; master.connect(comp); comp.connect(AC.destination);
-  musicGain = AC.createGain(); musicGain.gain.value = settings.music; musicGain.connect(master);
+  musicGain = AC.createGain(); musicGain.connect(master);
   synthBus = AC.createGain(); synthBus.connect(musicGain); // the synthesised music plays through here so it can be faded under a recorded track
   trkVol = AC.createGain(); trkVol.connect(musicGain);     // recorded tracks end up here (light intensity scaling)
-  sfxGain = AC.createGain(); sfxGain.gain.value = settings.sfx; sfxGain.connect(master);
+  sfxGain = AC.createGain(); sfxGain.connect(master);
   // Reverb from a generated impulse — gives the dungeon its space
   const len = Math.floor(AC.sampleRate*2.2), ir = AC.createBuffer(2, len, AC.sampleRate);
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 2.6); }
   const conv = AC.createConvolver(); conv.buffer = ir;
-  revSend = AC.createGain(); revSend.gain.value = 0.32; revSend.connect(conv); conv.connect(master);
+  sfxRev = AC.createGain(); sfxRev.connect(conv); synthRev = AC.createGain(); synthRev.connect(conv); conv.connect(master); // the echo has a way in for effects and one for the synthesised music, so each follows its own slider
+  setVolumes();
   noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
   const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2-1;
   setInterval(musicTick, 25);
@@ -35,6 +36,13 @@ function initAudio() {
   AC.onstatechange = () => { if (AC.state === 'running') musicTick(); };
   // Out of sight, out of hearing: another app or a locked phone silences every screen, not only a fight. Seen again it comes back, but a paused game waits for RESUME
   document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend(); else { if (!paused) AC.resume(); musicTick(); } });
+}
+
+// Both sliders end here. The echo goes round musicGain and sfxGain, so it is turned down with them (0.32 at the starting volumes, 0.4 and 0.6): at 0 nothing at all is heard
+function setVolumes() {
+  if (!AC) return;
+  musicGain.gain.value = settings.music; synthRev.gain.value = 0.32*settings.music/0.4;
+  sfxGain.gain.value = settings.sfx; sfxRev.gain.value = 0.32*settings.sfx/0.6;
 }
 
 // o: { type, f, f2, dur, vol, t, a, lp, lp2, q, rev, dest }
@@ -54,7 +62,7 @@ function tone(o) {
     osc.connect(f); node = f;
   }
   node.connect(g); g.connect(o.dest || sfxGain);
-  if (o.rev) g.connect(revSend);
+  if (o.rev) g.connect(o.dest === synthBus ? synthRev : sfxRev);
   osc.start(t); osc.stop(t+dur+0.03);
 }
 // o: { dur, vol, type, f, f2, q, t, rev, dest }
@@ -67,7 +75,7 @@ function noise(o) {
   g.gain.setValueAtTime(o.vol || 0.2, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
   src.connect(f); f.connect(g); g.connect(o.dest || sfxGain);
-  if (o.rev) g.connect(revSend);
+  if (o.rev) g.connect(o.dest === synthBus ? synthRev : sfxRev);
   src.start(t, Math.random()*0.9); src.stop(t+dur+0.03);
 }
 

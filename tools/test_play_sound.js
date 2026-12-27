@@ -50,7 +50,33 @@ function hiddenPage() {
   at('togglePause()'); check(!at('paused') && log.ac.state === 'running', 'RESUME did not bring the sound back');
 }
 
+// 2. A slider at 0 leaves no way for its sounds to be heard, echo included; at the starting volumes the echo is as it always was
+function silentAtZero() {
+  const { game, at, log } = soundGame();
+  at('initAudio()');
+  const ways = (n, loud, echo, out) => { // the loudness of every way from a node to the speaker; each sound's own shape (a gain with a moving value) counts as 1
+    if (n.kind === 'out') out.push({ loud, echo });
+    for (const d of n.out) ways(d, loud*(d.kind === 'Gain' ? d.gain.value : 1), echo || d.kind === 'Convolver', out);
+    return out;
+  };
+  const play = code => { const from = log.made.length; at(code); const out = log.made.slice(from).filter(n => n.started).flatMap(n => ways(n, 1, false, [])); check(out.length > 0, code + ' made no sound at all'); return out; };
+  const slide = (id, v) => game.el(id).fire('input', { target:{ value:v } }), CRIT = 'AC.currentTime += 1; playSfx("crit")', TUNE = 'playStep(MUSIC.hub, 0, 0, 0.2)', near = (a, b) => Math.abs(a-b) < 1e-9;
+  const first = [...play(CRIT), ...play(TUNE)].filter(w => w.echo);
+  check(first.length > 1 && first.every(w => near(w.loud, 0.9*0.32)), 'the echo changed at the starting volumes');
+  slide('vol-sfx-pause', 0);
+  check(play(CRIT).every(w => w.loud === 0), 'an effect is still heard with SFX at 0');
+  check(play(TUNE).every(w => w.loud > 0), 'the SFX slider turned the music down too');
+  slide('vol-sfx-pause', 60); slide('vol-music-pause', 0);
+  check(play(TUNE).every(w => w.loud === 0), 'the synthesised music is still heard with BGM at 0');
+  check(play(CRIT).every(w => w.loud > 0), 'the BGM slider turned the effects down too');
+  at('settings.sfx = 0; applySettings()'); // the sliders on the Controls tab
+  check(play(CRIT).every(w => w.loud === 0), 'an effect is still heard with SFX at 0 on the Controls tab');
+  const saved = soundGame(); saved.at('settings.sfx = settings.music = 0; initAudio()');
+  check(saved.at('[sfxGain, musicGain]').every(g => g.gain.value === 0) && !saved.log.made.some(n => n.kind === 'Gain' && n.out.some(d => d.kind === 'Convolver') && n.gain.value !== 0), 'volumes saved as 0 are not silent when the game starts');
+}
+
 (async () => {
   hiddenPage();
+  silentAtZero();
   console.log('PASS ' + checked);
 })().catch(err => { console.error('FAIL'); console.error(err.stack); process.exit(1); });

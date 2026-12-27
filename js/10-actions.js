@@ -190,7 +190,7 @@ $('system-menu').addEventListener('change', e => { if (e.target.dataset && e.tar
 // ================================================================
 function applySettings() {
   $('vol-music-pause').value = Math.round(settings.music*100); $('vol-sfx-pause').value = Math.round(settings.sfx*100);
-  if (musicGain) { musicGain.gain.value = settings.music; sfxGain.gain.value = settings.sfx; }
+  setVolumes();
   $('pause-aim').textContent = 'AIM: ' + settings.aim.toUpperCase(); $('pause-aim').style.display = isMobile ? 'none' : ''; $('pause-controls').style.display = isMobile ? 'none' : '';
   $('pause-view').textContent = 'CAMERA: ' + settings.view.toUpperCase(); $('pause-view').style.display = window.view3D ? '' : 'none'; // only the 3D page has two cameras
 }
@@ -413,8 +413,8 @@ $('pause-fullscreen').addEventListener('click', () => {
   else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
   setTimeout(resize, 300);
 });
-$('vol-music-pause').addEventListener('input', e => { settings.music = e.target.value/100; if (musicGain) musicGain.gain.value = settings.music; });
-$('vol-sfx-pause').addEventListener('input', e => { settings.sfx = e.target.value/100; if (sfxGain) sfxGain.gain.value = settings.sfx; });
+$('vol-music-pause').addEventListener('input', e => { settings.music = e.target.value/100; setVolumes(); });
+$('vol-sfx-pause').addEventListener('input', e => { settings.sfx = e.target.value/100; setVolumes(); });
 ['vol-music-pause','vol-sfx-pause'].forEach(id => $(id).addEventListener('change', saveGame));
 
 function setupTitle() {
