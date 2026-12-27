@@ -62,7 +62,7 @@ const AI = {
     keepRange(e, dt, d, ux, uy, 230);
     if (e.cd <= 0 && d < 470) { e.state = 'wind'; e.st = 0.4; }
   },
-  charger(e, dt, d, ux, uy) {
+  charger(e, dt, d, ux, uy) { // its lane is drawn as wide and as long as the dash can hit (the body plus 20), so just off the red is safe
     if (e.state === 'wind') { e.st -= dt; if (e.st <= 0) { e.state = 'dash'; e.st = 0.55; e.hitP = false; playSfx('dash'); } return; }
     if (e.state === 'dash') {
       e.st -= dt; mv(e, e.tx, e.ty, e.speed*7, dt);
@@ -72,7 +72,7 @@ const AI = {
       return;
     }
     if (d > 300) mv(e, ux, uy, e.speed, dt);
-    else if (e.cd <= 0) { e.state = 'wind'; e.st = 0.6; e.tx = ux; e.ty = uy; e.facing = { x:ux, y:uy }; telegraph({ type:'line', x:e.x, y:e.y, ax:ux, ay:uy, len:e.speed*7*0.55, w:e.size*1.7, dur:0.6, color:'#ff5544', owner:e }); }
+    else if (e.cd <= 0) { e.state = 'wind'; e.st = 0.6; e.tx = ux; e.ty = uy; e.facing = { x:ux, y:uy }; telegraph({ type:'line', x:e.x, y:e.y, ax:ux, ay:uy, len:e.speed*7*0.55 + e.size+20, w:(e.size+20)*2, dur:0.6, color:'#ff5544', owner:e }); }
     else mv(e, -uy*e.strafe, ux*e.strafe, e.speed*0.6, dt);
   },
   bomber(e, dt, d, ux, uy) {
@@ -167,7 +167,7 @@ function bossAI(e, dt, d, ux, uy) {
 function bossCharge(e) {
   const dx = player.x-e.x, dy = player.y-e.y, d = Math.hypot(dx,dy) || 1;
   e.state = 'cwind'; e.st = 0.65; e.tx = dx/d; e.ty = dy/d; e.facing = { x:e.tx, y:e.ty };
-  telegraph({ type:'line', x:e.x, y:e.y, ax:e.tx, ay:e.ty, len:460, w:e.size*1.8, dur:0.65, color:'#ff3333', owner:e });
+  telegraph({ type:'line', x:e.x, y:e.y, ax:e.tx, ay:e.ty, len:460 + e.size+24, w:(e.size+24)*2, dur:0.65, color:'#ff3333', owner:e }); // as wide and as long as the dash can hit (the body plus 24)
 }
 // Orc Chieftain: jumps at the hunter and comes down on a marked circle, three times (four when enraged), each one wider
 function bossPound(e) {

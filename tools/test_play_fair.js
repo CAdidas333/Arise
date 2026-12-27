@@ -52,6 +52,29 @@ const checks = {
     at('layout = null; enemies = []; spawnQueue = [{ t:0, def:GATE_DEFS[1].enemies[0], x:100, y:0, o:{} }]; player.x = 0; player.y = 0; updateSpawns(1/60)');
     ok(at('enemies[0].x') === 100, 'an enemy called by a boss was moved');
   },
+  // A charge hits a body's width round the charger: the red lane is as wide and as long as that, so a hunter just off it is safe
+  'charge lane as wide as the hit'() {
+    const charge = (what, make, spot) => { // one charge along the x axis; spot(lane) says where the hunter goes once it is marked. Returns whether he was hit
+      enter(40, 'd_gate'); empty(); at(make);
+      for (let i = 0; i < 90 && !at('telegraphs.length'); i++) { at('lastMoveTime = gameTime'); frames(1); }
+      const g = at('telegraphs')[0]; ok(g && g.type === 'line' && g.ax < -0.99, `${what}: no lane was marked`);
+      const [along, across] = spot(g), hp = api.player.hp;
+      at(`player.x = ${g.x - along}; player.y = ${g.y + across}; player.inv = 0; enemies[0].charges = 0`);
+      for (let i = 0; i < 90 && at("enemies[0].state !== 'chase'"); i++) frames(1);
+      return api.player.hp < hp;
+    };
+    const kinds = at("GATE_DEFS.flatMap((g, i) => g.enemies.map((e, k) => e.kind === 'charger' ? [e.name, i, k] : null).filter(Boolean))");
+    const all = kinds.map(([name, i, k]) => [name, `enemies = [makeEnemy(GATE_DEFS[${i}].enemies[${k}], 150, 0)]; enemies[0].spawnT = 0; enemies[0].cd = 0`, 20])
+      .concat(at("GATE_DEFS.map((g, i) => [g.boss.name, i, g.boss.patterns.includes('charge')]).filter(b => b[2])").map(([name, i]) => [name, `enemies = [makeEnemy(GATE_DEFS[${i}].boss, 300, 0, { boss:true })]; bossCharge(enemies[0]); enemies[0].cd = 99; enemies[0].mcd = 99`, 24]));
+    ok(all.length > 3, 'no chargers were found to test');
+    for (const [name, make, reach] of all) {
+      for (const f of [0.15, 0.4, 0.7]) for (const side of [-1, 1]) ok(!charge(name, make, g => [g.len*f, side*(g.w/2 + 1)]), `${name}: a hunter just beside the drawn lane was hit`);
+      ok(!charge(name, make, g => [g.len + 1, 0]), `${name}: a hunter just past the end of the drawn lane was hit`);
+      // the hit itself is what it always was: the body plus a fixed reach
+      const size = () => at('enemies[0].size');
+      ok(charge(name, make, g => [g.len*0.4, size() + reach - 2]) && !charge(name, make, g => [g.len*0.4, size() + reach + 1]), `${name}: the reach of the charge has changed`);
+    }
+  },
 };
 
 let bad = 0;
