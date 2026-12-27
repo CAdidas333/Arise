@@ -265,6 +265,7 @@ if (isMobile) {
   };
   jZone.addEventListener('touchstart', e => {
     e.preventDefault(); initAudio();
+    if (jTouchId !== null) for (const t of e.touches) if (t.identifier === jTouchId) return; // the first finger is still on the stick: a second one, or a palm, does not take it
     const touch = e.changedTouches[0], rect = jBase.getBoundingClientRect();
     jCenter = { x:rect.left + rect.width/2, y:rect.top + rect.height/2 };
     jTouchId = touch.identifier; jMove(touch);

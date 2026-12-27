@@ -23,7 +23,7 @@ function page() {
     return make(sb);
   };
   let g; try { g = createGame(); } finally { vm.createContext = make; }
-  const at = s => vm.runInContext(s, g.ctx), run = (list, ev) => { const e = Object.assign({ prevented:false, cancelable:true, preventDefault() { this.prevented = true; }, stopPropagation() {}, touches:[], changedTouches:[], detail:1 }, ev); for (const f of (list || []).slice()) f(e); return e; };
+  const at = s => vm.runInContext(s, g.ctx), run = (list, ev) => { const e = Object.assign({ target:{ closest: () => null }, prevented:false, cancelable:true, preventDefault() { this.prevented = true; }, stopPropagation() {}, touches:[], changedTouches:[], detail:1 }, ev); for (const f of (list || []).slice()) f(e); return e; };
   const p = { at, api:g.api, el, every, opts, doc:body.doc, store:g.ctx.localStorage, fire: (id, t, ev = {}) => run(el(id).on[t], { target:el(id), ...ev }), docFire: (t, ev) => run(docOn[t], ev), winFire: (t, ev) => run(winOn[t], ev),
     tick: ms => { now += ms; for (const w of waits.splice(0)) if (w.at <= now) w.f(); else waits.push(w); }, saved: () => JSON.parse(p.store.getItem('arise_save') || 'null') };
   p.play = s => { for (let i = 0; i < Math.round(s*60); i++) { g.api.step(1/60); p.tick(1000/60); } };
@@ -141,6 +141,16 @@ test('a finger held on the sword keeps swinging after the boss entrance, a rewar
   p.at('showBoons()'); p.tick(700); p.fire('boon-cards', 'click', card()); swings('a reward');
   p.at('togglePause()'); p.fire('tbtn-attack', 'touchend'); p.at('togglePause(); player.cds = {}'); p.play(0.2); ok(!p.at('player.cds.slash > 0'), 'the hunter swings on after the finger lifted during the pause');
   p.fire('tbtn-attack', 'touchstart'); p.doc.hidden = true; p.docFire('visibilitychange'); p.doc.hidden = false; ok(!p.at('touchAttack'), 'a finger is still counted as down after the page was hidden');
+});
+
+test('a second finger on the joystick does not take it from the first', (p, ok) => {
+  const t = (identifier, clientX = 30) => ({ identifier, clientX, clientY:0 });
+  p.fire('joystick-zone', 'touchstart', { changedTouches:[t(1)], touches:[t(1)] }); p.fire('joystick-zone', 'touchstart', { changedTouches:[t(2)], touches:[t(1), t(2)] });
+  p.docFire('touchend', { changedTouches:[t(2)], touches:[t(1)] }); p.docFire('touchmove', { changedTouches:[t(1, -40)], touches:[t(1, -40)] });
+  ok(p.at('touchJoystick.active && touchJoystick.dx < 0'), 'the first finger is still down and moving, but the hunter stands');
+  p.docFire('touchend', { changedTouches:[t(1)], touches:[] }); ok(!p.at('touchJoystick.active'), 'the hunter walks on after the finger lifted');
+  p.fire('joystick-zone', 'touchstart', { changedTouches:[t(5)], touches:[t(5)] }); ok(p.at('touchJoystick.active'), 'the next finger does not get the stick');
+  p.fire('joystick-zone', 'touchstart', { changedTouches:[t(6)], touches:[t(6)] }); p.docFire('touchend', { changedTouches:[t(6)], touches:[] }); ok(!p.at('touchJoystick.active'), 'a finger the browser lost keeps the stick for ever');
 });
 
 /* more cases above this line */
