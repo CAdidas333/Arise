@@ -1556,14 +1556,22 @@ function disposeNode(node) {
   const free = n => {
     if (n.geometry && n.userData?.disposeGeom) n.geometry.dispose();
     if (n.material && !n.material.userData?.shared) {
-      (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => m.dispose());
+      (Array.isArray(n.material) ? n.material : [n.material]).forEach(dropMat);
     }
-    if (n.userData?.mat && n.userData.mat !== n.material) n.userData.mat.dispose();
-    if (n.userData?.ringMat) n.userData.ringMat.dispose();
+    if (n.userData?.mat && n.userData.mat !== n.material) dropMat(n.userData.mat);
+    if (n.userData?.ringMat) dropMat(n.userData.ringMat);
     if (n.children) for (const c of n.children) free(c);
   };
   free(node);
 }
+
+// The shaders of the warnings and floor patches are built while the page loads, so the first red warning of a visit does not freeze the picture either:
+// a see-through face seen from both sides, and the line round a lane
+(function warmWarnings3D() {
+  const warm = new THREE.Group(), look = { transparent: true, side: THREE.DoubleSide, depthWrite: false };
+  warm.add(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(look)), new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ transparent: true })));
+  scene.add(warm); renderer.compile(scene, camera3D); disposeNode(warm);
+})();
 
 function pruneMap(map, activeSet) {
   for (const [obj, mesh] of map) {

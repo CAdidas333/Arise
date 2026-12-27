@@ -36,6 +36,22 @@ try {
     ok(!g.errors.length, '1. errors: ' + g.errors.join(' / '));
   }
 
+  { // 2. A red warning or a floor patch on an empty floor: no shader is built, neither for the first one of a visit nor when the next one comes
+    const kinds = { circle: `telegraphs.push({ type:'circle', x:player.x, y:player.y, r:90, t:0.2, dur:1, color:'#ff4444' })`, lane: `telegraphs.push({ type:'line', x:player.x, y:player.y, ax:1, ay:0, len:200, w:40, t:0.2, dur:1, color:'#ff4444' })`,
+      web: `zones.push({ type:'circle', x:player.x, y:player.y, r:80, t:1, dur:5, kind:'web' })`, fire: `zones.push({ type:'circle', x:player.x, y:player.y, r:80, t:1, dur:5, kind:'fire' })` };
+    for (const k in kinds) {
+      const g = inGate('endless'), { at } = g, clear = () => at('telegraphs = []; zones = []; enemies = []; draw();'); // the open arena: no door bars or wall edges on show, which use the same shader as a lane
+      const show = () => { clear(); const n = at('renderer.links'); at(kinds[k] + '; draw();'); return at('renderer.links') - n; };
+      const first = show(), again = show();
+      ok(first === 0, `2. ${k}: the first one of a visit built ${first} shader programs`);
+      ok(again === 0, `2. ${k}: ${again} shader programs were built again for the second one`);
+      at('globalThis.freed = 0; { const d = THREE.Material.prototype.dispose; THREE.Material.prototype.dispose = function () { freed++; d.call(this); }; }');
+      for (let i = 0; i < 5; i++) show(); clear();
+      ok(at('freed') >= 5 && at('telegraphMeshes.size + zoneMeshes.size') === 0, `2. ${k}: warnings that are over are no longer freed`);
+      ok(!g.errors.length, '2. errors: ' + g.errors.join(' / '));
+    }
+  }
+
   console.log('PASS ' + checked);
 } catch (err) {
   console.error('FAIL ' + err.message);
