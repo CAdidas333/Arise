@@ -160,6 +160,15 @@ test('the player is told once when the browser will not save', (p, ok) => {
   p.at('gameState = "HUB"; saveGame(); saveGame()'); p.store.setItem = set; ok(told() === 1, `told ${told()} times, not once`);
 });
 
+test('a quest finished in the hub shows its rewards at once', (p, ok) => {
+  const quests = () => p.every.forEach(f => f()); p.at('globalThis.__draws = 0; { const r = renderSystemMenu; renderSystemMenu = () => { __draws++; r(); }; }');
+  const h = p.hunter(30, null), done = () => { p.at('DAILY_QUESTS.forEach(q => { q.completed = false; }); questDate = today(); questProgress = { kills:999, damageTaken:9999, gatesCleared:99 }; player.xp = player.xpToNext - 1; __draws = 0'); quests(); };
+  done(); ok(h.level > 30, 'no level came from the quests'); ok(p.at('__draws') === 1 && p.el('sys-card').innerHTML.includes(`LEVEL ${h.level} `), `level ${h.level}, but the card was drawn ${p.at('__draws')} times and does not show it`);
+  p.at('__draws = 0'); quests(); ok(p.at('__draws') === 0, 'the menu is drawn again although nothing finished');
+  p.at('nickEdit = 0'); done(); ok(p.at('__draws') === 0, 'a name being typed was wiped'); p.at('nickEdit = -1');
+  p.at('startDungeon(GATE_DEFS[0])'); done(); ok(p.at('__draws') === 0, 'the hub menu was drawn in a gate');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

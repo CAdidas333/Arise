@@ -457,10 +457,10 @@ function confetti(colors, n) {
 }
 setInterval(() => {
   if (!player || gameState === 'TITLE' || gameState === 'CREATE') return;
-  let allDailyDone = true;
+  let allDailyDone = true, news = false;
   DAILY_QUESTS.forEach(q => {
     if (questProgress[q.stat] >= q.target && !q.completed) {
-      q.completed = true;
+      q.completed = news = true;
       const xp = q.reward*player.level;
       playerGainXp(xp); toast(`QUEST COMPLETE: ${q.name} (+${fmtNum(xp)} XP)`, 'green', 3000); say('quest_complete');
     }
@@ -476,7 +476,7 @@ setInterval(() => {
   if (bonusQuestsUnlocked) {
     BONUS_QUESTS.forEach(q => {
       if ((highScores[BONUS_STAT[q.stat]] || 0) >= q.target && !q.completed) {
-        q.completed = true; player.statPoints += q.reward;
+        q.completed = news = true; player.statPoints += q.reward;
         toast(`BONUS QUEST: ${q.name} (+${q.reward} STAT POINTS)`, 'purple', 3500); saveGame();
       }
     });
@@ -485,4 +485,5 @@ setInterval(() => {
       if (gameState === 'DUNGEON') { toast('⚡ ALL QUESTS MASTERED ⚡', 'purple', 4000, true); confetti(['#8844ff','#bb88ff','#ffcc00','#00d4ff'], 80); }
     }
   }
+  if (news && gameState === 'HUB' && nickEdit < 0) renderSystemMenu(); // the card shows the new level and points at once, but a name being typed is not wiped
 }, 1000);
