@@ -133,10 +133,10 @@ async function open(opts = {}) {
   g.wait = async ms => { if (o.real) await page.waitForTimeout(ms); else await page.clock.runFor(ms); };
   // --- fingers: real touch events, several at once
   const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints:[...g.thumbs.values()] });
-  const lifted = () => send(g.thumbs.size ? 'touchMove' : 'touchEnd'); // the protocol lifts one finger of several by leaving it out of the next list; a touchEnd is for the last one only
+  const lifted = t => cdp.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[t] }); // a touchEnd names the finger that goes up; the others stay down
   g.down = async (id, x, y) => { g.thumbs.set(id, { x, y, id }); await send('touchStart'); };
   g.move = async (id, x, y) => { const t = g.thumbs.get(id); if (!t || (Math.abs(t.x-x) < 1 && Math.abs(t.y-y) < 1)) return; t.x = x; t.y = y; await send('touchMove'); };
-  g.up = async id => { if (g.thumbs.delete(id)) await lifted(); };
+  g.up = async id => { const t = g.thumbs.get(id); if (g.thumbs.delete(id)) await lifted(t); };
   g.lift = async () => { for (const id of [...g.thumbs.keys()]) await g.up(id); };
   g.box = sel => page.evaluate(s => { const e = typeof s === 'string' && document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return r.width && r.height ? { x:r.x+r.width/2, y:r.y+r.height/2, w:r.width, h:r.height, l:r.left, t:r.top } : null; }, sel);
   // a tap on what a finger would really hit; false when the thing is not there, is off the screen, or something else covers it
@@ -147,7 +147,7 @@ async function open(opts = {}) {
     if (!hit) { g.notes.push(`tap missed ${sel}: covered or off screen at ${Math.round(b.x)},${Math.round(b.y)}`); return false; }
     await g.tapAt(b.x, b.y); return true;
   };
-  g.tapAt = async (x, y) => { const id = 9; g.thumbs.set(id, { x, y, id }); await send('touchStart'); g.thumbs.delete(id); await lifted(); };
+  g.tapAt = async (x, y) => { const id = 9; g.thumbs.set(id, { x, y, id }); await send('touchStart'); g.thumbs.delete(id); await lifted({ x, y, id }); };
   g.shot = async name => { if (!o.shots) return null; fs.mkdirSync(o.shots, { recursive:true }); const f = path.join(o.shots, `${String(g.shotN++).padStart(3, '0')}-${name}.png`); await page.screenshot({ path:f }); return f; };
 
   // From the title to the hub, by touch: a new hunter types a name and taps through the opening; a saved one just continues
@@ -168,7 +168,7 @@ async function open(opts = {}) {
     if (g.thumbs.has(1)) await g.move(1, x, y); else await g.down(1, b.x, b.y).then(() => g.move(1, x, y));
   };
   g.hold = async on => { if (on === g.thumbs.has(2)) return; if (!on) return g.up(2); const b = g.ab || (g.ab = await g.box('#tbtn-attack')); if (b) await g.down(2, b.x, b.y); };
-  g.press = async id => { const k = 'b_' + id, b = g[k] || (g[k] = await g.box('#' + id)); if (b) { g.thumbs.set(3, { x:b.x, y:b.y, id:3 }); await send('touchStart'); g.thumbs.delete(3); await lifted(); } };
+  g.press = async id => { const k = 'b_' + id, b = g[k] || (g[k] = await g.box('#' + id)); if (b) { g.thumbs.set(3, { x:b.x, y:b.y, id:3 }); await send('touchStart'); g.thumbs.delete(3); await lifted({ x:b.x, y:b.y, id:3 }); } };
 
   // One gate from the GATES tab to back in the hub. Never uses a shortcut into the game: every step is a finger on the glass.
   g.playGate = async ({ gate = 'e_gate', style = 'half', cap = 900, quiet = 100, stay = false, onTick = null } = {}) => {
