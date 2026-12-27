@@ -547,7 +547,7 @@
     .combo-count { font-size:32px; } .combo-label { font-size:9px; letter-spacing:2px; } .combo-multi { font-size:11px; margin-top:1px; }
     #toast-container { top:calc(150px + env(safe-area-inset-top,0px)) !important; bottom:auto !important; flex-direction:column !important; width:94vw; gap:4px; } /* under the stat bars, clear of the hunter in the middle of the screen */
     #sys-pop { top:28%; min-width:0; padding:10px 16px 9px; } #sys-pop .sp-big { font-size:22px; letter-spacing:2px; } #sys-pop .sp-sub { font-size:10px; letter-spacing:1px; }
-    .toast { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:94vw; text-align:center; font-size:11px; letter-spacing:1px; padding:5px 12px; } .toast.streak { font-size:12px; letter-spacing:2px; padding:6px 14px; }
+    .toast { white-space:normal; line-height:1.35; text-wrap:balance; max-width:94vw; text-align:center; font-size:11px; letter-spacing:1px; padding:5px 12px; } .toast.streak { font-size:12px; letter-spacing:2px; padding:6px 14px; }
   }
   @media (max-height: 500px) and (orientation: landscape) { .hud-combo { top:calc(5px + env(safe-area-inset-top,0px)); left:calc(178px + env(safe-area-inset-left,0px)); } .combo-count { font-size:26px; } .combo-label { font-size:9px; letter-spacing:2px; } .combo-multi { font-size:11px; margin-top:1px; } } /* sideways the joystick is right under the icons: the number goes beside the stat bars, above the boss bar */
   @media (max-height: 500px) and (orientation: landscape) { .hud-hint { display:none; } .boon-card { width:170px; padding:10px; } .boon-card .b-ico { font-size:26px; } #boon-overlay p { margin-bottom:10px; font-size:14px; } }
@@ -558,6 +558,9 @@
   .touch .sys-tab, .touch .sys-btn { min-height:40px; }
   .touch .stat-btn { width:40px; height:40px; font-size:20px; }
   .touch .view-switch { padding:15px 18px; }
+  /* Pop-up messages on a tablet: upright they sit under the stat bars and reward chips, held sideways they keep to the space between the bars and the map */
+  @media (min-width: 521px) and (min-height: 501px) and (orientation: portrait) { .touch #toast-container { top:calc(212px + env(safe-area-inset-top,0px)) !important; bottom:auto !important; flex-direction:column; } .touch .toast { white-space:normal; line-height:1.35; text-wrap:balance; text-align:center; letter-spacing:2px; width:max-content; max-width:calc(100vw - 260px); } }
+  @media (min-width: 769px) and (min-height: 501px) and (orientation: landscape) { .touch .toast { white-space:normal; line-height:1.35; text-wrap:balance; text-align:center; letter-spacing:2px; width:max-content; max-width:calc(100vw - 600px); } }
   .touch #extract-skip { min-height:44px; }
   .touch .audio-ctrl input[type="range"] { height:28px; background:linear-gradient(rgba(0,212,255,0.15), rgba(0,212,255,0.15)) center / 100% 4px no-repeat; }
   .touch .audio-ctrl input[type="range"]::-webkit-slider-thumb { width:22px; height:22px; }
@@ -709,22 +712,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233735"></script>
-<script src="js/02-audio.js?v=20261227233735"></script>
-<script src="js/03-state.js?v=20261227233735"></script>
-<script src="js/03a-layout.js?v=20261227233735"></script>
-<script src="js/04-player-fx.js?v=20261227233735"></script>
-<script src="js/05-enemies.js?v=20261227233735"></script>
-<script src="js/06-combat.js?v=20261227233735"></script>
-<script src="js/07-skills-shadows.js?v=20261227233735"></script>
-<script src="js/08-dungeon.js?v=20261227233735"></script>
-<script src="js/09-ui.js?v=20261227233735"></script>
-<script src="js/10-actions.js?v=20261227233735"></script>
-<script src="js/10b-figures.js?v=20261227233735"></script>
-<script src="js/11-render-world.js?v=20261227233735"></script>
-<script src="js/12-render-fx.js?v=20261227233735"></script>
-<script src="js/12b-overlay.js?v=20261227233735"></script>
-<script src="js/12a-card.js?v=20261227233735"></script>
-<script src="js/13-loop.js?v=20261227233735"></script>
+<script src="js/01-data.js?v=20261227233736"></script>
+<script src="js/02-audio.js?v=20261227233736"></script>
+<script src="js/03-state.js?v=20261227233736"></script>
+<script src="js/03a-layout.js?v=20261227233736"></script>
+<script src="js/04-player-fx.js?v=20261227233736"></script>
+<script src="js/05-enemies.js?v=20261227233736"></script>
+<script src="js/06-combat.js?v=20261227233736"></script>
+<script src="js/07-skills-shadows.js?v=20261227233736"></script>
+<script src="js/08-dungeon.js?v=20261227233736"></script>
+<script src="js/09-ui.js?v=20261227233736"></script>
+<script src="js/10-actions.js?v=20261227233736"></script>
+<script src="js/10b-figures.js?v=20261227233736"></script>
+<script src="js/11-render-world.js?v=20261227233736"></script>
+<script src="js/12-render-fx.js?v=20261227233736"></script>
+<script src="js/12b-overlay.js?v=20261227233736"></script>
+<script src="js/12a-card.js?v=20261227233736"></script>
+<script src="js/13-loop.js?v=20261227233736"></script>
 </body>
 </html>

@@ -104,5 +104,14 @@ for (const call of TABS_SEEN) for (const x of texts(at(call))) ok(x.px >= 11, `$
   ok(t.controls.indexOf('<h3>Touch</h3>') < t.controls.indexOf('<h3>Keyboard'), 'touch CONTROLS starts with the keyboard'); ok(d.controls.indexOf('<h3>Keyboard') < d.controls.indexOf('<h3>Touch</h3>'), 'desktop CONTROLS changed its order');
 }
 
+// 4. pop-up messages: a long one goes on to a second line instead of losing its end, and on a tablet it keeps off the health bars
+{
+  const get = (sel, name, words) => rules.reduce((v, r) => (words.every(w => r.media.includes(w)) && r.sels.includes(sel) && prop(r.body, name)) || v, null);
+  ok(get('.toast', 'white-space', ['portrait', 'max-width: 520px']) === 'normal' && get('.toast', 'text-overflow', ['portrait', 'max-width: 520px']) === null, 'an upright phone cuts long messages off');
+  const top = get('.touch #toast-container', 'top', ['portrait', 'min-width']); ok(top && parseFloat(top.match(/(\d+)px/)[1]) > 205, 'on an upright tablet messages sit on the health bars'); // the stat block, with two rows of chips, ends at 205
+  for (const way of ['portrait', 'landscape']) { ok(get('.touch .toast', 'white-space', [way, 'min-width']) === 'normal', `a ${way} tablet keeps long messages on one line`); }
+  const side = get('.touch .toast', 'max-width', ['landscape', 'min-width']); ok(side && +side.match(/- (\d+)px/)[1] >= 560, 'on a tablet held sideways a wide message reaches the health bars'); // the bars end 280 in from the left
+}
+
 if (bad.length) { for (const b of bad.slice(0, 30)) console.log('FAIL ' + b); process.exit(1); }
 console.log('PASS ' + checked);
