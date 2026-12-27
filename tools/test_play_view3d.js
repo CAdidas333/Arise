@@ -52,6 +52,42 @@ try {
     }
   }
 
+  { // 3. A boss between the camera and the hunter: he shows through as a cyan shape, and only there
+    const g = inGate('d_gate'), { at } = g;
+    // What each dot of a grid over the hunter ends up showing: every solid thing on the line of sight, in the renderer's order, by its own depth rule
+    at(`dungeon.wave = dungeon.maxWaves; enterBossArena(); for (let i = 0; i < 260; i++) { player.hp = player.maxHp; step(1/60); }
+      globalThis.boss = dungeon.bossRef; globalThis.ray = new THREE.Raycaster();
+      globalThis.look = () => {
+        enemies = [boss]; telegraphs = []; zones = []; player.inv = 0; player.hitFlash = 0; camera.x = player.x; camera.y = player.y; camera.shake = 0; view3D.px = player.x; view3D.py = player.y; for (let i = 0; i < 3; i++) draw();
+        const solid = [], n = { veil: 0, him: 0, boss: 0, other: 0 }, mid = new THREE.Vector3(player.x, 28, player.y).project(camera3D), top = new THREE.Vector3(player.x, 58, player.y).project(camera3D).y - mid.y;
+        scene.traverseVisible(o => { if (o.isMesh && !o.material.transparent) solid.push(o); });
+        const of = (o, root) => { for (; o; o = o.parent) if (o === root) return true; return false; };
+        for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
+          ray.setFromCamera(new THREE.Vector2(mid.x + i / 9 * top / camera3D.aspect, mid.y + j / 9 * top * 1.3), camera3D);
+          let far = Infinity, seen = null;
+          for (const h of ray.intersectObjects(solid, false).sort((a, b) => a.object.renderOrder - b.object.renderOrder || a.distance - b.distance)) {
+            const m = h.object.material; if (m.depthFunc === THREE.GreaterDepth ? h.distance <= far : h.distance >= far) continue;
+            seen = h.object; if (m.depthWrite) far = h.distance;
+          }
+          if (seen) n[seen.material.depthFunc === THREE.GreaterDepth ? 'veil' : of(seen, hunterGroup) ? 'him' : of(seen, enemyMeshes.get(boss)) ? 'boss' : 'other']++;
+        }
+        return n;
+      };
+      globalThis.stand = f => { player.x = boss.x + Math.sin(view3D.yaw) * boss.size * f; player.y = boss.y + Math.cos(view3D.yaw) * boss.size * f; };`);
+    for (const view of ['high', 'shoulder']) for (const hunter of ['new', 'classic']) {
+      at(`settings.view = '${view}'; settings.hunter = '${hunter}'; stand(4); for (let i = 0; i < 120; i++) stepCamera3D(1/60);`);
+      for (const pose of ['player.moving = false; player.dodgeT = 0; player.atkT = 0', 'player.dodgeT = 0.1', 'player.dodgeT = 0; player.atkT = 0.1; player.atkDur = 0.2; player.anim = "attack"']) {
+        at(pose + '; stand(4)'); const open = at('look()');
+        ok(open.veil === 0 && open.him > 15, `3. ${view} ${hunter}: in the open the cyan shape shows at ${open.veil} dots (he himself at ${open.him})`);
+        at('stand(-1.2)'); const behind = at('look()');
+        ok(behind.boss > 15 && behind.veil > 15, `3. ${view} ${hunter}: behind the boss he shows at ${behind.him} dots and his shape at ${behind.veil}, the boss at ${behind.boss}`);
+        at('stand(0)'); const within = at('look()');
+        ok(within.veil > 10, `3. ${view} ${hunter}: inside the boss his shape shows at ${within.veil} dots`);
+      }
+    }
+    ok(!g.errors.length, '3. errors: ' + g.errors.join(' / '));
+  }
+
   console.log('PASS ' + checked);
 } catch (err) {
   console.error('FAIL ' + err.message);

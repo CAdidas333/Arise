@@ -1300,6 +1300,7 @@ const Fig = (function () {
       else if (o.name) { bones[o.name] = o; o.userData.y0 = o.position.y; }
     });
     if (aura) { const a = new THREE.Mesh(aura === 'ring' ? auraRing : auraDisc, null); a.userData.role = 'aura'; a.position.y = 0.03; fig.add(a); meshes.push(a); }
+    if (key.slice(0, 5) === 'boss:' && aura === 'ring') for (const m of meshes) if (m.userData.role !== 'aura') m.renderOrder = -2; // a boss is drawn before the hunter's shape that shows through it (see veil)
     fig.userData = { meshes, bones, pal: null, pals: null, h: t.userData.h, anim: ANIM[t.userData.anim], phase: 0, amp: 0, lx: NaN, ly: 0, dx: 0, dy: 0, wound: false, cast: 0, aura: aura ? meshes[meshes.length - 1] : null };
     return fig;
   }
@@ -1452,6 +1453,17 @@ const Fig = (function () {
     const capeGeo = new THREE.PlaneGeometry(9, 20); capeGeo.translate(0, -10, 0);
     CB.cape = B(CB.hip, 'cape', 0, 16, -3.2); CB.cape.add(new THREE.Mesh(capeGeo, CM.cape));
   })();
+
+  // A boss is many times his size and he may fight right up against it, or inside it: where it covers him he shows through as one flat cyan shape.
+  // The drawing order does it: the boss first (-2, in make), then this shape where something nearer is already drawn (-1), then the floor and all the rest.
+  // So it cannot show through a floor, a wall or his own body, and in the open it never shows. The stencil lets each dot be tinted once, however many limbs overlap.
+  const veil = new THREE.MeshBasicMaterial({ color: CYAN, opacity: 0.65, blending: THREE.CustomBlending, side: THREE.DoubleSide, fog: false, depthWrite: false, depthFunc: THREE.GreaterDepth,
+    stencilWrite: true, stencilRef: 0, stencilFunc: THREE.EqualStencilFunc, stencilZPass: THREE.IncrementStencilOp }); // not "transparent": that would draw it after the floor
+  const joints = []; hunterGroup.traverse(o => { if (!o.isMesh) joints.push(o); });
+  for (const j of joints) { // one mesh a joint, for both looks, so it moves with every pose
+    const parts = j.children.filter(c => c.isMesh);
+    if (parts.length) { const m = new THREE.Mesh(merge(parts), veil); m.name = 'veil'; m.renderOrder = -1; j.add(m); }
+  }
 
   // 0 = as he is (in his worn title hue, or cyan), 1 = struck (red for an instant), 2 = awakened (violet). The blades take the colour of the weapon carried.
   let tintNow = -1, hueNow = '', bladeNow = '';
