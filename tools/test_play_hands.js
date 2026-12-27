@@ -95,6 +95,25 @@ test('the end screens ignore a thumb still fighting as they appear', (p, ok) => 
   p.tick(700); p.fire('extract-btn', 'click'); ok(p.at('extractTries') === 2, 'EXTRACT SHADOW took no tap after 0.7 s');
 });
 
+const SCREENS = ['boon-overlay', 'pause-overlay', 'extraction-overlay', 'victory-overlay', 'death-overlay'];
+// A finger goes down on a button and lifts again, while thumb 1 stays on the joystick
+function secondFinger(p, screen, btn, drift = 0, cancelable = true) {
+  const target = { closest: () => btn }, t = d => ({ identifier:2, clientX:200 + d, clientY:300, target }), thumb = { identifier:1, clientX:60, clientY:600, target:{} };
+  p.fire(screen, 'touchstart', { target, changedTouches:[t(0)], touches:[thumb, t(0)] });
+  return p.fire(screen, 'touchend', { target, changedTouches:[t(drift)], touches:[thumb], cancelable });
+}
+test('the buttons over the fight work while the other thumb is on the joystick', (p, ok) => {
+  let hits = 0; const btn = { click() { hits++; }, disabled:false };
+  for (const s of SCREENS) { hits = 0; const e = secondFinger(p, s, btn); ok(hits === 1, `${s}: a second finger pressed its button ${hits} times, not once`); ok(e.prevented, `${s}: the browser may still add a click of its own, a second press`); }
+  hits = 0; secondFinger(p, 'pause-overlay', btn, 60); ok(hits === 0, 'a finger that slid away pressed the button it began on');
+  secondFinger(p, 'pause-overlay', btn, 0, false); ok(hits === 0, 'a finger that scrolled the screen pressed a button');
+  secondFinger(p, 'pause-overlay', null); ok(hits === 0, 'a tap beside the buttons pressed one');
+  // through the real card listener: nothing inside the first 0.6 s, one reward after it
+  reward(p); const c = { dataset:{ boon:'0' }, click() { p.fire('boon-cards', 'click', card()); } };
+  secondFinger(p, 'boon-overlay', c); ok(p.at('dungeon.state') === 'boon', 'a second finger got past the 0.6 s wait');
+  p.tick(700); secondFinger(p, 'boon-overlay', c); ok(p.at('dungeon.state') === 'fight', 'a second finger could not take a reward');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }
