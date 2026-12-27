@@ -394,7 +394,7 @@ function updateTelegraphs(dt) {
       shake(g.r > 120 ? 10 : 5); playSfx('explode');
       if (g.friendly) {
         for (const en of enemies) if (en.alive && en.spawnT <= 0 && dist(g.x, g.y, en.x, en.y) < g.r+en.size) damageEnemy(en, g.dmg, { shadow:true, crit:false, kb:200, ox:g.x, oy:g.y });
-      } else if (dist(g.x, g.y, player.x, player.y) < g.r+8) hurtPlayer(g.dmg);
+      } else if (g.dmg && dist(g.x, g.y, player.x, player.y) < g.r+8) hurtPlayer(g.dmg); // a web circle has no damage: it only slows
       else if (g.dmg) slipped((x, y) => dist(g.x, g.y, x, y) < g.r+8);
       if (g.land) g.land();
     } else if (g.dmg) { // a lane that hurts (the line warnings of dashes carry no damage of their own)

@@ -85,6 +85,13 @@ const checks = {
     ok(at('dungeon.state') === 'fight' && api.player.hp >= hp && at('run.dmgTaken') === 0, 'a shot from before the reward card hit the hunter after it closed');
     ok(at('projectiles.filter(p => p.fromEnemy).length') === 0 && at('projectiles.length') === 1, "an enemy shot is left in a cleared chamber, or the hunter's own shot is gone");
   },
+  // The Spider Queen's web circles only slow: standing in one as it lands costs nothing
+  'a harmless web that hurts'() {
+    const land = dmg => { enter(5, 'e_gate'); empty(); at(`telegraph({ type:'circle', x:0, y:0, r:110, dur:0.1, dmg:${dmg}, color:'#cc77cc', zone:{ kind:'web', dur:12, slow:0.45 } })`); const hp = api.player.hp; frames(12); return hp - api.player.hp; };
+    ok(land(0) <= 0 && at('run.dmgTaken') === 0 && !(api.player.hitFlash > 0) && !(api.player.inv > 0), 'a web circle that does no damage hurt the hunter as it landed');
+    ok(at('zones.length') === 1 && at('zoneSlow()') < 1, 'the web no longer slows');
+    ok(land(20) > 1, 'a circle that does damage no longer hurts');
+  },
 };
 
 let bad = 0;
