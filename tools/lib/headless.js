@@ -50,10 +50,23 @@ function scriptOrder(html) {
   return order;
 }
 
-// Stands in for the one part of three.js that needs a graphics card. It still works out every matrix, as the real one does before it draws.
+// Stands in for the one part of three.js that needs a graphics card. It still works out every matrix, as the real one does before it draws, and it
+// keeps the same book of shader programs: one is linked (counted in `links`) when a material first needs it, and is gone when its last material is disposed.
 const STAND_IN_RENDERER = `THREE.WebGLRenderer = function () {
-  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, capabilities: { getMaxAnisotropy: () => 8 },
-    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); this.frames++; } };
+  const book = new Map(), props = new WeakMap();
+  const need = (o, m) => {
+    let p = props.get(m);
+    if (!p) props.set(m, p = {});
+    if (!p.programs) { p.programs = new Map(); const gone = () => { m.removeEventListener('dispose', gone); for (const k of p.programs.keys()) { book.set(k, book.get(k) - 1); if (!book.get(k)) book.delete(k); } props.delete(m); }; m.addEventListener('dispose', gone); }
+    for (const side of m.transparent && m.side === 2 ? [1, 0] : [m.side]) {
+      const k = [m.type, side, !!m.map, !!m.alphaMap, m.transparent, m.blending === 1, m.fog, !!o.isInstancedMesh].join();
+      if (!p.programs.has(k)) { if (!book.has(k)) this_.links++; book.set(k, (book.get(k) || 0) + 1); p.programs.set(k, k); }
+    }
+  };
+  const this_ = { domElement: { style: {}, id: '' }, frames: 0, links: 0, setPixelRatio() {}, setSize() {}, capabilities: { getMaxAnisotropy: () => 8 }, properties: { get: m => props.get(m) || {} },
+    compile(s) { s.traverse(o => { if (o.material) need(o, o.material); }); },
+    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); s.traverseVisible(o => { if (o.material) need(o, o.material); }); this.frames++; } };
+  return this_;
 };`;
 
 // Build the sandbox, run every game script in order, then install a seeded Math.random and

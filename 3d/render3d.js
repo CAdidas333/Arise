@@ -267,10 +267,20 @@ let lastFloorKey = '', lastLayoutRef = null;
 let vignette3D = 0.15; // the dark at the screen edge in 3D, eased like the 2D view
 const layoutMeshes = []; // floor pieces, door bars and the exit light of a layout
 
+// A shader program goes with its last material, and building it again freezes the picture: so the first material to use each program is kept for good
+// (a dozen or so in all, however many gates are played) and every other one is freed as usual
+const heldPrograms = new Set(), heldMats = new Set();
+function dropMat(m) {
+  if (heldMats.has(m)) return;
+  const own = renderer.properties.get(m).programs; // none if it was never drawn; two if both its faces show through
+  if (own) for (const key of own.keys()) if (!heldPrograms.has(key)) { for (const k of own.keys()) heldPrograms.add(k); heldMats.add(m); return; }
+  m.dispose();
+}
+
 function clearFloorAndWalls() {
   if (floorMesh) { floorGroup.remove(floorMesh); floorMesh.geometry.dispose(); floorMesh = null; }
-  while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); wm.material.dispose(); }
-  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) m.material.dispose(); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
+  while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); dropMat(wm.material); }
+  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) dropMat(m.material); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
   torchFlameMat3D = null;
   torchGlowMat3D = null;
   torchPoolMat3D = null;
