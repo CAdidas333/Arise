@@ -87,5 +87,11 @@ try {
     ok(calc(['.hud-combo'], 'left', s) >= 165 && end <= calc(['.boss-bar-wrap'], 'top', s), `the combo number covers the stat bars, the boss bar or the joystick at ${name(s)}`);
   }
 
+  // 5. the ARISE button (40 high) and the boss bar (53 high with its two names) keep clear of each other
+  for (const s of [TABLET, TABLET_SIDE, [744, 1020], [600, 860], [960, 520], PHONE, SMALL, PHONE_SIDE, SMALL_SIDE]) {
+    const a = calc(['#tbtn-arise'], 'bottom', s), up = css(['.boss-bar-wrap'], 'bottom', s) !== 'auto', b = calc(['.boss-bar-wrap'], up ? 'bottom' : 'top', s);
+    ok(up ? a >= b + 53 || a + 40 <= b : s[1] - a - 40 >= b + 40, `the boss bar is drawn over the ARISE button at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

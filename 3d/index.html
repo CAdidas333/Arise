@@ -520,14 +520,14 @@
   .touch-btn.potion { position:relative; color:#ff7788; border-color:rgba(255,119,136,0.5); } .touch-btn.potion.empty { opacity:0.35; } /* the healing potion: same colour as the count in the stat row, with how many are left */
   .touch-btn.potion b { position:absolute; right:-4px; bottom:-4px; min-width:17px; height:17px; line-height:17px; padding:0 3px; box-sizing:border-box; font-family:'Orbitron',monospace; font-size:10px; font-weight:700; color:#fff; background:#b03048; border-radius:9px; text-align:center; }
   .touch-btn.ult { border-color:rgba(187,102,255,0.5); } .touch-btn.ult.ready { box-shadow:0 0 18px rgba(187,102,255,0.9); background:rgba(136,68,255,0.3); }
-  #tbtn-arise { position:absolute; left:50%; bottom:calc(120px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); width:auto; height:auto; border-radius:4px; padding:10px 22px; font-family:'Orbitron',monospace; font-size:13px; letter-spacing:5px; color:#bb88ff; border-color:#8844ff; display:none; }
+  #tbtn-arise { position:absolute; left:50%; bottom:calc(186px + env(safe-area-inset-bottom,0px)); /* above the boss bar, which is 118 up and 53 high */ transform:translateX(-50%); width:auto; height:auto; border-radius:4px; padding:10px 22px; font-family:'Orbitron',monospace; font-size:13px; letter-spacing:5px; color:#bb88ff; border-color:#8844ff; display:none; }
   @media (max-width: 768px) {
     .sys-body { grid-template-columns:minmax(0,1fr); padding:10px 12px 60px; } .two-col, .tree { grid-template-columns:1fr; }
     .sys-tab { padding:8px 10px; font-size:9px; letter-spacing:1px; } .rank-badge { width:56px; height:56px; font-size:28px; } .hud-hint { display:none; }
     .boon-card { width:150px; padding:14px 10px; } #victory-grade { font-size:64px; }
   }
   /* Phones: keep the boss bar and wave counter clear of the stat bars */
-  @media (max-height: 500px) and (orientation: landscape) { .boss-bar-wrap { bottom:auto !important; top:calc(60px + env(safe-area-inset-top,0px)); width:300px !important; } .boss-bar-title { display:none; } }
+  @media (max-height: 500px) and (orientation: landscape) { .boss-bar-wrap { bottom:auto !important; top:calc(60px + env(safe-area-inset-top,0px)); width:300px !important; } .boss-bar-title { display:none; } #tbtn-arise { bottom:calc(120px + env(safe-area-inset-bottom,0px)); } } /* the bar is at the top here, so the button can stay low */
   @media (orientation: portrait) and (max-width: 520px) {
     /* the boss's health is a thin strip along the top edge and its name sits under the gate label, so nothing covers the fight */
     .boss-bar-wrap { bottom:auto !important; top:calc(3px + env(safe-area-inset-top,0px)); left:calc(10px + env(safe-area-inset-left,0px)); right:calc(10px + env(safe-area-inset-right,0px)); transform:none; width:auto !important; }
@@ -700,22 +700,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233700"></script>
-<script src="js/02-audio.js?v=20261227233700"></script>
-<script src="js/03-state.js?v=20261227233700"></script>
-<script src="js/03a-layout.js?v=20261227233700"></script>
-<script src="js/04-player-fx.js?v=20261227233700"></script>
-<script src="js/05-enemies.js?v=20261227233700"></script>
-<script src="js/06-combat.js?v=20261227233700"></script>
-<script src="js/07-skills-shadows.js?v=20261227233700"></script>
-<script src="js/08-dungeon.js?v=20261227233700"></script>
-<script src="js/09-ui.js?v=20261227233700"></script>
-<script src="js/10-actions.js?v=20261227233700"></script>
-<script src="js/10b-figures.js?v=20261227233700"></script>
+<script src="js/01-data.js?v=20261227233702"></script>
+<script src="js/02-audio.js?v=20261227233702"></script>
+<script src="js/03-state.js?v=20261227233702"></script>
+<script src="js/03a-layout.js?v=20261227233702"></script>
+<script src="js/04-player-fx.js?v=20261227233702"></script>
+<script src="js/05-enemies.js?v=20261227233702"></script>
+<script src="js/06-combat.js?v=20261227233702"></script>
+<script src="js/07-skills-shadows.js?v=20261227233702"></script>
+<script src="js/08-dungeon.js?v=20261227233702"></script>
+<script src="js/09-ui.js?v=20261227233702"></script>
+<script src="js/10-actions.js?v=20261227233702"></script>
+<script src="js/10b-figures.js?v=20261227233702"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261227233700"></script>
-<script src="js/12b-overlay.js?v=20261227233700"></script>
-<script src="js/12a-card.js?v=20261227233700"></script>
-<script src="js/13-loop.js?v=20261227233700"></script>
+<script src="3d/render3d.js?v=20261227233702"></script>
+<script src="js/12b-overlay.js?v=20261227233702"></script>
+<script src="js/12a-card.js?v=20261227233702"></script>
+<script src="js/13-loop.js?v=20261227233702"></script>
 </body>
 </html>
