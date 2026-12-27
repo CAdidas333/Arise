@@ -191,8 +191,9 @@ function drawMinimap() {
   // Stationary warning
   const st = gameTime - lastMoveTime;
   if (st > 3 && dungeon.state === 'fight' && !dungeon.rift && enemies.some(e => e.alive)) { // nothing in the rift hurts, so standing still is no warning
-    ctx.globalAlpha = 0.85; ctx.fillStyle = '#ff4444'; ctx.font = '9px Orbitron, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('⚠ MOVE! DMG x' + (1 + Math.min((st-3)*0.15, 2.0)).toFixed(1), cx, my + mh + 14);
+    ctx.globalAlpha = 0.85; ctx.fillStyle = '#ff4444'; ctx.font = '12px Orbitron, monospace'; ctx.textAlign = 'right'; // wider than the map: it ends at the map's edge and grows inward
+    const beside = isMobile && H <= 500; // a phone held sideways has the thumb buttons under the map, so the words stand to its left
+    ctx.fillText('⚠ MOVE! DMG x' + (1 + Math.min((st-3)*0.15, 2.0)).toFixed(1), beside ? mx - 10 : mx + mw, beside ? my + mh : my + mh + 15);
     ctx.textAlign = 'left';
   }
   ctx.globalAlpha = 1;

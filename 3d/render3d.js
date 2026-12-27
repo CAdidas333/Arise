@@ -2169,7 +2169,7 @@ function drawFx3D() {
 
     // A named shadow shows its name in faint violet above it in a fight
     if (typeof player !== 'undefined' && player && player.shadows) {
-      ctx.font = '9px Orbitron, monospace';
+      ctx.font = '11px Orbitron, monospace';
       ctx.textAlign = 'center';
       ctx.globalAlpha = 0.55;
       ctx.fillStyle = '#bb99ee';

@@ -65,5 +65,17 @@ for (const sel of ['.sys-tab', '.card-sub', '.hud-rank', '.hud-wave', '.hud-enem
 { const lost = page.match(/id="extract-skip"[^>]*opacity:([\d.]+)/); ok(contrast('#00d4ff', lost ? +lost[1] : 1) >= 4.5, 'LEAVE IT is too faint'); }
 for (const sel of ['.gate-item.locked', '.node.locked']) ok(last(s => s === sel, 'opacity') < 0.8 && last(s => s === sel, 'border-style') === 'dashed', sel + ' no longer looks locked');
 
+// 2. small text: 11 pixels or more, in the hub, in every rule for phones, and in what is painted on the canvas
+fresh();
+for (const call of TABS_SEEN) for (const x of texts(at(call))) ok(x.px >= 11, `${call}: "${x.s.slice(0, 40)}" is ${x.px}px`);
+{
+  const SPARE = /hud-skills|skill-slot|hud-hint|hud-bottom-right|combo-label|sys-pop/; // the desktop HUD, and the COMBO label under its own large number
+  for (const r of rules) { const px = prop(r.body, 'font-size'); if (px && /^[\d.]+px$/.test(px) && !r.sels.every(s => SPARE.test(s))) ok(parseFloat(px) >= 11, `${r.sels.join(', ')} is ${px} ${r.media}`); }
+  for (const m of page.match(/style="[^"]*font-size:[\d.]+px/g) || []) ok(parseFloat(m.split('font-size:')[1]) >= 11, 'index.html: ' + m);
+  const side = '@media (max-height: 500px) and (orientation: landscape)', scale = +last(s => s === '.hud-top-left', 'transform', side).match(/scale\(([\d.]+)\)/)[1];
+  for (const sel of ['.hud-bar-text', '.hud-row', '.hud-level', '.hud-rank', '.boon-chip b']) { const px = parseFloat(last(s => s === sel, 'font-size', side) || last(s => s === sel, 'font-size'))*scale; ok(px >= 11, `a phone held sideways draws ${sel} at ${px.toFixed(1)}px`); }
+  for (const f of ['js/11-render-world.js', 'js/12-render-fx.js', 'js/12b-overlay.js', '3d/render3d.js']) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').match(/ctx\.font = '[^']*?\d+px/g) || []) ok(parseFloat(m.match(/(\d+)px/)[1]) >= 11, `${f}: ${m}`);
+}
+
 if (bad.length) { for (const b of bad.slice(0, 30)) console.log('FAIL ' + b); process.exit(1); }
 console.log('PASS ' + checked);

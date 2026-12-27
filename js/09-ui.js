@@ -128,7 +128,7 @@ function tabStatus() {
   let left = '<h3>Attributes</h3>';
   if (player.statPoints > 0) left += `<div class="stat-points">Available Points: <span>${player.statPoints}</span> <button class="sys-btn" style="margin-left:10px" data-act="auto">AUTO</button></div>`;
   const hint = { STR:'damage', AGI:'speed · attack rate', INT:'mana · extraction', VIT:'health · defense', PER:'critical hits' };
-  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:10px;opacity:.75;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value" style="white-space:nowrap">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
+  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:11px;opacity:.75;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value" style="white-space:nowrap">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
   left += '<h3>Records</h3>' + row('Best Level', highScores.bestLevel) + row('Best Combo', highScores.bestCombo+'x') + row('Total Kills', fmtNum(highScores.totalKills))
     + row('Gates Cleared', highScores.gatesCleared) + row('Best Gate', highScores.bestGate+'-RANK') + row('Demon Castle', highScores.bestFloor ? 'FLOOR '+highScores.bestFloor : '—');
   left += '<h3>Recent runs</h3>'; // the last 10 runs, newest first: what was entered, the grade (or FELL), and how it went
@@ -144,13 +144,13 @@ function tabStatus() {
   left += '<h3>Titles <span style="font-size:11px;opacity:.8">' + player.titles.length + ' / ' + TITLES.length + '</span></h3>';
   for (const t of TITLES) { // earned titles offer SHOW (name under rank) and WEAR (hunter glow colour) side by side
     const shown = player.title === t.id, worn = player.hue === t.id;
-    if (player.titles.includes(t.id)) left += `<div class="stat-row"><span class="stat-name" style="color:#00d4ff">${t.name}<span style="display:block;font-size:10px;opacity:.75;letter-spacing:1px">${t.how}</span></span><span class="stat-value" style="display:flex;gap:6px;flex-shrink:0"><button class="sys-btn${shown ? ' on' : ''}" data-act="title" data-v="${t.id}">${shown ? 'SHOWN' : 'SHOW'}</button><button class="sys-btn${worn ? ' on' : ''}" data-act="hue" data-v="${t.id}"><span style="display:inline-block;width:9px;height:9px;margin-right:5px;background:${t.hue};box-shadow:0 0 6px ${t.hue}"></span>${worn ? 'WORN' : 'WEAR'}</button></span></div>`;
-    else left += `<div class="stat-row" style="opacity:.7"><span class="stat-name">${t.name}<span style="display:block;font-size:10px;letter-spacing:1px">${t.how}</span></span></div>`;
+    if (player.titles.includes(t.id)) left += `<div class="stat-row"><span class="stat-name" style="color:#00d4ff">${t.name}<span style="display:block;font-size:11px;opacity:.75;letter-spacing:1px">${t.how}</span></span><span class="stat-value" style="display:flex;gap:6px;flex-shrink:0"><button class="sys-btn${shown ? ' on' : ''}" data-act="title" data-v="${t.id}">${shown ? 'SHOWN' : 'SHOW'}</button><button class="sys-btn${worn ? ' on' : ''}" data-act="hue" data-v="${t.id}"><span style="display:inline-block;width:9px;height:9px;margin-right:5px;background:${t.hue};box-shadow:0 0 6px ${t.hue}"></span>${worn ? 'WORN' : 'WEAR'}</button></span></div>`;
+    else left += `<div class="stat-row" style="opacity:.7"><span class="stat-name">${t.name}<span style="display:block;font-size:11px;letter-spacing:1px">${t.how}</span></span></div>`;
   }
 
   const now = new Date(), midnight = new Date(now); midnight.setHours(24,0,0,0);
   const ms = midnight - now, hL = Math.floor(ms/3600000), mL = Math.floor((ms%3600000)/60000);
-  let right = `<h3>Daily Quests</h3><div style="text-align:center;margin-bottom:10px;padding:6px;border:1px solid rgba(0,212,255,0.1);font-family:Orbitron,monospace;font-size:10px;letter-spacing:2px;color:rgba(0,212,255,0.75)">RESETS IN ${hL}h ${mL}m</div>`;
+  let right = `<h3>Daily Quests</h3><div style="text-align:center;margin-bottom:10px;padding:6px;border:1px solid rgba(0,212,255,0.1);font-family:Orbitron,monospace;font-size:11px;letter-spacing:2px;color:rgba(0,212,255,0.75)">RESETS IN ${hL}h ${mL}m</div>`;
   DAILY_QUESTS.forEach(q => {
     const prog = Math.min(questProgress[q.stat] || 0, q.target);
     right += `<div class="quest-item"><div class="quest-name">${q.name} ${q.completed ? '✓' : ''}</div>
@@ -247,7 +247,7 @@ function tabRecord() {
       const src = typeof recordPic === 'function' ? recordPic(def, boss, known) : ''; // both pages load js/10b-figures.js; a picture that cannot be drawn leaves the row without one
       const pic = src ? `<img class="rec-pic" src="${src}" width="40" height="40" alt="" style="flex:none;margin-right:10px;image-rendering:auto">` : '';
       const tag = `<span${known ? ' style="opacity:.75"' : ''}>${kind}</span>${raised ? ' <span style="color:#bb88ff">· SHADOW RAISED</span>' : ''}`;
-      h += `<div class="stat-row"${known ? '' : ' style="opacity:.7"'}><span class="stat-name"${pic ? ' style="display:flex;align-items:center"' : ''}>${pic}<span>${known ? esc(name) : '???'}<span style="display:block;font-size:10px;letter-spacing:1px">${tag}</span>${known && def.lore ? `<span style="display:block;font-size:10px;letter-spacing:1px;opacity:.8">${esc(def.lore)}</span>` : ''}</span></span><span class="stat-value">${fmtNum(n)}</span></div>`;
+      h += `<div class="stat-row"${known ? '' : ' style="opacity:.7"'}><span class="stat-name"${pic ? ' style="display:flex;align-items:center"' : ''}>${pic}<span>${known ? esc(name) : '???'}<span style="display:block;font-size:11px;letter-spacing:1px">${tag}</span>${known && def.lore ? `<span style="display:block;font-size:11px;letter-spacing:1px;opacity:.8">${esc(def.lore)}</span>` : ''}</span></span><span class="stat-value">${fmtNum(n)}</span></div>`;
     });
     cols[gi < GATE_DEFS.length/2 ? 0 : 1] += h;
   });
