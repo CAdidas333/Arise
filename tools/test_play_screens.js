@@ -121,5 +121,8 @@ try {
     ok(gap >= 5, `SOLO LEVELING RPG and the version line are ${gap} apart at ${name(s)}`);
   }
 
+  // 9. sixteen wide letters are wider than the hub card, so the name may break
+  for (const s of [PHONE, SMALL, TABLET, TABLET_SIDE]) ok(css(['.card-name'], 'overflow-wrap', s) === 'anywhere', `a long hunter's name runs out of its card at ${name(s)}`);
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
