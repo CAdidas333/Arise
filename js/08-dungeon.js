@@ -195,7 +195,7 @@ function updateExtractInfo() { $('extract-info').textContent = `SUCCESS ${Math.r
 function showExtraction() {
   setExtractBusy(false); say('extract_prompt', false, 0.3);
   $('extract-name').textContent = pendingExtraction.def.name;
-  updateExtractInfo(); show('extraction-overlay', 'flex'); holdTaps();
+  updateExtractInfo(); show('extraction-overlay', 'flex'); holdTaps(); popPlace();
   camera.focus = { x:pendingExtraction.x, y:pendingExtraction.y }; camera.targetZoom = baseZoom()*1.4;
 }
 let extractBusy = false;
@@ -321,7 +321,7 @@ function showDeath() {
     ? `Reached floor ${dungeon.wave} &nbsp;·&nbsp; ${run.kills} kills &nbsp;·&nbsp; best floor ${highScores.bestFloor}`
     : `Fell on wave ${dungeon.wave} of ${dungeon.maxWaves} &nbsp;·&nbsp; ${run.kills} kills`;
   if (typeof armResultCard === 'function') armResultCard('death'); // shows SAVE RESULT CARD in endless mode
-  after(1.1, () => { show('death-overlay', 'flex'); holdTaps(); }, true);
+  after(1.1, () => { show('death-overlay', 'flex'); holdTaps(); popPlace(); }, true);
   saveGame();
 }
 

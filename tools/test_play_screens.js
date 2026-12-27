@@ -99,5 +99,21 @@ try {
   const plus = at('tabStatus()').match(/<span class="stat-value"[^>]*>\d+<button class="stat-btn"/g) || [];
   ok(plus.length === 5 && plus.every(p => /white-space:nowrap/.test(p)), 'a + button drops under its number when the row is narrow');
 
+  // 7. the System window moves up while the ARISE question or YOU DIED is on the screen, also when it was open before them, and goes back after
+  const pop = new Set(), real = ctx.document;
+  const el = { classList:{ add:c => pop.add(c), remove:c => pop.delete(c), toggle:(c, on) => { if (on) pop.add(c); else pop.delete(c); } }, querySelector:() => ({}), offsetWidth:0 };
+  ctx.document = new Proxy({ getElementById:id => id === 'sys-pop' ? el : real.getElementById(id) }, { get:(t, k) => k in t ? t[k] : real[k] });
+  at("gameState = 'DUNGEON'; startDungeon(GATE_DEFS[2]); dungeon.state = 'fight'; systemPop('LEVEL UP', 'LV. 9', '')");
+  ok(pop.has('on') && !pop.has('high'), 'the System window is not in its usual place in a fight');
+  at("dungeon.state = 'cleared'; pendingExtraction = { def:GATE_DEFS[2].boss, x:0, y:0 }; showExtraction()");
+  ok(pop.has('high'), 'a System window that is already open covers the ARISE heading');
+  pop.clear(); at("systemPop('TITLE ACQUIRED', 'UNTOUCHABLE', '')"); ok(pop.has('high'), 'a new title covers the ARISE heading');
+  at("pendingExtraction = null; systemPop('TITLE ACQUIRED', 'UNTOUCHABLE', '')"); ok(!pop.has('high'), 'the System window does not go back after the question');
+  pop.clear(); at("timers = []; showDeath(); timers.forEach(t => t.fn())"); ok(pop.has('high'), 'a System window that is already open covers YOU DIED');
+  pop.clear(); at("systemPop('LEVEL UP', 'LV. 9', '')"); ok(pop.has('high'), 'a level-up covers YOU DIED');
+  at("pendingExtraction = null; returnToHub(); systemPop('GILDED RIFT', '', '')"); ok(!pop.has('high'), 'the System window is out of place in the hub');
+  ctx.document = real;
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE]) ok(calc(['#sys-pop', '#sys-pop.high'], 'top', s) <= 10, `the System window is not at the top over the ARISE question at ${name(s)}`);
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

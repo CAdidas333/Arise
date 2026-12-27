@@ -199,6 +199,12 @@
   .sp-big { font-family: 'Orbitron', monospace; font-size: 30px; font-weight: 900; letter-spacing: 3px; white-space: nowrap; color: #e8fbff; text-shadow: 0 0 16px rgba(0,212,255,0.9); }
   .sp-sub { font-size: 12px; letter-spacing: 2px; color: rgba(200,240,255,0.75); margin-top: 4px; }
   @media (max-height: 500px) { #sys-pop { top: 8px; padding: 6px 16px 5px; } #sys-pop .sp-big { font-size: 20px; } } /* short landscape screens: up out of the fight */
+  /* While the ARISE question or YOU DIED is up (.high, set by popPlace): above their heading, or on a short sideways screen in the corner beside it */
+  #sys-pop.high { top: calc(10px + env(safe-area-inset-top, 0px)); }
+  @media (max-height: 500px) and (orientation: landscape) {
+    #sys-pop.high { top: 8px; left: calc(101px + env(safe-area-inset-left, 0px)); width: 186px; min-width: 0; padding: 6px 10px; } #sys-pop.high .sp-head { font-size: 10px; letter-spacing: 0; } #sys-pop.high .sp-big { font-size: 14px; letter-spacing: 1px; white-space: normal; } #sys-pop.high .sp-sub { font-size: 11px; letter-spacing: 0; margin-top: 2px; }
+  }
+  @media (max-width: 520px) { #sys-pop.high .sp-head { letter-spacing: 4px; } }
   @keyframes sysPopIn { from { opacity: 0; transform: translate(-50%, 8px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
   @keyframes sysPopOut { to { opacity: 0; transform: translate(-50%, -6px); } }
 
@@ -515,7 +521,7 @@
   @media (max-height: 500px) and (orientation: landscape) { /* a phone held sideways: smaller lines, and the two buttons side by side, so the whole result fits */
     .end-btns { flex-direction:row; gap:12px; margin-top:10px; } .end-btns .continue-btn { margin-top:0 !important; padding:12px 20px; font-size:13px; letter-spacing:2px; }
     #victory-overlay h2 { font-size:22px; letter-spacing:6px; margin-bottom:4px; } #victory-overlay #victory-grade { font-size:38px; margin-bottom:4px; } .victory-stats div { font-size:15px; margin:2px 0; letter-spacing:1px; }
-    #death-overlay h2 { font-size:36px; margin-bottom:8px; } #death-overlay p { margin-bottom:12px; } #death-stats { margin:0 0 8px; } #extraction-overlay .extract-enemy-name { margin-bottom:34px; }
+    #death-overlay h2 { font-size:32px; letter-spacing:8px; margin-bottom:8px; } #death-overlay p { margin-bottom:12px; } #death-stats { margin:0 0 8px; } #extraction-overlay .extract-enemy-name { margin-bottom:34px; }
   }
   .touch-btn.potion { position:relative; color:#ff7788; border-color:rgba(255,119,136,0.5); } .touch-btn.potion.empty { opacity:0.35; } /* the healing potion: same colour as the count in the stat row, with how many are left */
   .touch-btn.potion b { position:absolute; right:-4px; bottom:-4px; min-width:17px; height:17px; line-height:17px; padding:0 3px; box-sizing:border-box; font-family:'Orbitron',monospace; font-size:10px; font-weight:700; color:#fff; background:#b03048; border-radius:9px; text-align:center; }
@@ -701,22 +707,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233703"></script>
-<script src="js/02-audio.js?v=20261227233703"></script>
-<script src="js/03-state.js?v=20261227233703"></script>
-<script src="js/03a-layout.js?v=20261227233703"></script>
-<script src="js/04-player-fx.js?v=20261227233703"></script>
-<script src="js/05-enemies.js?v=20261227233703"></script>
-<script src="js/06-combat.js?v=20261227233703"></script>
-<script src="js/07-skills-shadows.js?v=20261227233703"></script>
-<script src="js/08-dungeon.js?v=20261227233703"></script>
-<script src="js/09-ui.js?v=20261227233703"></script>
-<script src="js/10-actions.js?v=20261227233703"></script>
-<script src="js/10b-figures.js?v=20261227233703"></script>
+<script src="js/01-data.js?v=20261227233710"></script>
+<script src="js/02-audio.js?v=20261227233710"></script>
+<script src="js/03-state.js?v=20261227233710"></script>
+<script src="js/03a-layout.js?v=20261227233710"></script>
+<script src="js/04-player-fx.js?v=20261227233710"></script>
+<script src="js/05-enemies.js?v=20261227233710"></script>
+<script src="js/06-combat.js?v=20261227233710"></script>
+<script src="js/07-skills-shadows.js?v=20261227233710"></script>
+<script src="js/08-dungeon.js?v=20261227233710"></script>
+<script src="js/09-ui.js?v=20261227233710"></script>
+<script src="js/10-actions.js?v=20261227233710"></script>
+<script src="js/10b-figures.js?v=20261227233710"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261227233703"></script>
-<script src="js/12b-overlay.js?v=20261227233703"></script>
-<script src="js/12a-card.js?v=20261227233703"></script>
-<script src="js/13-loop.js?v=20261227233703"></script>
+<script src="3d/render3d.js?v=20261227233710"></script>
+<script src="js/12b-overlay.js?v=20261227233710"></script>
+<script src="js/12a-card.js?v=20261227233710"></script>
+<script src="js/13-loop.js?v=20261227233710"></script>
 </body>
 </html>
