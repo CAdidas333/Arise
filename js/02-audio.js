@@ -33,7 +33,7 @@ function initAudio() {
   loadClips();
   loadMusic();
   // Timers lag in a background tab and the clock stops while suspended: re-check the moment audio runs or the tab is seen again
-  AC.onstatechange = () => { if (AC.state === 'running') musicTick(); };
+  AC.onstatechange = () => { holdClips(); if (AC.state === 'running') musicTick(); };
   // Out of sight, out of hearing: another app or a locked phone silences every screen, not only a fight. Seen again it comes back, but a paused game waits for RESUME
   document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend(); else { if (!paused) AC.resume(); musicTick(); } });
 }
@@ -43,6 +43,7 @@ function setVolumes() {
   if (!AC) return;
   musicGain.gain.value = settings.music; synthRev.gain.value = 0.32*settings.music/0.4;
   sfxGain.gain.value = settings.sfx; sfxRev.gain.value = 0.32*settings.sfx/0.6;
+  pageClips().forEach(c => { c.volume = clamp((c.level ?? 1)*settings.sfx, 0, 1); });
 }
 
 // o: { type, f, f2, dur, vol, t, a, lp, lp2, q, rev, dest }
@@ -99,6 +100,15 @@ function loadClips() {
   VOICE_IDS.forEach(id => add('v_'+id, `assets/voice/${id}.mp3`));
   SFX_IDS.forEach(id => add('s_'+id, `assets/sfx/${id}.mp3`));
 }
+// Clips that play as <audio> elements (game opened from disk) are not on the engine's clock or behind its sliders, so pausing and volume are done for them here
+const pageClips = () => Object.values(clips).filter(c => c.play);
+function holdClips() {
+  const on = AC.state === 'running';
+  pageClips().forEach(c => {
+    if (!on && !c.paused && !c.ended) { c.held = true; c.pause(); }
+    else if (on && c.held) { c.held = false; c.play().catch(() => {}); }
+  });
+}
 // Returns the playing node (truthy) or null when the clip is not loaded, so callers can fall back
 function playClip(key, vol = 1, delay = 0) {
   const c = clips[key];
@@ -108,8 +118,9 @@ function playClip(key, vol = 1, delay = 0) {
     src.buffer = c; g.gain.value = vol; src.connect(g); g.connect(sfxGain); src.start(AC.currentTime + delay);
     return src;
   }
-  c.volume = clamp(vol*settings.sfx, 0, 1);
-  setTimeout(() => { c.currentTime = 0; c.play().catch(() => {}); }, delay*1000);
+  c.level = vol; c.volume = clamp(vol*settings.sfx, 0, 1);
+  clearTimeout(c.wait);
+  c.wait = setTimeout(() => { c.currentTime = 0; if (AC.state === 'running') c.play().catch(() => {}); else c.held = true; }, delay*1000); // paused meanwhile: it starts after RESUME
   return c;
 }
 // One voice line at a time. A new line is dropped while another is speaking, unless force (which cuts the old one off).
@@ -118,7 +129,7 @@ function say(id, force = false, delay = 0, retried = false) {
   if (!clips['v_'+id]) { if (!retried) setTimeout(() => say(id, force, 0, true), 1200); return; } // clips load after the first click
   const now = AC.currentTime;
   if (!force && (now + delay < voiceUntil || (voiceLast[id] && now - voiceLast[id] < (VOICE_GAP[id] ?? 10)))) return;
-  if (force && voiceNode) { try { if (voiceNode.stop) voiceNode.stop(); else voiceNode.pause(); } catch (e) {} }
+  if (force && voiceNode) { try { if (voiceNode.stop) voiceNode.stop(); else { clearTimeout(voiceNode.wait); voiceNode.held = false; voiceNode.pause(); } } catch (e) {} }
   const n = playClip('v_'+id, 1, delay);
   if (!n) return;
   voiceNode = n; voiceLast[id] = now; voiceUntil = now + delay + ((n.buffer || n).duration || 1.5);

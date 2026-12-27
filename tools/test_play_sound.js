@@ -90,9 +90,31 @@ async function brokenClip() {
   check(at('playClip("s_extract_success", 0.7)') === null, 'a broken extraction clip says it is playing');
 }
 
+// 4. Opened from disk, clips are page audio outside the engine: they must still pause, follow the slider and never talk over each other
+async function clipsFromDisk() {
+  const { game, ctx, at, log } = soundGame(), made = [], timers = new Map();
+  let id = 0;
+  const wait = () => { const due = [...timers.values()]; timers.clear(); due.forEach(f => f()); }, line = name => made.find(a => a.url.includes('voice/'+name)), playing = () => made.filter(a => !a.paused).map(a => a.url.replace(/.*\/|\.mp3/g, '')).join();
+  ctx.fetch = () => Promise.reject(new Error('from disk'));
+  ctx.Audio = class { constructor(url) { this.url = url; this.paused = true; this.ended = false; this.duration = 2; made.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } };
+  ctx.setTimeout = f => { timers.set(++id, f); return id; }; ctx.clearTimeout = n => { timers.delete(n); };
+  at('initAudio()'); await new Promise(r => setImmediate(r));
+  at('gameState = "DUNGEON"; dungeon = { state:"fight", gate:{}, wave:1, maxWaves:3 }; player = createPlayer("Sound"); run = { kills:0, xp:0, gold:0, boons:{} }');
+  at('say("boss_defeated", true, 0.6); say("level_up", true)'); wait();
+  check(playing() === 'level_up', 'two voice lines at once: ' + playing());
+  at('togglePause()'); check(playing() === '', 'a voice line goes on while the game is paused');
+  at('togglePause()'); check(playing() === 'level_up', 'the voice line did not go on after RESUME');
+  game.el('vol-sfx-pause').fire('input', { target:{ value:0 } }); check(line('level_up').volume === 0, 'the slider does not reach a line that is already playing');
+  game.el('vol-sfx-pause').fire('input', { target:{ value:60 } }); check(line('level_up').volume === 0.6, 'the slider did not bring the line back');
+  at('say("elite", true, 0.8); togglePause()'); wait(); check(playing() === '', 'a line that was waiting started while the game was paused');
+  at('togglePause()'); check(playing() === 'elite', 'the waiting line was lost after RESUME');
+  at('togglePause(); togglePause(); say("legion", true)'); wait(); check(playing() === 'legion', 'a line that was cut off came back');
+}
+
 (async () => {
   hiddenPage();
   silentAtZero();
   await brokenClip();
+  await clipsFromDisk();
   console.log('PASS ' + checked);
 })().catch(err => { console.error('FAIL'); console.error(err.stack); process.exit(1); });
