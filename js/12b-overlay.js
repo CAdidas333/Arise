@@ -123,11 +123,25 @@ function minimapBox() {
   return { x0: mx, y0: my, x1: mx + mw, y1: my + mh + 18 };
 }
 
-// An edge arrow that would land on the minimap is nudged down to just under it instead
+// Where the touch buttons, the joystick and the pause button really are, in screen pixels; null with a mouse, or where there is no real page.
+// Measured again when the screen changes size or turns, and once a second, because a phone can settle its edges a moment after it turns
+let touchBoxAt = null;
+function touchBoxes() {
+  if (!isMobile) return null;
+  const c = touchBoxAt; if (c && c.w === W && c.h === H && Math.abs(clock - c.t) < 1) return c;
+  const box = el => { const r = el && el.getBoundingClientRect(); return r && [r.left, r.top, r.right, r.bottom].every(Number.isFinite) && r.right > r.left ? { x0:r.left, y0:r.top, x1:r.right, y1:r.bottom } : null; };
+  const btns = box(document.querySelector('.touch-btn-zone')), stick = box($('joystick-base')), pause = box($('pause-btn'));
+  return touchBoxAt = btns && stick && pause ? { w:W, h:H, t:clock, btns, stick, pause } : null;
+}
+
+// An edge arrow that would land on the minimap is nudged down to just under it instead. On a touch screen it also keeps clear of the
+// buttons (it stops beside them) and the joystick (it stops above it). The arrow reaches 16px each way, its number 20px sideways and 31px up
 function edgeClear(x, y) {
-  const b = minimapBox();
-  if (x < b.x0 - 34 || x > b.x1 || y < b.y0 || y > b.y1 + 34) return [x, y];
-  return [Math.min(x, W - 70), b.y1 + 40];
+  const b = minimapBox(), t = touchBoxes(), on = (r, px, py) => px > r.x0 - 20 && px < r.x1 + 20 && py > r.y0 - 16 && py < r.y1 + 31;
+  if (!(x < b.x0 - 34 || x > b.x1 || y < b.y0 || y > b.y1 + 34)) { x = Math.min(x, W - 70); y = b.y1 + 40; }
+  if (t && on(t.btns, x, y)) x = t.btns.x0 - 22;
+  if (t && on(t.stick, x, y)) y = t.stick.y0 - 22; // asked second: on a very narrow phone beside the buttons is over the joystick
+  return [x, y];
 }
 function drawMinimap() {
   const L = layout, box = minimapBox(), mx = box.x0, my = box.y0, mw = box.x1 - box.x0, mh = box.y1 - box.y0 - 18;

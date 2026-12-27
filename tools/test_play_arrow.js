@@ -1,0 +1,58 @@
+'use strict';
+
+// Checks what the edge-of-screen arrow, the minimap and the wall glow do on phones and tablets. Run: node tools/test_play_arrow.js
+//  1. The edge arrow and its distance never sit under the touch buttons, the joystick or the minimap: seven screen sizes, all 360 directions,
+//     after a turn of the phone too, and on a computer nothing has moved.
+
+const vm = require('vm');
+const { createGame } = require('./lib/headless.js');
+
+let fails = 0;
+const check = (ok, what) => { if (!ok) { fails++; console.log('FAIL ' + what); } };
+
+// The real boxes, measured in the page with tools/playtest/play.js: [left, top, right, bottom]
+const SCREENS = {
+  'phone':       { w:390,  h:664,  btns:[247, 392, 375, 634],    stick:[35, 509, 145, 619],  pause:[340, 10, 380, 50] },
+  'phone-side':  { w:750,  h:342,  btns:[634, 124, 740, 332],    stick:[25, 227, 115, 317],  pause:[700, 10, 740, 50],  bar:[225, 60, 525, 94] },
+  'small':       { w:360,  h:560,  btns:[217, 288, 345, 530],    stick:[35, 405, 145, 515],  pause:[310, 10, 350, 50] },
+  'tiny':        { w:300,  h:640,  btns:[157, 368, 285, 610],    stick:[35, 485, 145, 595],  pause:[250, 10, 290, 50] }, // a small phone just turned upright
+  'small-side':  { w:640,  h:300,  btns:[524, 82, 630, 290],     stick:[25, 185, 115, 275],  pause:[590, 10, 630, 50],  bar:[170, 60, 470, 94] },
+  'tablet':      { w:820,  h:1106, btns:[672, 844, 810, 1096],   stick:[30, 961, 140, 1071], pause:[770, 10, 810, 50] },
+  'tablet-side': { w:1180, h:746,  btns:[1032, 484, 1170, 736],  stick:[30, 601, 140, 711],  pause:[1130, 10, 1170, 50] },
+};
+let now = null; // the screen in use
+const rect = k => ({ getBoundingClientRect: () => { const b = now[k]; return { left:b[0], top:b[1], right:b[2], bottom:b[3], width:b[2]-b[0], height:b[3]-b[1] }; } });
+// The 3D page is the one that can be loaded with the touch layout on; both pages share the arrow and the minimap
+function game(search) {
+  const g = createGame({ view3d:true, search }), byId = { 'joystick-base':rect('stick'), 'pause-btn':rect('pause') };
+  const real = { getElementById: id => byId[id] || g.el(id), querySelector: q => (q === '.touch-btn-zone' ? rect('btns') : g.soak) };
+  g.ctx.document = new Proxy(real, { get: (t, k) => (k in t ? t[k] : g.soak), set: () => true });
+  g.run = s => vm.runInContext(s, g.ctx);
+  g.run(`player = createPlayer('T'); startDungeon(GATE_DEFS[0]);`);
+  g.turn = k => { now = SCREENS[k]; g.run(`W = ${now.w}; H = ${now.h};`); };
+  return g;
+}
+const way = (g, deg) => g.run(`(() => { const a = ${deg}*Math.PI/180, m = 70, k = Math.min((W/2-m)/Math.abs(Math.cos(a) || 1e-6), (H/2-m)/Math.abs(Math.sin(a) || 1e-6)), x = W/2 + Math.cos(a)*k, y = H/2 + Math.sin(a)*k; return [x, y, ...edgeClear(x, y)]; })()`);
+const hits = (b, x0, y0, x1, y1) => x1 > b[0] && x0 < b[2] && y1 > b[1] && y0 < b[3];
+const onBox = (b, x, y) => hits(b, x-14, y-14, x+14, y+14) || hits(b, x-18, y-31, x+18, y-21); // the arrow, or the number above it
+
+const touch = game('?touch=1'), desk = game('');
+check(touch.run('isMobile') === true && desk.run('isMobile') === false, 'the test pages are one touch page and one mouse page');
+for (const k of Object.keys(SCREENS)) { // one game, turned from screen to screen without a second passing: the boxes must be measured again
+  touch.turn(k);
+  const s = now, bad = { buttons:0, joystick:0, minimap:0, pause:0, edge:0 }, m = touch.run('(() => { const b = minimapBox(); return [b.x0, b.y0, b.x1, b.y1 - 18]; })()');
+  for (let d = 0; d < 360; d++) {
+    const [, , x, y] = way(touch, d);
+    if (onBox(s.btns, x, y)) bad.buttons++; if (onBox(s.stick, x, y)) bad.joystick++; if (onBox(m, x, y)) bad.minimap++; if (onBox(s.pause, x, y)) bad.pause++;
+    if (!(x >= 20 && x <= s.w-20 && y >= 32 && y <= s.h-16)) bad.edge++;
+  }
+  for (const n of Object.keys(bad)) check(bad[n] === 0, `${k}: in ${bad[n]} of 360 directions the arrow or its distance is ${n === 'edge' ? 'off the screen' : 'under the ' + n}`);
+}
+now = SCREENS['small-side']; desk.run('W = 1280; H = 800;');
+for (let d = 0; d < 360; d++) { // with a mouse: only the old nudge from the minimap
+  const [x0, y0, x, y] = way(desk, d), b = desk.run('minimapBox()'), out = x0 < b.x0-34 || x0 > b.x1 || y0 < b.y0 || y0 > b.y1+34;
+  if (x !== (out ? x0 : Math.min(x0, 1210)) || y !== (out ? y0 : b.y1+40)) { check(false, 'on a computer the arrow moved, at ' + d + ' degrees'); break; }
+}
+
+console.log(fails ? `FAIL: ${fails} check(s)` : 'PASS: the edge arrow stays clear of the buttons, the joystick and the minimap');
+process.exit(fails ? 1 : 0);
