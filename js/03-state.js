@@ -217,7 +217,7 @@ addEventListener('mousedown', e => {
 });
 addEventListener('mouseup', () => { mouse.down = false; });
 addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'DUNGEON' && !paused && dungeon && dungeon.state === 'fight') togglePause(); if (document.hidden) saveOnLeave(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'DUNGEON' && !paused && dungeon && dungeon.state === 'fight') togglePause(); if (document.hidden) { touchAttack = false; saveOnLeave(); } }); // no finger is on a page that is out of sight
 addEventListener('pagehide', saveOnLeave);
 
 // --- MOBILE TOUCH CONTROLS ---

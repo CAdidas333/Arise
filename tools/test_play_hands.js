@@ -133,6 +133,16 @@ test('LEAVE IT cannot throw away an attempt that is already running', (p, ok) =>
   p.fire('extract-skip', 'click'); ok(!p.at('pendingExtraction'), 'LEAVE IT does not work before an attempt');
 });
 
+test('a finger held on the sword keeps swinging after the boss entrance, a reward and a pause', (p, ok) => {
+  const swings = what => { p.at('player.cds = {}'); p.play(0.1); ok(p.at('player.cds.slash > 0'), `the finger is still down after ${what}, but the hunter does not swing`); p.at('enemies.forEach(e => { e.stun = 99; }); player.inv = 99'); };
+  p.hunter(30, 0); p.fire('tbtn-attack', 'touchstart'); swings('the first press');
+  p.at('dungeon.wave = dungeon.maxWaves; enterBossArena()'); p.play(3.4); ok(p.at('dungeon.state') === 'fight', 'the entrance did not end'); swings('the boss entrance');
+  p.at('togglePause(); togglePause()'); swings('a pause');
+  p.at('showBoons()'); p.tick(700); p.fire('boon-cards', 'click', card()); swings('a reward');
+  p.at('togglePause()'); p.fire('tbtn-attack', 'touchend'); p.at('togglePause(); player.cds = {}'); p.play(0.2); ok(!p.at('player.cds.slash > 0'), 'the hunter swings on after the finger lifted during the pause');
+  p.fire('tbtn-attack', 'touchstart'); p.doc.hidden = true; p.docFire('visibilitychange'); p.doc.hidden = false; ok(!p.at('touchAttack'), 'a finger is still counted as down after the page was hidden');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

@@ -133,7 +133,7 @@ function startBoss() {
   dungeon.state = 'intro'; dungeon.introT = 3.2;
   camera.focus = b; camera.targetZoom = baseZoom()*1.15;
   $('cine-name').textContent = b.name.toUpperCase(); $('cine-title').textContent = b.title;
-  show('cine'); projectiles = []; telegraphs = []; zones = []; mouse.down = false; touchAttack = false;
+  show('cine'); projectiles = []; telegraphs = []; zones = []; mouse.down = false; // a finger still on the sword stays counted (touchAttack): its own lift ends it, here and on the reward and pause screens
   playSfx('boss'); setMusic('boss'); shake(12);
 }
 function updateIntro(dt) {
@@ -347,7 +347,7 @@ function showBoons() {
   dungeon.state = 'boon';
   dungeon.picks = picks;
   $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${run.boons[b.id] ? `OWNED ×${run.boons[b.id]} · ` : ''}[ ${i+1} ]</div></div>`).join('');
-  show('boon-overlay', 'flex'); holdTaps(); playSfx('boon'); say('reward'); mouse.down = false; touchAttack = false;
+  show('boon-overlay', 'flex'); holdTaps(); playSfx('boon'); say('reward'); mouse.down = false;
 }
 function chooseBoon(i) {
   if (!dungeon || dungeon.state !== 'boon') return;
@@ -364,7 +364,7 @@ function renderBoons() {
 function togglePause() {
   if (gameState !== 'DUNGEON' || !dungeon) return;
   if (!paused && dungeon.state !== 'fight') return;
-  paused = !paused; mouse.down = false; touchAttack = false;
+  paused = !paused; mouse.down = false;
   if (paused) {
     $('pause-stats').innerHTML = `
       <div>Level: ${player.level} &nbsp; Rank: ${player.rank}</div>
