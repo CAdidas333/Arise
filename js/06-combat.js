@@ -199,6 +199,7 @@ function updateSpawns(dt) {
     s.t -= dt;
     if (s.t > 0) { wait.push(s); continue; }
     s.o.scale = s.o.scale || 1;
+    if (s.wave && dist(s.x, s.y, player.x, player.y) < 280) Object.assign(s, spawnPoint()); // the hunter has walked up to this point since the wave was called: it appears further off
     const sp = keepIn(s.x, s.y, 40), e = makeEnemy(s.def, sp.x, sp.y, s.o);
     enemies.push(e);
     ring(e.x, e.y, e.elite ? '#ffcc66' : COLORS.danger, 4, e.size*2.4, 0.5, 3); smoke(e.x, e.y, '#220011', 4, 10);

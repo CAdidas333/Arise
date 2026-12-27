@@ -57,7 +57,7 @@ function spawnWave() {
   for (let i = 0; i < count; i++) {
     const elite = lw >= 3 && Math.random() < Math.min(0.14, 0.04 + 0.012*w);
     const pt = spawnPoint();
-    spawnQueue.push({ t:0.3 + i*0.07, def:pick(pool), x:pt.x, y:pt.y, o:{ scale:dungeon.scale, elite } });
+    spawnQueue.push({ t:0.3 + i*0.07, def:pick(pool), x:pt.x, y:pt.y, wave:true, o:{ scale:dungeon.scale, elite } });
   }
   toast(dungeon.endless ? `FLOOR ${w}` : layout ? `CHAMBER ${w} OF ${dungeon.maxWaves-1}` : `WAVE ${w}`, 'blue', 1500);
 }

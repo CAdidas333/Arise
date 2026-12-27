@@ -31,6 +31,27 @@ const checks = {
       ok(ds.length > 5 && Math.min(...ds) >= 280, `endless, hunter at ${px},${py}: an enemy appears ${Math.round(Math.min(...ds))} away, expected 280 or more`);
     }
   },
+  // Enemies arrive one after another; a hunter who walks on meanwhile must not find the last ones appearing beside him
+  'enemies beside a walking hunter'() {
+    const arrive = where => {
+      let seen = 0;
+      for (let i = 0; i < 400 && at('spawnQueue.length'); i++) {
+        at('(() => { const s = spawnQueue[spawnQueue.length-1]; player.x = s.x; player.y = s.y; })()'); // he walks onto the point where the last one is due
+        const n = at('enemies.length'); at('updateSpawns(1/60)');
+        for (const d of at(`enemies.slice(${n}).map(e => dist(e.x, e.y, player.x, player.y))`)) { seen++; ok(d >= 280, `${where}: an enemy appeared ${Math.round(d)} away, expected 280 or more`); }
+      }
+      ok(seen > 5, `${where}: only ${seen} enemies arrived`);
+      at('enemies = []');
+    };
+    for (let seed = 1; seed <= 12; seed++) {
+      enter(20, 'd_gate', seed);
+      for (let room = 1; room < at('layout.rooms.length'); room++) { at(`dungeon.wave = ${room}; layout.lock = ${room}; spawnQueue = []; enemies = []; (() => { const p = pointInRoom(${room}); player.x = p.x; player.y = p.y; })(); spawnWave()`); arrive(`chamber ${room}`); }
+      enter(20, 'endless', seed); at('spawnQueue = []; enemies = []; dungeon.wave = 7; spawnWave()'); arrive('endless');
+    }
+    // what a boss calls to its side still arrives where the boss put it
+    at('layout = null; enemies = []; spawnQueue = [{ t:0, def:GATE_DEFS[1].enemies[0], x:100, y:0, o:{} }]; player.x = 0; player.y = 0; updateSpawns(1/60)');
+    ok(at('enemies[0].x') === 100, 'an enemy called by a boss was moved');
+  },
 };
 
 let bad = 0;
