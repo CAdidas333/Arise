@@ -500,6 +500,16 @@
   #extract-info { font-family:'Orbitron',monospace; font-size:11px; letter-spacing:3px; color:rgba(255,255,255,0.45); margin:-24px 0 26px; }
   #victory-grade { font-family:'Orbitron',monospace; font-weight:900; font-size:96px; line-height:1; margin-bottom:14px; text-shadow:0 0 40px currentColor; animation:boonIn 0.5s ease-out 0.3s both; }
   #death-stats { color:rgba(255,255,255,0.45); font-size:14px; letter-spacing:2px; margin:-20px 0 30px; text-align:center; }
+  /* The end screens and the ARISE question: whatever does not fit can be scrolled to. The empty items above and below share the spare room, which centres a short screen
+     and cuts nothing off the top of a tall one (justify-content:center spilled over both ends, with RETURN out of reach) */
+  #victory-overlay, #death-overlay, #extraction-overlay { height:100dvh; overflow-y:auto; justify-content:flex-start; padding:calc(8px + env(safe-area-inset-top,0px)) 0 calc(8px + env(safe-area-inset-bottom,0px)); }
+  #victory-overlay::before, #victory-overlay::after, #death-overlay::before, #death-overlay::after, #extraction-overlay::before, #extraction-overlay::after { content:''; margin:auto; }
+  .end-btns { display:flex; flex-direction:column; align-items:center; }
+  @media (max-height: 500px) and (orientation: landscape) { /* a phone held sideways: smaller lines, and the two buttons side by side, so the whole result fits */
+    .end-btns { flex-direction:row; gap:12px; margin-top:10px; } .end-btns .continue-btn { margin-top:0 !important; padding:12px 20px; font-size:13px; letter-spacing:2px; }
+    #victory-overlay h2 { font-size:22px; letter-spacing:6px; margin-bottom:4px; } #victory-overlay #victory-grade { font-size:38px; margin-bottom:4px; } .victory-stats div { font-size:15px; margin:2px 0; letter-spacing:1px; }
+    #death-overlay h2 { font-size:36px; margin-bottom:8px; } #death-overlay p { margin-bottom:12px; } #death-stats { margin:0 0 8px; } #extraction-overlay .extract-enemy-name { margin-bottom:34px; }
+  }
   .touch-btn.potion { position:relative; color:#ff7788; border-color:rgba(255,119,136,0.5); } .touch-btn.potion.empty { opacity:0.35; } /* the healing potion: same colour as the count in the stat row, with how many are left */
   .touch-btn.potion b { position:absolute; right:-4px; bottom:-4px; min-width:17px; height:17px; line-height:17px; padding:0 3px; box-sizing:border-box; font-family:'Orbitron',monospace; font-size:10px; font-weight:700; color:#fff; background:#b03048; border-radius:9px; text-align:center; }
   .touch-btn.ult { border-color:rgba(187,102,255,0.5); } .touch-btn.ult.ready { box-shadow:0 0 18px rgba(187,102,255,0.9); background:rgba(136,68,255,0.3); }
@@ -665,35 +675,39 @@
   <h2 id="victory-title">GATE CLEARED</h2>
   <div id="victory-grade">S</div>
   <div class="victory-stats" id="victory-stats"></div>
-  <button class="continue-btn" id="victory-btn">RETURN</button>
-  <button class="continue-btn" id="victory-share" style="margin-top:12px;display:none">SAVE RESULT CARD</button>
+  <div class="end-btns">
+    <button class="continue-btn" id="victory-btn">RETURN</button>
+    <button class="continue-btn" id="victory-share" style="margin-top:12px;display:none">SAVE RESULT CARD</button>
+  </div>
 </div>
 
 <div id="death-overlay">
   <h2>YOU DIED</h2>
   <p>The shadows grow darker...</p>
   <div id="death-stats"></div>
-  <button class="continue-btn" id="death-btn">RETURN TO HUB</button>
-  <button class="continue-btn" id="death-share" style="margin-top:12px;display:none">SAVE RESULT CARD</button>
+  <div class="end-btns">
+    <button class="continue-btn" id="death-btn">RETURN TO HUB</button>
+    <button class="continue-btn" id="death-share" style="margin-top:12px;display:none">SAVE RESULT CARD</button>
+  </div>
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261227233648"></script>
-<script src="js/02-audio.js?v=20261227233648"></script>
-<script src="js/03-state.js?v=20261227233648"></script>
-<script src="js/03a-layout.js?v=20261227233648"></script>
-<script src="js/04-player-fx.js?v=20261227233648"></script>
-<script src="js/05-enemies.js?v=20261227233648"></script>
-<script src="js/06-combat.js?v=20261227233648"></script>
-<script src="js/07-skills-shadows.js?v=20261227233648"></script>
-<script src="js/08-dungeon.js?v=20261227233648"></script>
-<script src="js/09-ui.js?v=20261227233648"></script>
-<script src="js/10-actions.js?v=20261227233648"></script>
-<script src="js/10b-figures.js?v=20261227233648"></script>
+<script src="js/01-data.js?v=20261227233656"></script>
+<script src="js/02-audio.js?v=20261227233656"></script>
+<script src="js/03-state.js?v=20261227233656"></script>
+<script src="js/03a-layout.js?v=20261227233656"></script>
+<script src="js/04-player-fx.js?v=20261227233656"></script>
+<script src="js/05-enemies.js?v=20261227233656"></script>
+<script src="js/06-combat.js?v=20261227233656"></script>
+<script src="js/07-skills-shadows.js?v=20261227233656"></script>
+<script src="js/08-dungeon.js?v=20261227233656"></script>
+<script src="js/09-ui.js?v=20261227233656"></script>
+<script src="js/10-actions.js?v=20261227233656"></script>
+<script src="js/10b-figures.js?v=20261227233656"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261227233648"></script>
-<script src="js/12b-overlay.js?v=20261227233648"></script>
-<script src="js/12a-card.js?v=20261227233648"></script>
-<script src="js/13-loop.js?v=20261227233648"></script>
+<script src="3d/render3d.js?v=20261227233656"></script>
+<script src="js/12b-overlay.js?v=20261227233656"></script>
+<script src="js/12a-card.js?v=20261227233656"></script>
+<script src="js/13-loop.js?v=20261227233656"></script>
 </body>
 </html>
