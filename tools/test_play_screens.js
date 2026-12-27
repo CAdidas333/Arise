@@ -115,5 +115,11 @@ try {
   ctx.document = real;
   for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE]) ok(calc(['#sys-pop', '#sys-pop.high'], 'top', s) <= 10, `the System window is not at the top over the ARISE question at ${name(s)}`);
 
+  // 8. the two small lines of the title screen do not touch: the room under the first and the pull-up of the second leave 5 or more
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE]) {
+    const gap = px(['#title-screen .subtitle'], 'margin-bottom', s) + (css(['.title-ver'], 'margin-top', s) ? px(['.title-ver'], 'margin-top', s) : px(['.title-ver'], 'margin', s));
+    ok(gap >= 5, `SOLO LEVELING RPG and the version line are ${gap} apart at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
