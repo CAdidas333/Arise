@@ -28,7 +28,6 @@ function page() {
     tick: ms => { now += ms; for (const w of waits.splice(0)) if (w.at <= now) w.f(); else waits.push(w); }, saved: () => JSON.parse(p.store.getItem('arise_save') || 'null') };
   p.play = s => { for (let i = 0; i < Math.round(s*60); i++) { g.api.step(1/60); p.tick(1000/60); } };
   p.hunter = (level = 30, gate = 0) => { g.api.reseed(20261227); g.api.resetWorld(); const h = g.api.createPlayer('Hands'); h.level = level; h.story.opening = true; h.potions = 2; g.api.player = h; at('gameState = "HUB"; checkTitles(true); player.titles = TITLES.map(t => t.id); recalcPlayer(player); player.hp = player.maxHp; saveGame()'); if (gate !== null) at(`startDungeon(GATE_DEFS[${gate}])`); return h; }; // every title is owned, so no new title saves by luck
-  at('globalThis.__toasts = []; toast = t => { __toasts.push(String(t)); }');
   return p;
 }
 
@@ -151,6 +150,14 @@ test('a second finger on the joystick does not take it from the first', (p, ok) 
   p.docFire('touchend', { changedTouches:[t(1)], touches:[] }); ok(!p.at('touchJoystick.active'), 'the hunter walks on after the finger lifted');
   p.fire('joystick-zone', 'touchstart', { changedTouches:[t(5)], touches:[t(5)] }); ok(p.at('touchJoystick.active'), 'the next finger does not get the stick');
   p.fire('joystick-zone', 'touchstart', { changedTouches:[t(6)], touches:[t(6)] }); p.docFire('touchend', { changedTouches:[t(6)], touches:[] }); ok(!p.at('touchJoystick.active'), 'a finger the browser lost keeps the stick for ever');
+});
+
+test('the player is told once when the browser will not save', (p, ok) => {
+  p.hunter(30, null); const set = p.store.setItem, told = () => p.at('__pops'); p.at('globalThis.__pops = 0; systemPop = (h, big) => { if (/NOT SAVING/.test(big)) __pops++; }');
+  p.at('saveGame()'); ok(told() === 0, 'told although the save worked');
+  p.store.setItem = () => { throw new Error('full'); };
+  p.at('gameState = "CREATE"; saveGame()'); ok(told() === 0, 'told before the hub, where the opening covers it');
+  p.at('gameState = "HUB"; saveGame(); saveGame()'); p.store.setItem = set; ok(told() === 1, `told ${told()} times, not once`);
 });
 
 /* more cases above this line */

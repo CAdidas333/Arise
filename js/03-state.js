@@ -46,6 +46,7 @@ const after = (sec, fn, real = false) => timers.push({ t:sec, fn, real });
 //  SAVE / LOAD
 // ================================================================
 let lastSave = null; // the save as this page last read or wrote it
+let saveWarned = false;
 function saveGame() {
   if (!player) return;
   const d = {
@@ -61,7 +62,10 @@ function saveGame() {
     bonusCompleted:BONUS_QUESTS.filter(q => q.completed).map(q => q.id), bonusQuestsUnlocked,
     settings:{...settings},
   };
-  try { const raw = JSON.stringify(d); localStorage.setItem(SAVE_KEY, raw); lastSave = raw; } catch (e) {}
+  try { const raw = JSON.stringify(d); localStorage.setItem(SAVE_KEY, raw); lastSave = raw; }
+  catch (e) { // storage full or blocked: say so once, where the player can see it (the opening would cover it, and the hub menu covers toasts)
+    if (!saveWarned && (gameState === 'HUB' || gameState === 'DUNGEON')) { saveWarned = true; systemPop('WARNING', 'NOT SAVING', 'THIS BROWSER IS NOT KEEPING YOUR PROGRESS', 'violet'); }
+  }
 }
 // An endless climb left early still counts the floors it cleared
 function keepFloor() { if (dungeon && dungeon.endless) highScores.bestFloor = Math.max(highScores.bestFloor, dungeon.wave-1); }
