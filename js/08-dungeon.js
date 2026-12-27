@@ -193,21 +193,22 @@ const tooSoon = () => performance.now() < tapsFrom;
 const extractChance = () => player.shadows.length ? clamp(0.62 + (player.level - dungeon.gate.reqLevel)*0.015 + player.stats.INT*0.003, 0.45, 0.95) : 1;
 function updateExtractInfo() { $('extract-info').textContent = `SUCCESS ${Math.round(extractChance()*100)}%  ·  ${extractTries} ATTEMPT${extractTries === 1 ? '' : 'S'} REMAIN`; }
 function showExtraction() {
-  extractBusy = false; say('extract_prompt', false, 0.3);
+  setExtractBusy(false); say('extract_prompt', false, 0.3);
   $('extract-name').textContent = pendingExtraction.def.name;
   updateExtractInfo(); show('extraction-overlay', 'flex'); holdTaps();
   camera.focus = { x:pendingExtraction.x, y:pendingExtraction.y }; camera.targetZoom = baseZoom()*1.4;
 }
 let extractBusy = false;
+function setExtractBusy(on) { extractBusy = on; $('extract-skip').style.opacity = on ? '0.15' : '0.5'; } // LEAVE IT is off while an attempt runs, and looks it
 function doExtract() {
   if (!pendingExtraction || extractBusy) return;
   const p = pendingExtraction;
-  extractBusy = true; extractTries--; updateExtractInfo();
+  setExtractBusy(true); extractTries--; updateExtractInfo();
   arisePillar(p.x, p.y, true); shake(6);
   // The System announces the attempt, then the wait: the result word lands with the result on screen
   playClip('s_extract_charge', 0.5); say('extract_start', true);
   after(clips.v_extract_start ? 2.0 : 0.05, () => {
-    extractBusy = false;
+    setExtractBusy(false);
     if (pendingExtraction !== p) return;
     shake(10);
     if (Math.random() < extractChance()) {

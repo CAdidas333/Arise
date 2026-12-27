@@ -124,6 +124,15 @@ test('a double tap on RETURN does not enter a gate or spend the rift', (p, ok) =
   p.hunter(60, 0); p.at('returnToHub()'); hub('tab', 'status'); ok(p.at('menuTab') === 'status', 'the tabs do not answer at once');
 });
 
+test('LEAVE IT cannot throw away an attempt that is already running', (p, ok) => {
+  p.at('clips.v_extract_start = {}'); // with the voice loaded the wait is 2 s
+  p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.tick(700);
+  p.fire('extract-btn', 'click'); ok(p.at('extractBusy') && +p.el('extract-skip').style.opacity < 0.5, 'LEAVE IT is not dimmed while the attempt runs');
+  p.tick(500); p.fire('extract-skip', 'click'); p.play(3); ok(p.api.player.shadows.length === 1, 'LEAVE IT lost a shadow that was certain');
+  p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.tick(700); ok(+p.el('extract-skip').style.opacity === 0.5, 'LEAVE IT stayed dim for the next boss');
+  p.fire('extract-skip', 'click'); ok(!p.at('pendingExtraction'), 'LEAVE IT does not work before an attempt');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

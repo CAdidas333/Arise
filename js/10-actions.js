@@ -394,7 +394,7 @@ function padRumble(n) {
 $('title-screen').addEventListener('click', beginFromTitle);
 $('name-btn').addEventListener('click', confirmName);
 $('extract-btn').addEventListener('click', () => { if (!tooSoon()) doExtract(); });
-$('extract-skip').addEventListener('click', () => { if (pendingExtraction && !tooSoon()) endExtraction(200); });
+$('extract-skip').addEventListener('click', () => { if (pendingExtraction && !extractBusy && !tooSoon()) endExtraction(200); });
 $('victory-btn').addEventListener('click', () => { if (!tooSoon()) returnToHub(); });
 $('death-btn').addEventListener('click', () => { if (!tooSoon()) returnToHub(); });
 $('victory-share').addEventListener('click', () => { if (!tooSoon() && typeof shareResultCard === 'function') shareResultCard('victory'); });
