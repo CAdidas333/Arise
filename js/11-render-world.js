@@ -125,7 +125,7 @@ function drawLayout(vx0, vy0, vx1, vy1) {
   // 3b. Floor detail and torchlight: after the floors and their darkening, before the glowing wall lines
   drawRoomDetail(dc, th, vx0, vy0, vx1, vy1);
 
-  // 4. Walls
+  // 4. Walls. Each is drawn by itself: the glow is a blur worked out over the box around one stroke, so all the walls in one stroke meant blurring the whole screen
   ctx.save();
   ctx.strokeStyle = th.line;
   ctx.lineWidth = 3;
@@ -133,16 +133,16 @@ function drawLayout(vx0, vy0, vx1, vy1) {
   ctx.globalAlpha = 0.55 + 0.15*Math.sin(clock*2);
   ctx.shadowColor = th.line;
   ctx.shadowBlur = 22;
-  ctx.beginPath();
   layout.walls.forEach(w => {
     const minX = Math.min(w.x0, w.x1), maxX = Math.max(w.x0, w.x1);
     const minY = Math.min(w.y0, w.y1), maxY = Math.max(w.y0, w.y1);
     if (maxX >= vx0 && minX <= vx1 && maxY >= vy0 && minY <= vy1) {
+      ctx.beginPath();
       ctx.moveTo(w.x0, w.y0);
       ctx.lineTo(w.x1, w.y1);
+      ctx.stroke();
     }
   });
-  ctx.stroke();
   ctx.restore();
 
   // 5. Doors

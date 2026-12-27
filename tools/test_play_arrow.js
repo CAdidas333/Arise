@@ -4,6 +4,7 @@
 //  1. The edge arrow and its distance never sit under the touch buttons, the joystick or the minimap: eight screen sizes, all 360 directions,
 //     after a turn of the phone too, and on a computer nothing has moved.
 //  2. The minimap never sits under the touch buttons, the pause button or the boss's health bar, nor the warning below it under a button.
+//  3. Each glowing wall in the 2D view is its own stroke, so the blur never has to cover the whole screen, and no wall is left out.
 
 const vm = require('vm');
 const { createGame } = require('./lib/headless.js');
@@ -60,5 +61,20 @@ for (let d = 0; d < 360; d++) { // with a mouse: only the old nudge from the min
   if (x !== (out ? x0 : Math.min(x0, 1210)) || y !== (out ? y0 : b.y1+40)) { check(false, 'on a computer the arrow moved, at ' + d + ' degrees'); break; }
 }
 
-console.log(fails ? `FAIL: ${fails} check(s)` : 'PASS: the edge arrow stays clear of the buttons, the joystick and the minimap, and the minimap clear of the buttons');
+// The real drawLayout() with a pen that writes down every glowing stroke in the walls' colour
+const flat = createGame();
+const strokes = vm.runInContext(`(() => {
+  player = createPlayer('T'); startDungeon(GATE_DEFS[0]); layout.lock = -1; layout.doors = [];
+  const log = [], state = { shadowBlur:0 }, stack = []; let lines = [];
+  const pen = new Proxy(state, { get: (t, k) => k === 'beginPath' ? () => { lines = []; } : k === 'moveTo' ? (x, y) => { lines.push([x, y]); } : k === 'lineTo' ? (x, y) => { lines[lines.length-1].push(x, y); }
+      : k === 'stroke' ? () => { if (t.shadowBlur > 0 && t.lineWidth === 3) log.push(lines.map(l => l.join())); }
+      : k === 'save' ? () => { stack.push(Object.assign({}, t)); } : k === 'restore' ? () => { Object.assign(t, stack.pop()); } : k in t ? t[k] : () => ({ addColorStop() {} }), set: (t, k, v) => { t[k] = v; return true; } });
+  (new Function('ctx', 'drawWallFurniture', 'drawRoomDetail', 'return ' + drawLayout))(pen, () => {}, () => {})(-1e5, -1e5, 1e5, 1e5);
+  return { log, walls:layout.walls.map(w => [w.x0, w.y0, w.x1, w.y1].join()) };
+})()`, flat.ctx);
+check(strokes.walls.length > 20, 'the gate has walls to draw');
+check(strokes.log.every(s => s.length === 1), `the walls glow as one stroke of ${Math.max(...strokes.log.map(s => s.length))} lines: its blur covers the whole screen`);
+check(strokes.log.flat().sort().join('|') === strokes.walls.slice().sort().join('|'), 'every wall is drawn once');
+
+console.log(fails ? `FAIL: ${fails} check(s)` : 'PASS: the edge arrow stays clear of the buttons, the joystick and the minimap, and the minimap clear of the buttons; each wall glows by itself');
 process.exit(fails ? 1 : 0);
