@@ -68,6 +68,7 @@ function checkWave() {
   nextWave();
 }
 function nextWave() {
+  projectiles = projectiles.filter(p => !p.fromEnemy); // the wave is beaten: no arrow waits behind the reward card to land as it closes
   if (layout) { layout.cleared = dungeon.wave; layout.lock = -1; } // the chamber is clear: its doors open
   if (layout && !dungeon.endless) { // system reward box
     if (boxDue(layout.cleared, layout.rooms.length - 1, run.boxes || 0, Math.random())) {

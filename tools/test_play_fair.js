@@ -75,6 +75,16 @@ const checks = {
       ok(charge(name, make, g => [g.len*0.4, size() + reach - 2]) && !charge(name, make, g => [g.len*0.4, size() + reach + 1]), `${name}: the reach of the charge has changed`);
     }
   },
+  // A cleared chamber leaves no arrow waiting in the air behind the reward card; the hunter's own shots fly on
+  'a shot frozen behind the reward card'() {
+    enter(5, 'e_gate'); empty();
+    at(`dungeon.wave = 2; projectiles = [{ x:110, y:-12, vx:-280, vy:0, damage:30, size:5, color:'#ff8844', life:3, fromEnemy:true }, { x:0, y:200, vx:0, vy:1, damage:1, size:5, color:'#00ffff', life:3, hit:new Set() }]`);
+    const hp = api.player.hp; at('nextWave()');
+    ok(at('dungeon.state') === 'boon', 'no reward card came up after the second wave');
+    api.chooseBoon(0); at('dungeon.wait = 99'); api.player.hp = hp; frames(60);
+    ok(at('dungeon.state') === 'fight' && api.player.hp >= hp && at('run.dmgTaken') === 0, 'a shot from before the reward card hit the hunter after it closed');
+    ok(at('projectiles.filter(p => p.fromEnemy).length') === 0 && at('projectiles.length') === 1, "an enemy shot is left in a cleared chamber, or the hunter's own shot is gone");
+  },
 };
 
 let bad = 0;
