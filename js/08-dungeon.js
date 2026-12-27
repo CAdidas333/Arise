@@ -183,6 +183,11 @@ function clearGate(b) {
   else { camera.focus = null; showVictory(); }
 }
 
+// A screen that comes up by itself lands under thumbs that are still fighting: for its first 0.6 s it takes no tap, key or pad button (only the listeners in js/10-actions.js ask)
+let tapsFrom = 0;
+const holdTaps = () => { tapsFrom = performance.now() + 600; };
+const tooSoon = () => performance.now() < tapsFrom;
+
 // --- "ARISE." Three attempts, like the System allows ---
 // The first shadow never refuses the call — nobody should miss the signature moment
 const extractChance = () => player.shadows.length ? clamp(0.62 + (player.level - dungeon.gate.reqLevel)*0.015 + player.stats.INT*0.003, 0.45, 0.95) : 1;
@@ -190,7 +195,7 @@ function updateExtractInfo() { $('extract-info').textContent = `SUCCESS ${Math.r
 function showExtraction() {
   extractBusy = false; say('extract_prompt', false, 0.3);
   $('extract-name').textContent = pendingExtraction.def.name;
-  updateExtractInfo(); show('extraction-overlay', 'flex');
+  updateExtractInfo(); show('extraction-overlay', 'flex'); holdTaps();
   camera.focus = { x:pendingExtraction.x, y:pendingExtraction.y }; camera.targetZoom = baseZoom()*1.4;
 }
 let extractBusy = false;
@@ -247,7 +252,7 @@ function showVictory() {
     <div>XP Earned: <span>${fmtNum(run.xp)}</span> &nbsp; Gold: <span>${fmtNum(run.gold)} + ${fmtNum(bonus)}</span></div>
     <div>Level: <span>${player.level}</span> &nbsp; Rank: <span>${player.rank}</span></div>
     ${loot.length ? `<div>Loot: <span>${loot.length} item${loot.length > 1 ? 's' : ''}</span> &nbsp; Best: <span style="color:${GEAR_COLORS[best]}">${GEAR_RARITY[best]}</span></div>` : ''}`;
-  show('victory-overlay', 'flex'); saveGame();
+  show('victory-overlay', 'flex'); holdTaps(); saveGame();
 }
 
 // --- GILDED RIFT: a rare treasure gate. No boss, no chambers, no boons, no extraction, and nothing in it can hurt the hunter. Eight gold goblins flee for 60 seconds.
@@ -302,7 +307,7 @@ function showRiftEnd() {
     <div>Time: <span>${mm}:${ss}</span> &nbsp; XP Earned: <span>${fmtNum(run.xp)}</span></div>
     <div>Gold: <span>${fmtNum(run.gold)}</span></div>
     ${loot.length ? `<div>Loot: <span>${loot.length} item${loot.length > 1 ? 's' : ''}</span> &nbsp; Best: <span style="color:${GEAR_COLORS[best]}">${GEAR_RARITY[best]}</span></div>` : ''}`;
-  show('victory-overlay', 'flex'); saveGame();
+  show('victory-overlay', 'flex'); holdTaps(); saveGame();
 }
 
 function showDeath() {
@@ -315,7 +320,7 @@ function showDeath() {
     ? `Reached floor ${dungeon.wave} &nbsp;·&nbsp; ${run.kills} kills &nbsp;·&nbsp; best floor ${highScores.bestFloor}`
     : `Fell on wave ${dungeon.wave} of ${dungeon.maxWaves} &nbsp;·&nbsp; ${run.kills} kills`;
   if (typeof armResultCard === 'function') armResultCard('death'); // shows SAVE RESULT CARD in endless mode
-  after(1.1, () => show('death-overlay', 'flex'), true);
+  after(1.1, () => { show('death-overlay', 'flex'); holdTaps(); }, true);
   saveGame();
 }
 
@@ -341,7 +346,7 @@ function showBoons() {
   dungeon.state = 'boon';
   dungeon.picks = picks;
   $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${run.boons[b.id] ? `OWNED ×${run.boons[b.id]} · ` : ''}[ ${i+1} ]</div></div>`).join('');
-  show('boon-overlay', 'flex'); playSfx('boon'); say('reward'); mouse.down = false; touchAttack = false;
+  show('boon-overlay', 'flex'); holdTaps(); playSfx('boon'); say('reward'); mouse.down = false; touchAttack = false;
 }
 function chooseBoon(i) {
   if (!dungeon || dungeon.state !== 'boon') return;

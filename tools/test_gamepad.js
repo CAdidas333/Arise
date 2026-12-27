@@ -76,6 +76,7 @@ try {
   // 8. With a reward up, LB, RB and LT pick choices 1, 2 and 3
   newPad(); enterFight(); at('showBoons();');
   ok(at('dungeon.state') === 'boon', 'showBoons() did not raise a reward');
+  at('tapsFrom = 0'); // the 0.6 s in which a new screen takes no press are over (tools/test_play_hands.js checks them)
   at('globalThis.__pick = -1; globalThis.__boon0 = chooseBoon; chooseBoon = i => { globalThis.__pick = i; };');
   press(4); at('pollPad(__pads);');
   ok(at('globalThis.__pick') === 0, `LB picked ${at('globalThis.__pick')}, expected 0`);

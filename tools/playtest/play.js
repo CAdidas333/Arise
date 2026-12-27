@@ -195,7 +195,7 @@ async function open(opts = {}) {
       if (s.d === 'boon') { await g.lift(); await g.wait(500); const n = await page.evaluate(() => dungeon.picks.length); if (!await g.tap(`[data-boon="${tick % n}"]`)) out.stuck.push('reward card not tappable'); await g.wait(100); }
       else if (s.up.includes('extraction-overlay')) { await g.lift(); await g.wait(400); await g.tap('#extract-btn'); await g.wait(2600); }
       else if (s.up.includes('victory-overlay')) { await g.lift(); await g.wait(900); await g.shot('victory'); out.end = 'cleared'; out.grade = (await g.state()).grade; if (!stay && !await g.tap('#victory-btn')) out.stuck.push('RETURN not tappable'); break; }
-      else if (s.up.includes('death-overlay')) { await g.lift(); await g.wait(400); await g.shot('death'); out.end = 'died'; if (!stay && !await g.tap('#death-btn')) out.stuck.push('RETURN TO HUB not tappable'); break; }
+      else if (s.up.includes('death-overlay')) { await g.lift(); await g.wait(900); await g.shot('death'); out.end = 'died'; if (!stay && !await g.tap('#death-btn')) out.stuck.push('RETURN TO HUB not tappable'); break; }
       else if (s.d === 'fight' && !s.paused) { await g.steer(...s.do.j); await g.hold(s.do.hold); for (const id of s.do.taps) await g.press(id); await g.wait(50); }
       else { await g.lift(); await g.wait(200); }
     }

@@ -76,6 +76,25 @@ test('a tap leaves photo mode and nothing else', (p, ok) => {
   const e = p.winFire('touchstart'); ok(e.prevented && p.at('!photoMode && paused') && p.api.gameState === 'DUNGEON', 'the tap did not go back to the pause menu alone');
 });
 
+const reward = p => { p.hunter(30, 0); p.at('showBoons()'); }, card = (i = 0) => ({ target:{ closest: s => s === '[data-boon]' ? { dataset:{ boon:String(i) } } : null } });
+test('a reward card cannot be picked by a thumb still fighting as it appears', (p, ok) => {
+  reward(p); p.fire('boon-cards', 'click', card()); p.tick(300); p.fire('boon-cards', 'click', card()); p.at('onKey("1", { preventDefault() {}, target:null })');
+  ok(p.at('dungeon.state') === 'boon', 'a tap or key within 0.3 s of the cards took one');
+  p.tick(400); p.fire('boon-cards', 'click', card()); ok(p.at('dungeon.state') === 'fight', 'a tap after 0.7 s took nothing');
+  reward(p); p.tick(700); p.at('onKey("1", { preventDefault() {}, target:null })'); ok(p.at('dungeon.state') === 'fight', 'the 1 key after 0.7 s took nothing');
+});
+test('the end screens ignore a thumb still fighting as they appear', (p, ok) => {
+  p.at('globalThis.__cards = 0; shareResultCard = () => { __cards++; }');
+  p.hunter(30, 0); p.at('dungeon.state = "cleared"; showVictory()'); p.fire('victory-share', 'click'); p.fire('victory-btn', 'click');
+  ok(p.at('__cards') === 0 && p.api.gameState === 'DUNGEON', 'GATE CLEARED took a tap the moment it appeared');
+  p.tick(700); p.fire('victory-share', 'click'); p.el('victory-btn').click(); ok(p.at('__cards') === 1 && p.api.gameState === 'HUB', 'GATE CLEARED took no tap after 0.7 s');
+  p.hunter(30, 0); p.at('showDeath()'); for (let i = 0; i < 300 && p.el('death-overlay').style.display !== 'flex'; i++) p.play(1/60);
+  p.fire('death-btn', 'click'); p.fire('death-share', 'click'); ok(p.api.gameState === 'DUNGEON' && p.at('__cards') === 1, 'YOU DIED took a tap the moment it appeared');
+  p.tick(700); p.fire('death-btn', 'click'); ok(p.api.gameState === 'HUB', 'YOU DIED took no tap after 0.7 s');
+  p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.fire('extract-skip', 'click'); p.fire('extract-btn', 'click'); ok(p.at('!!pendingExtraction && extractTries === 3'), 'the ARISE question took a tap the moment it appeared');
+  p.tick(700); p.fire('extract-btn', 'click'); ok(p.at('extractTries') === 2, 'EXTRACT SHADOW took no tap after 0.7 s');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

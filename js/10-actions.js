@@ -295,7 +295,7 @@ function onKey(key, e) {
   if (key === 'escape' || key === 'p') { e.preventDefault(); togglePause(); return; }
   if (paused) return; // block all input while paused
   if (key === 'b' && window.view3D) { cycleView(); return; } // the 2D page has one camera, so there B does nothing
-  if (dungeon.state === 'boon') { const i = ['1','2','3'].indexOf(key); if (i >= 0) chooseBoon(i); return; }
+  if (dungeon.state === 'boon') { const i = ['1','2','3'].indexOf(key); if (i >= 0 && !tooSoon()) chooseBoon(i); return; }
   if (key === ' ' || key === 'shift') { e.preventDefault(); dodge(); return; }
   if (key === 'x' || key === 'j') { useSkill(SKILL.slash); return; }
   if (key === 'e') { tryArise(); return; }
@@ -392,13 +392,13 @@ function padRumble(n) {
 
 $('title-screen').addEventListener('click', beginFromTitle);
 $('name-btn').addEventListener('click', confirmName);
-$('extract-btn').addEventListener('click', doExtract);
-$('extract-skip').addEventListener('click', () => { if (pendingExtraction) endExtraction(200); });
-$('victory-btn').addEventListener('click', returnToHub);
-$('death-btn').addEventListener('click', returnToHub);
-$('victory-share').addEventListener('click', () => { if (typeof shareResultCard === 'function') shareResultCard('victory'); });
-$('death-share').addEventListener('click', () => { if (typeof shareResultCard === 'function') shareResultCard('death'); });
-$('boon-cards').addEventListener('click', e => { const c = e.target.closest('[data-boon]'); if (c) chooseBoon(+c.dataset.boon); });
+$('extract-btn').addEventListener('click', () => { if (!tooSoon()) doExtract(); });
+$('extract-skip').addEventListener('click', () => { if (pendingExtraction && !tooSoon()) endExtraction(200); });
+$('victory-btn').addEventListener('click', () => { if (!tooSoon()) returnToHub(); });
+$('death-btn').addEventListener('click', () => { if (!tooSoon()) returnToHub(); });
+$('victory-share').addEventListener('click', () => { if (!tooSoon() && typeof shareResultCard === 'function') shareResultCard('victory'); });
+$('death-share').addEventListener('click', () => { if (!tooSoon() && typeof shareResultCard === 'function') shareResultCard('death'); });
+$('boon-cards').addEventListener('click', e => { const c = e.target.closest('[data-boon]'); if (c && !tooSoon()) chooseBoon(+c.dataset.boon); });
 $('pause-resume').addEventListener('click', () => { if (paused) togglePause(); });
 $('pause-quit').addEventListener('click', () => { keepFloor(); returnToHub(); });
 $('hud-pause-btn').addEventListener('click', togglePause);
