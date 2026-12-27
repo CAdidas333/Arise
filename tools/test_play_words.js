@@ -1,0 +1,69 @@
+'use strict';
+
+// Checks the words a player reads: bright enough, big enough, true for a touch screen, and in view when they change.
+// Node has no page layout, so the hub's own HTML is read here with the colours and sizes of index.html; how it looks was checked in a browser.
+// Run: node tools/test_play_words.js   (prints PASS <number of checks>)
+
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { createGame, ROOT } = require('./lib/headless.js');
+
+let checked = 0; const bad = [];
+const ok = (cond, msg) => { checked++; if (!cond) bad.push(msg); };
+
+// --- a small reader of index.html's rules: every { selectors, body, media }
+const page = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const css = page.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+const rules = [];
+(function read(s, media) {
+  for (let i = 0; i < s.length;) {
+    const o = s.indexOf('{', i); if (o < 0) break;
+    let d = 1, e = o + 1; while (d && e < s.length) { if (s[e] === '{') d++; else if (s[e] === '}') d--; e++; }
+    const head = s.slice(i, o).split(';').pop().trim(), body = s.slice(o + 1, e - 1);
+    if (head.startsWith('@media')) read(body, head); else if (!head.startsWith('@')) rules.push({ sels:head.split(',').map(x => x.trim()), body, media });
+    i = e;
+  }
+})(css, '');
+const prop = (body, name) => { const m = body.match(new RegExp('(?:^|[;\\s])' + name + '\\s*:\\s*([^;]+)')); return m ? m[1].replace('!important', '').trim() : null; };
+const last = (test, name, media = '') => rules.reduce((v, r) => (r.media === media && r.sels.some(test) && prop(r.body, name)) || v, null);
+
+// --- contrast, as WCAG counts it, over the near-black the menus and the HUD sit on
+const BG = [3, 10, 20];
+const colour = c => { if (c[0] === '#') { const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).concat(1); } const n = c.match(/[\d.]+/g).map(Number); return n.length > 3 ? n : n.concat(1); };
+const light = c => { const f = c.map(v => { v /= 255; return v <= 0.03928 ? v/12.92 : ((v + 0.055)/1.055)**2.4; }); return 0.2126*f[0] + 0.7152*f[1] + 0.0722*f[2]; };
+const contrast = (c, op) => { const [r, g, b, a] = colour(c), k = a*op; return (light([r, g, b].map((v, i) => v*k + BG[i]*(1 - k))) + 0.05)/(light(BG) + 0.05); };
+
+// Walks the HTML a tab returns and gives every piece of text its colour, the opacity of all it sits in, and its size
+const VOID = /^(input|img|br)$/;
+function texts(html) {
+  const out = [], stack = [{ color:'#e0e8ff', op:1, px:16, cls:[] }];
+  for (const t of html.match(/<[^>]+>|[^<]+/g)) {
+    if (t[0] !== '<') { const s = t.replace(/&\w+;/g, ' ').trim(); if (/[\w?]/.test(s)) out.push({ s, ...stack[stack.length - 1] }); continue; }
+    if (t[1] === '/') { stack.pop(); continue; }
+    const tag = t.match(/^<(\w+)/)[1]; if (VOID.test(tag)) continue;
+    const p = stack[stack.length - 1], cls = ((t.match(/class="([^"]*)"/) || [])[1] || '').split(/\s+/).filter(Boolean), style = (t.match(/style="([^"]*)"/) || [])[1] || '';
+    // a rule counts when its last part names this tag or its classes, and the parts before it name something this element is inside
+    const fits = sel => { const parts = sel.split(/\s+/), me = parts.pop(), has = (m, tg, cl) => { if (/::|:not|:hover/.test(m) || (/:disabled/.test(m) && !/\sdisabled/.test(t))) return false; m = m.replace(/:disabled/, ''); const w = m.match(/^\w+/); return (!w || w[0] === tg) && (w || /\./.test(m)) && (m.match(/\.[\w-]+/g) || []).every(c => cl.includes(c.slice(1))); };
+      return has(me, tag, cls) && parts.every(a => a === '.sys-main' || stack.some(x => has(a, x.tag, x.cls))); };
+    const get = n => prop(style, n) || last(fits, n);
+    stack.push({ tag, cls, color:get('color') && get('color') !== 'inherit' ? get('color') : p.color, op:p.op*(get('opacity') || 1), px:parseFloat(get('font-size') || p.px) });
+  }
+  return out;
+}
+
+const { ctx, api } = createGame();
+const at = expr => vm.runInContext(expr, ctx);
+const fresh = () => { api.player = api.createPlayer('WordBot'); api.resetWorld(); return api.player; };
+const SHADOWS = `player.shadows = [1,2,3,4,5,6,7,8].map(i => ({ name:'Goblin', nick:i === 1 ? 'Biter' : '', hp:9, maxHp:9, damage:i, color:'#8844ff', grade:'Elite', kind:'melee' }))`;
+const TABS_SEEN = ['tabStatus()', 'tabGates()', 'tabTree()', 'tabShadows()', `(${SHADOWS}, tabShadows())`, 'tabArmory()', 'tabControls()', 'tabRecord()'];
+
+// 1. faint text: everything a new hunter reads in the hub, locked rows too, stands out 4.5 to 1 or more
+fresh();
+for (const call of TABS_SEEN) for (const x of texts(at(call))) { const c = contrast(x.color, x.op); ok(c >= 4.5, `${call}: "${x.s.slice(0, 40)}" is too faint (${c.toFixed(2)})`); }
+for (const sel of ['.sys-tab', '.card-sub', '.hud-rank', '.hud-wave', '.hud-enemies', '.audio-ctrl label', '.top-btn', '#title-screen .prompt', '#title-screen .subtitle', '.title-continue', '.boon-card .b-key', '#extraction-overlay .extract-enemy-name', '#extract-info', '#pause-overlay .pause-stats div', '.title-high-scores h3']) {
+  const c = contrast(last(s => s === sel, 'color'), 1); ok(c >= 4.5, `${sel} is too faint (${c.toFixed(2)})`);
+}
+{ const lost = page.match(/id="extract-skip"[^>]*opacity:([\d.]+)/); ok(contrast('#00d4ff', lost ? +lost[1] : 1) >= 4.5, 'LEAVE IT is too faint'); }
+for (const sel of ['.gate-item.locked', '.node.locked']) ok(last(s => s === sel, 'opacity') < 0.8 && last(s => s === sel, 'border-style') === 'dashed', sel + ' no longer looks locked');
+
+if (bad.length) { for (const b of bad.slice(0, 30)) console.log('FAIL ' + b); process.exit(1); }
+console.log('PASS ' + checked);

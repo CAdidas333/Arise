@@ -199,7 +199,7 @@ function showExtraction() {
   camera.focus = { x:pendingExtraction.x, y:pendingExtraction.y }; camera.targetZoom = baseZoom()*1.4;
 }
 let extractBusy = false;
-function setExtractBusy(on) { extractBusy = on; $('extract-skip').style.opacity = on ? '0.15' : '0.5'; } // LEAVE IT is off while an attempt runs, and looks it
+function setExtractBusy(on) { extractBusy = on; $('extract-skip').style.opacity = on ? '0.15' : '0.8'; } // LEAVE IT is off while an attempt runs, and looks it
 function doExtract() {
   if (!pendingExtraction || extractBusy) return;
   const p = pendingExtraction;

@@ -103,7 +103,7 @@ function renderSystemMenu() {
   checkDailyReset();
   $('sys-tabs').innerHTML = TABS.map(([id, label], i) => {
     const pip = id === 'status' ? player.statPoints : id === 'tree' ? player.skillPoints : id === 'armory' ? player.bag.filter(it => gearBetter(it)).length : 0;
-    return `<div class="sys-tab ${menuTab === id ? 'on' : ''}" data-act="tab" data-v="${id}">${isMobile ? '' : `<span style="opacity:.4">${i+1}</span> `}${label}${pip ? `<span class="pip">${pip}</span>` : ''}</div>`;
+    return `<div class="sys-tab ${menuTab === id ? 'on' : ''}" data-act="tab" data-v="${id}">${isMobile ? '' : `<span style="opacity:.75">${i+1}</span> `}${label}${pip ? `<span class="pip">${pip}</span>` : ''}</div>`;
   }).join('');
 
   const w = WEAPONS[player.weapon];
@@ -128,11 +128,11 @@ function tabStatus() {
   let left = '<h3>Attributes</h3>';
   if (player.statPoints > 0) left += `<div class="stat-points">Available Points: <span>${player.statPoints}</span> <button class="sys-btn" style="margin-left:10px" data-act="auto">AUTO</button></div>`;
   const hint = { STR:'damage', AGI:'speed · attack rate', INT:'mana · extraction', VIT:'health · defense', PER:'critical hits' };
-  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:10px;opacity:.4;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value" style="white-space:nowrap">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
+  for (const [k, v] of Object.entries(player.stats)) left += `<div class="stat-row"><span class="stat-name">${k} <span style="font-size:10px;opacity:.75;letter-spacing:1px">${hint[k]}</span></span><span class="stat-value" style="white-space:nowrap">${v}${player.statPoints > 0 ? `<button class="stat-btn" data-act="stat" data-v="${k}">+</button>` : ''}</span></div>`;
   left += '<h3>Records</h3>' + row('Best Level', highScores.bestLevel) + row('Best Combo', highScores.bestCombo+'x') + row('Total Kills', fmtNum(highScores.totalKills))
     + row('Gates Cleared', highScores.gatesCleared) + row('Best Gate', highScores.bestGate+'-RANK') + row('Demon Castle', highScores.bestFloor ? 'FLOOR '+highScores.bestFloor : '—');
   left += '<h3>Recent runs</h3>'; // the last 10 runs, newest first: what was entered, the grade (or FELL), and how it went
-  if (!player.runs.length) left += '<div class="stat-row" style="opacity:.4"><span class="stat-name">No runs yet. Enter a gate from GATES.</span></div>';
+  if (!player.runs.length) left += '<div class="stat-row" style="opacity:.75"><span class="stat-name">No runs yet. Enter a gate from GATES.</span></div>';
   for (const r of player.runs) {
     const g = GATE_DEFS.find(x => x.id === r.id), GC = { S:'#bb66ff', A:'#ffcc00', B:'#00d4ff', C:'#8899aa' };
     const name = r.t === 'rift' ? 'GILDED RIFT' : r.t === 'fell' && r.endless ? 'DEMON CASTLE' : `${g.rank}-RANK · ${esc(g.name)}`;
@@ -141,16 +141,16 @@ function tabStatus() {
       : `${r.endless ? 'floor ' + r.wave : `wave ${r.wave}/${r.max}`} · ${r.kills} kills`;
     left += row(name, `${tag} ${info}`);
   }
-  left += '<h3>Titles <span style="font-size:11px;opacity:.5">' + player.titles.length + ' / ' + TITLES.length + '</span></h3>';
+  left += '<h3>Titles <span style="font-size:11px;opacity:.8">' + player.titles.length + ' / ' + TITLES.length + '</span></h3>';
   for (const t of TITLES) { // earned titles offer SHOW (name under rank) and WEAR (hunter glow colour) side by side
     const shown = player.title === t.id, worn = player.hue === t.id;
-    if (player.titles.includes(t.id)) left += `<div class="stat-row"><span class="stat-name" style="color:#00d4ff">${t.name}<span style="display:block;font-size:10px;opacity:.4;letter-spacing:1px">${t.how}</span></span><span class="stat-value" style="display:flex;gap:6px;flex-shrink:0"><button class="sys-btn${shown ? ' on' : ''}" data-act="title" data-v="${t.id}">${shown ? 'SHOWN' : 'SHOW'}</button><button class="sys-btn${worn ? ' on' : ''}" data-act="hue" data-v="${t.id}"><span style="display:inline-block;width:9px;height:9px;margin-right:5px;background:${t.hue};box-shadow:0 0 6px ${t.hue}"></span>${worn ? 'WORN' : 'WEAR'}</button></span></div>`;
-    else left += `<div class="stat-row" style="opacity:.35"><span class="stat-name">${t.name}<span style="display:block;font-size:10px;letter-spacing:1px">${t.how}</span></span></div>`;
+    if (player.titles.includes(t.id)) left += `<div class="stat-row"><span class="stat-name" style="color:#00d4ff">${t.name}<span style="display:block;font-size:10px;opacity:.75;letter-spacing:1px">${t.how}</span></span><span class="stat-value" style="display:flex;gap:6px;flex-shrink:0"><button class="sys-btn${shown ? ' on' : ''}" data-act="title" data-v="${t.id}">${shown ? 'SHOWN' : 'SHOW'}</button><button class="sys-btn${worn ? ' on' : ''}" data-act="hue" data-v="${t.id}"><span style="display:inline-block;width:9px;height:9px;margin-right:5px;background:${t.hue};box-shadow:0 0 6px ${t.hue}"></span>${worn ? 'WORN' : 'WEAR'}</button></span></div>`;
+    else left += `<div class="stat-row" style="opacity:.7"><span class="stat-name">${t.name}<span style="display:block;font-size:10px;letter-spacing:1px">${t.how}</span></span></div>`;
   }
 
   const now = new Date(), midnight = new Date(now); midnight.setHours(24,0,0,0);
   const ms = midnight - now, hL = Math.floor(ms/3600000), mL = Math.floor((ms%3600000)/60000);
-  let right = `<h3>Daily Quests</h3><div style="text-align:center;margin-bottom:10px;padding:6px;border:1px solid rgba(0,212,255,0.1);font-family:Orbitron,monospace;font-size:10px;letter-spacing:2px;color:rgba(0,212,255,0.4)">RESETS IN ${hL}h ${mL}m</div>`;
+  let right = `<h3>Daily Quests</h3><div style="text-align:center;margin-bottom:10px;padding:6px;border:1px solid rgba(0,212,255,0.1);font-family:Orbitron,monospace;font-size:10px;letter-spacing:2px;color:rgba(0,212,255,0.75)">RESETS IN ${hL}h ${mL}m</div>`;
   DAILY_QUESTS.forEach(q => {
     const prog = Math.min(questProgress[q.stat] || 0, q.target);
     right += `<div class="quest-item"><div class="quest-name">${q.name} ${q.completed ? '✓' : ''}</div>
@@ -158,12 +158,12 @@ function tabStatus() {
       <div class="quest-reward">${q.desc} — ${fmtNum(prog)}/${fmtNum(q.target)} — ${q.completed ? 'COMPLETE' : `Reward: ${q.reward*player.level} XP`}</div></div>`;
   });
   if (bonusQuestsUnlocked) {
-    right += '<h3 style="color:rgba(136,68,255,0.6)">Bonus Quests</h3>';
+    right += '<h3 style="color:#a78bdc">Bonus Quests</h3>';
     BONUS_QUESTS.forEach(q => {
       const prog = Math.min(highScores[BONUS_STAT[q.stat]] || 0, q.target);
       right += `<div class="quest-item"><div class="quest-name" style="color:#bb88ff">${q.name} ${q.completed ? '✓' : ''}</div>
         <div class="quest-progress"><div class="quest-progress-fill" style="width:${prog/q.target*100}%;background:linear-gradient(90deg,#8844ff,#bb88ff)"></div></div>
-        <div class="quest-reward" style="color:rgba(136,68,255,0.6)">${q.desc} — ${fmtNum(prog)}/${fmtNum(q.target)} — ${q.completed ? 'COMPLETE' : `Reward: ${q.reward} Stat Points`}</div></div>`;
+        <div class="quest-reward" style="color:#a78bdc">${q.desc} — ${fmtNum(prog)}/${fmtNum(q.target)} — ${q.completed ? 'COMPLETE' : `Reward: ${q.reward} Stat Points`}</div></div>`;
     });
   }
   return `<div class="two-col"><div>${left}</div><div>${right}</div></div>`;
@@ -196,7 +196,7 @@ function tabGates() {
 }
 
 function tabTree() {
-  let h = `<h3>Skill Tree</h3><div class="stat-points">Skill Points: <span>${player.skillPoints}</span> <button class="sys-btn" style="margin-left:10px" data-act="respec">RESET TREE</button><div style="font-size:11px;opacity:.5;margin-top:6px;letter-spacing:1px">You earn 1 skill point every 2 levels</div></div><div class="tree">`;
+  let h = `<h3>Skill Tree</h3><div class="stat-points">Skill Points: <span>${player.skillPoints}</span> <button class="sys-btn" style="margin-left:10px" data-act="respec">RESET TREE</button><div style="font-size:11px;opacity:.75;margin-top:6px;letter-spacing:1px">You earn 1 skill point every 2 levels</div></div><div class="tree">`;
   TREE.forEach(b => {
     h += `<div class="branch" style="color:${b.color}"><h4>${b.name}</h4>`;
     b.nodes.forEach((n, i) => {
@@ -207,7 +207,7 @@ function tabTree() {
     h += '</div>';
   });
   h += '</div><h3>Active Skills</h3>';
-  SKILL_DEFS.forEach(s => { const u = player.level >= s.unlockLevel; h += `<div class="stat-row" style="opacity:${u ? 1 : 0.3}"><span class="stat-name">${s.icon} ${s.name} <span style="opacity:.4">[${s.key}]</span></span><span class="stat-value" style="font-size:11px;font-family:Rajdhani,sans-serif;letter-spacing:1px">${u ? s.desc : `Unlocks Lv.${s.unlockLevel}`}</span></div>`; });
+  SKILL_DEFS.forEach(s => { const u = player.level >= s.unlockLevel; h += `<div class="stat-row" style="opacity:${u ? 1 : 0.75}"><span class="stat-name">${s.icon} ${s.name} <span style="opacity:.9">[${s.key}]</span></span><span class="stat-value" style="font-size:11px;font-family:Rajdhani,sans-serif;letter-spacing:1px">${u ? s.desc : `Unlocks Lv.${s.unlockLevel}`}</span></div>`; });
   return h;
 }
 
@@ -218,21 +218,21 @@ function tabShadows() {
   const nLegion = roles.filter(r => r.role === 'legion').length;
   const nReserve = roles.filter(r => r.role === 'reserve').length;
   let h = `<h3>Shadow Army — ${nEscort} escort · ${nLegion} answer the call · ${nReserve} in reserve</h3>`;
-  if (!ranked.length) return h + '<div style="color:rgba(255,255,255,0.35);font-size:14px;line-height:1.7">No shadows extracted yet.<br>Slain enemies sometimes leave a shadow behind — stand over it and press <b style="color:#bb88ff">E</b> to say the word.<br>Bosses can always be extracted. You get three attempts.</div>';
+  if (!ranked.length) return h + '<div style="color:rgba(255,255,255,0.7);font-size:14px;line-height:1.7">No shadows extracted yet.<br>Slain enemies sometimes leave a shadow behind — stand over it and press <b style="color:#bb88ff">E</b> to say the word.<br>Bosses can always be extracted. You get three attempts.</div>';
   h += '<div class="two-col shadow-list">';
   roles.forEach(({ shadow: s, role }) => {
     const i = player.shadows.indexOf(s), naming = i === nickEdit; // each shadow can be named; a name sits over what it was
     const name = naming
       ? `<input id="nick-input" maxlength="16" value="${esc(s.nick || '')}" placeholder="${esc(s.name)}">`
-      : `${esc(s.nick || s.name)}<span class="grade" style="color:${GRADE_COLOR[s.grade] || '#9988bb'}">${(s.grade || 'Soldier').toUpperCase()}</span>${s.nick ? `<div class="shadow-level" style="opacity:.7">${esc(s.name)}</div>` : ''}`;
+      : `${esc(s.nick || s.name)}<span class="grade" style="color:${GRADE_COLOR[s.grade] || '#9988bb'}">${(s.grade || 'Soldier').toUpperCase()}</span>${s.nick ? `<div class="shadow-level">${esc(s.name)}</div>` : ''}`;
     const btns = naming
       ? `<button class="sys-btn" data-act="nick-ok" data-v="${i}">OK</button><button class="sys-btn" data-act="nick-clear" data-v="${i}">CLEAR</button>`
       : `<button class="sys-btn" data-act="nick" data-v="${i}">NAME</button>`;
-    h += `<div class="shadow-item" style="opacity:${role === 'reserve' ? 0.4 : 1}"><div class="shadow-icon" style="color:${s.color}">☠</div><div><div class="shadow-name">${name}</div>
+    h += `<div class="shadow-item" style="opacity:${role === 'reserve' ? 0.85 : 1}"><div class="shadow-icon" style="color:${s.color}">☠</div><div><div class="shadow-name">${name}</div>
       <div class="shadow-level">DMG ${fmtNum(shadowDmg(s))} — ${role.toUpperCase()}</div></div>${btns}</div>`;
   });
   if (nickEdit >= 0) setTimeout(() => { const e = $('nick-input'); if (e) e.focus(); }, 0);
-  return h + '</div><div style="margin-top:14px;font-size:12px;color:rgba(255,255,255,0.35);letter-spacing:1px">Three shadows walk with you. Arise: Legion calls the strongest for a short time. The Awakening calls every shadow you own.</div>';
+  return h + '</div><div style="margin-top:14px;font-size:12px;color:rgba(255,255,255,0.7);letter-spacing:1px">Three shadows walk with you. Arise: Legion calls the strongest for a short time. The Awakening calls every shadow you own.</div>';
 }
 
 // The Hunter's Record: each gate in order, its enemies and boss with a 40x40 picture (or silhouette) and the number slain. Never slain shows ??? dimmed; a boss shadow the hunter owns is marked.
@@ -246,8 +246,8 @@ function tabRecord() {
       total++; if (known) seen++;
       const src = typeof recordPic === 'function' ? recordPic(def, boss, known) : ''; // both pages load js/10b-figures.js; a picture that cannot be drawn leaves the row without one
       const pic = src ? `<img class="rec-pic" src="${src}" width="40" height="40" alt="" style="flex:none;margin-right:10px;image-rendering:auto">` : '';
-      const tag = `<span style="opacity:.4">${kind}</span>${raised ? ' <span style="color:#bb88ff">· SHADOW RAISED</span>' : ''}`;
-      h += `<div class="stat-row"${known ? '' : ' style="opacity:.35"'}><span class="stat-name"${pic ? ' style="display:flex;align-items:center"' : ''}>${pic}<span>${known ? esc(name) : '???'}<span style="display:block;font-size:10px;letter-spacing:1px">${tag}</span>${known && def.lore ? `<span style="display:block;font-size:10px;letter-spacing:1px;opacity:.55">${esc(def.lore)}</span>` : ''}</span></span><span class="stat-value">${fmtNum(n)}</span></div>`;
+      const tag = `<span${known ? ' style="opacity:.75"' : ''}>${kind}</span>${raised ? ' <span style="color:#bb88ff">· SHADOW RAISED</span>' : ''}`;
+      h += `<div class="stat-row"${known ? '' : ' style="opacity:.7"'}><span class="stat-name"${pic ? ' style="display:flex;align-items:center"' : ''}>${pic}<span>${known ? esc(name) : '???'}<span style="display:block;font-size:10px;letter-spacing:1px">${tag}</span>${known && def.lore ? `<span style="display:block;font-size:10px;letter-spacing:1px;opacity:.8">${esc(def.lore)}</span>` : ''}</span></span><span class="stat-value">${fmtNum(n)}</span></div>`;
     });
     cols[gi < GATE_DEFS.length/2 ? 0 : 1] += h;
   });
@@ -257,7 +257,7 @@ function tabRecord() {
 function tabControls() {
   const v3 = !!window.view3D, shoulder = settings.view === 'shoulder'; // the camera rows belong to the 3D page only
   const k = (what, keys) => `<div class="stat-row"><span class="stat-name" style="letter-spacing:1px">${what}</span><span class="stat-value" style="font-size:12px">${keys}</span></div>`;
-  const or = ' <span style="opacity:.4;font-family:Rajdhani,sans-serif">or</span> ';
+  const or = ' <span style="opacity:.75;font-family:Rajdhani,sans-serif">or</span> ';
   const left = '<h3>Keyboard + Mouse</h3>' + k('Move', 'W A S D' + or + 'ARROWS') + k('Attack (hold it down)', 'X' + or + 'J' + or + 'CLICK')
     + k('Dodge', 'SPACE' + or + 'SHIFT') + k('Skills', '1 &nbsp; 2 &nbsp; 3 &nbsp; 4 &nbsp; 5') + k('Awakening, when the purple bar is full', 'R')
     + k('Arise a fallen shadow (stand on the wisp)', 'E') + k('Healing potion', 'F') + k('Pause', 'ESC' + or + 'P') + k('Change aim mode', 'M') + k('Pick a reward between waves', '1 &nbsp; 2 &nbsp; 3')
@@ -273,15 +273,15 @@ function tabControls() {
   const numbersText = { on:'Numbers rise from every hit.', off:'No damage numbers; messages such as PERFECT DODGE still show.' }[settings.numbers]; // Damage numbers: on or off
   const rumbleText = { on:'The controller rumbles on big hits.', off:'No rumble.' }[settings.rumble]; // Controller rumble: on or off
   const right = '<h3>Touch</h3>' + k('Move and aim', 'LEFT STICK') + k('Attack (hold it down)', '⚔️') + k('Dodge', '🏃') + k('Skills', '💨 🗡️ 👑 ☠️') + k('Awakening', '👁️') + k('Healing potion', '✚') + k('Arise a fallen shadow', 'ARISE BUTTON') + (v3 ? k('Turn the camera', shoulder ? 'ONE FINGER' : 'TWO FINGERS') : '')
-    + '<h3>Settings</h3>' + (isMobile ? '' : `<div class="stat-row"><span class="stat-name">Aim</span><button class="sys-btn" data-act="aim">${settings.aim.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${aimText}</div>`)
-    + `<div class="stat-row"><span class="stat-name">Hunter look</span><button class="sys-btn" data-act="look">${settings.hunter === 'classic' ? 'CLASSIC' : 'NEW'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${settings.hunter === 'classic' ? 'The original stick-figure hunter.' : 'The hunter with a full body.'}</div>`
-    + (v3 ? `<div class="stat-row"><span class="stat-name">Camera</span><button class="sys-btn" data-act="view">${shoulder ? 'SHOULDER' : 'HIGH'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shoulder ? 'Close behind the hunter. It turns with the fight.' : 'From above, as always.'}</div>` : '')
-    + `<div class="stat-row"><span class="stat-name">Screen shake</span><button class="sys-btn" data-act="shake">${settings.shake.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${shakeText}</div>`
-    + `<div class="stat-row"><span class="stat-name">Screen flashes</span><button class="sys-btn" data-act="flashes">${settings.flashes.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${flashText}</div>`
-    + `<div class="stat-row"><span class="stat-name">Damage numbers</span><button class="sys-btn" data-act="numbers">${settings.numbers.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${numbersText}</div>`
-    + `<div class="stat-row"><span class="stat-name">Controller rumble</span><button class="sys-btn" data-act="rumble">${settings.rumble.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.45);padding:4px 0 8px">${rumbleText}</div>`
+    + '<h3>Settings</h3>' + (isMobile ? '' : `<div class="stat-row"><span class="stat-name">Aim</span><button class="sys-btn" data-act="aim">${settings.aim.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${aimText}</div>`)
+    + `<div class="stat-row"><span class="stat-name">Hunter look</span><button class="sys-btn" data-act="look">${settings.hunter === 'classic' ? 'CLASSIC' : 'NEW'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${settings.hunter === 'classic' ? 'The original stick-figure hunter.' : 'The hunter with a full body.'}</div>`
+    + (v3 ? `<div class="stat-row"><span class="stat-name">Camera</span><button class="sys-btn" data-act="view">${shoulder ? 'SHOULDER' : 'HIGH'}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${shoulder ? 'Close behind the hunter. It turns with the fight.' : 'From above, as always.'}</div>` : '')
+    + `<div class="stat-row"><span class="stat-name">Screen shake</span><button class="sys-btn" data-act="shake">${settings.shake.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${shakeText}</div>`
+    + `<div class="stat-row"><span class="stat-name">Screen flashes</span><button class="sys-btn" data-act="flashes">${settings.flashes.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${flashText}</div>`
+    + `<div class="stat-row"><span class="stat-name">Damage numbers</span><button class="sys-btn" data-act="numbers">${settings.numbers.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${numbersText}</div>`
+    + `<div class="stat-row"><span class="stat-name">Controller rumble</span><button class="sys-btn" data-act="rumble">${settings.rumble.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${rumbleText}</div>`
     + slider('music', 'Music') + slider('sfx', 'Sound effects')
-    + '<h3>Good to know</h3><div style="font-size:13px;color:rgba(255,255,255,0.55);line-height:1.6">Keep moving: standing still makes every hit hurt more.<br>Your shadows only fight while you do.<br>The third slash in a row is the big one.<br>Near an enemy the hunter faces it on his own: move to circle it, or step back.<br>Dodge an attack at the last moment, then attack: that is a Counter.</div>';
+    + '<h3>Good to know</h3><div style="font-size:13px;color:rgba(255,255,255,0.7);line-height:1.6">Keep moving: standing still makes every hit hurt more.<br>Your shadows only fight while you do.<br>The third slash in a row is the big one.<br>Near an enemy the hunter faces it on his own: move to circle it, or step back.<br>Dodge an attack at the last moment, then attack: that is a Counter.</div>';
   return `<div class="two-col"><div>${left}</div><div>${right}</div></div>`;
 }
 
@@ -293,7 +293,7 @@ function tabArmory() {
       ${cur ? '<span class="grade" style="color:#ffcc00">EQUIPPED</span>' : owned ? '' : `<button class="sys-btn gold" data-act="weapon" ${next && player.gold >= w.cost ? '' : 'disabled'}>◈ ${fmtNum(w.cost)}</button>`}</div>`;
   });
   const pc = potionCost();
-  h += `<h3>Supplies</h3><div class="shop-item" style="color:#ff7788"><div class="s-ico"></div><div class="s-body"><div class="s-name">Healing Potion <span style="opacity:.5">(${player.potions}/5)</span></div><div class="s-desc">Restores 40% HP. Press F in a gate.</div></div>
+  h += `<h3>Supplies</h3><div class="shop-item" style="color:#ff7788"><div class="s-ico"></div><div class="s-body"><div class="s-name">Healing Potion <span style="opacity:.8">(${player.potions}/5)</span></div><div class="s-desc">Restores 40% HP. Press F in a gate.</div></div>
     <button class="sys-btn gold" data-act="potion" ${player.potions < 5 && player.gold >= pc ? '' : 'disabled'}>◈ ${fmtNum(pc)}</button></div>`;
   return h + gearSection();
 }
