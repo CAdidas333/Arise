@@ -103,6 +103,14 @@ const checks = {
     ok(!!api.nearRemnant(), 'the shadow beside the hunter is out of his reach after the floor shrank');
     ok(at('remnants[2].x') === 100 && at('remnants[2].y') === 50, 'a shadow that was inside already was moved');
   },
+  // XP Earned counts what the hunter was really given, with the chain bonus the fight shows
+  'XP Earned on the end screen'() {
+    enter(1, 'e_gate'); empty();
+    const xp = () => at('(() => { let t = player.xp; for (let l = 1; l < player.level; l++) t += xpNeed(l); return t; })()'), plain = at('GATE_DEFS[0].enemies[0].xp'), was = xp();
+    for (let i = 0; i < 20; i++) at('(() => { const e = makeEnemy(GATE_DEFS[0].enemies[0], 300, 0); enemies.push(e); killEnemy(e); })()');
+    ok(xp() - was > plain*20, 'a chain of kills gave no bonus XP, so this proves nothing');
+    ok(at('run.xp') === xp() - was, `XP Earned says ${at('run.xp')}, but the hunter was given ${xp() - was}`);
+  },
 };
 
 let bad = 0;

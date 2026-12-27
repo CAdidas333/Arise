@@ -49,8 +49,7 @@ function killEnemy(e, o = {}) {
   spawnBurst(e.x, e.y, e.color, e.isBoss ? 80 : 20, e.isBoss ? 700 : 340);
   spawnBurst(e.x, e.y, '#ffffff', 6, 200); smoke(e.x, e.y, '#110818', e.isBoss ? 16 : 4, e.size);
   ring(e.x, e.y, e.color, e.size*0.5, e.size*(e.isBoss ? 6 : 2.6), e.isBoss ? 0.8 : 0.3, e.isBoss ? 10 : 3);
-  playerGainXp(e.xp);
-  run.xp += e.xp; run.kills++; questProgress.kills++; highScores.totalKills++;
+  run.xp += playerGainXp(e.xp); run.kills++; questProgress.kills++; highScores.totalKills++;
   const flee = e.kind === 'flee'; // a Gilded Goblin, caught
   if (flee && dungeon && dungeon.rift) dungeon.rift.caught++;
   const sn = e.isBoss ? e.def.name : (e.baseName || e.def.name); if (!flee) player.slain[sn] = (player.slain[sn] || 0) + 1; // the Hunter's Record: an elite counts under its base name; a Gilded Goblin is no Record entry

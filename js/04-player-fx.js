@@ -52,9 +52,10 @@ function gainUlt(n) {
   if (player.ult >= 100) { toast(isMobile ? 'AWAKENING READY' : 'AWAKENING READY — PRESS R', 'purple', 2200); say('awakening_ready'); playSfx('boon'); }
 }
 
-function playerGainXp(amount) {
+function playerGainXp(amount) { // returns what was really given, chain bonus included
   const multi = 1 + Math.min(comboCount, 50) * 0.02; // combo XP bonus
-  player.xp += Math.floor(amount * multi);
+  const got = Math.floor(amount * multi);
+  player.xp += got;
   let leveled = false, gotSp = 0, rankUp = null;
   while (player.xp >= player.xpToNext) {
     player.xp -= player.xpToNext;
@@ -81,6 +82,7 @@ function playerGainXp(amount) {
     if (player.level > highScores.bestLevel) highScores.bestLevel = player.level;
     saveGame();
   }
+  return got;
 }
 
 // ================================================================
