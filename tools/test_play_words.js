@@ -113,5 +113,22 @@ for (const call of TABS_SEEN) for (const x of texts(at(call))) ok(x.px >= 11, `$
   const side = get('.touch .toast', 'max-width', ['landscape', 'min-width']); ok(side && +side.match(/- (\d+)px/)[1] >= 560, 'on a tablet held sideways a wide message reaches the health bars'); // the bars end 280 in from the left
 }
 
+// 5. a tapped tab brings its page up to just under the tab row on a phone; spending a point there, and any tap on a tablet, moves nothing
+for (const phone of [true, false]) {
+  const real = vm.createContext, clicks = [], els = {}, menu = { scrollTop:0, addEventListener:(t, f) => { if (t === 'click') clicks.push(f); } };
+  vm.createContext = box => { const soak = box.document, put = o => new Proxy(o, { get:(t, k) => k in t ? t[k] : soak[k] });
+    els['system-menu'] = put(menu); els['sys-main'] = put({ getBoundingClientRect:() => ({ top:643 - menu.scrollTop }) }); els['sys-tabs'] = put({ parentElement:{ offsetHeight:162 } }); // the sizes measured at 360 x 560
+    box.getComputedStyle = () => phone ? { position:'sticky', top:'-56px' } : { position:'static', top:'auto' }; box.navigator = { userAgent:'iPhone' };
+    box.document = put({ getElementById:id => els[id] || soak }); return real(box); };
+  let g; try { g = createGame(); } finally { vm.createContext = real; }
+  const run = e => vm.runInContext(e, g.ctx), tap = dataset => { const el = { dataset }; for (const f of clicks) f({ detail:1, target:{ closest:() => el } }); };
+  g.api.player = g.api.createPlayer('TabBot'); run(`gameState = 'HUB'; player.statPoints = 3`);
+  tap({ act:'tab', v:'gates' }); ok(run('menuTab') === 'gates', 'the tab tap did not open GATES');
+  ok(menu.scrollTop === (phone ? 537 : 0), `${phone ? 'phone: a tapped tab leaves its page below the screen' : 'tablet: a tapped tab moved the menu'} (scrolled to ${menu.scrollTop})`);
+  menu.scrollTop = 700; tap({ act:'stat', v:'STR' }); ok(run('player.statPoints') === 2 && menu.scrollTop === 700, 'spending a point moved the page');
+}
+ok(last(s => s === '.sys-header', 'position', '@media (max-width: 768px)') === 'sticky', 'the tab row does not stay on a phone\'s screen');
+ok(last(s => s === '.sys-header', 'position') === null, 'the tab row became sticky on wide screens too');
+
 if (bad.length) { for (const b of bad.slice(0, 30)) console.log('FAIL ' + b); process.exit(1); }
 console.log('PASS ' + checked);

@@ -139,13 +139,19 @@ function devDown() {
 window.devBoost = () => { if (player) { devBoost(); if (gameState === 'HUB') renderSystemMenu(); } };
 window.devDown = () => { if (player) { devDown(); if (gameState === 'HUB') renderSystemMenu(); } };
 
+// On a phone the hunter card fills the screen, so a tapped tab brings its page up to just under the tab row (the row is sticky only there, see index.html).
+// Only a tapped tab does this: spending a point or buying redraws the page too, and must not move it.
+function showTabPage() {
+  const head = $('sys-tabs').parentElement, st = getComputedStyle(head); if (st.position !== 'sticky') return;
+  $('system-menu').scrollTop += $('sys-main').getBoundingClientRect().top - (parseFloat(st.top) + head.offsetHeight);
+}
 $('system-menu').addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || gameState !== 'HUB') return;
   if (e.detail > 1 && el.dataset.act.startsWith('gear-')) return; // the list re-renders under the pointer: a double click must not sell or equip the next item too
   if (tooSoon() && ['gate', 'endless', 'rift', 'gate-go'].includes(el.dataset.act)) return; // just back from a gate: a double tap on RETURN must not enter another or spend the rift
   const v = el.dataset.v;
   switch (el.dataset.act) {
-    case 'tab': menuTab = v; gateAsk = null; nickEdit = -1; playSfx('ui'); break;
+    case 'tab': menuTab = v; gateAsk = null; nickEdit = -1; playSfx('ui'); renderSystemMenu(); showTabPage(); return;
     case 'nick': nickEdit = +v; break;
     case 'nick-ok': saveNick(+v); break;
     case 'nick-clear': { const s = player.shadows[+v]; if (s) s.nick = ''; nickEdit = -1; saveGame(); break; }

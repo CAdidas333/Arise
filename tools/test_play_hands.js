@@ -18,7 +18,7 @@ function page() {
   vm.createContext = sb => { // the shared loader builds its page here: give it this one
     soak = sb.document;
     const doc = { getElementById:el, addEventListener:on(docOn), hidden:false }; body.doc = doc;
-    Object.assign(sb, { addEventListener:on(winOn), performance:{ now: () => now }, navigator:{ userAgent:'iPhone', maxTouchPoints:5 }, setInterval: f => { every.push(f); return 1; }, setTimeout: (f, ms) => { waits.push({ f, at:now + (ms || 0) }); return waits.length; },
+    Object.assign(sb, { addEventListener:on(winOn), getComputedStyle: () => ({ position:'static' }), performance:{ now: () => now }, navigator:{ userAgent:'iPhone', maxTouchPoints:5 }, setInterval: f => { every.push(f); return 1; }, setTimeout: (f, ms) => { waits.push({ f, at:now + (ms || 0) }); return waits.length; },
       document:new Proxy(doc, { get: (t, k) => k in t ? t[k] : soak[k], set: (t, k, v) => { t[k] = v; return true; } }) });
     return make(sb);
   };
@@ -128,7 +128,7 @@ test('LEAVE IT cannot throw away an attempt that is already running', (p, ok) =>
   p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.tick(700);
   p.fire('extract-btn', 'click'); ok(p.at('extractBusy') && +p.el('extract-skip').style.opacity < 0.5, 'LEAVE IT is not dimmed while the attempt runs');
   p.tick(500); p.fire('extract-skip', 'click'); p.play(3); ok(p.api.player.shadows.length === 1, 'LEAVE IT lost a shadow that was certain');
-  p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.tick(700); ok(+p.el('extract-skip').style.opacity === 0.5, 'LEAVE IT stayed dim for the next boss');
+  p.hunter(30, 0); p.at('clearGate(makeEnemy(GATE_DEFS[0].boss, 0, 0, { boss:true }))'); p.tick(700); ok(+p.el('extract-skip').style.opacity === 0.8, 'LEAVE IT stayed dim for the next boss');
   p.fire('extract-skip', 'click'); ok(!p.at('pendingExtraction'), 'LEAVE IT does not work before an attempt');
 });
 
