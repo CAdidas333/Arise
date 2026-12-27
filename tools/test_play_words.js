@@ -77,5 +77,32 @@ for (const call of TABS_SEEN) for (const x of texts(at(call))) ok(x.px >= 11, `$
   for (const f of ['js/11-render-world.js', 'js/12-render-fx.js', 'js/12b-overlay.js', '3d/render3d.js']) for (const m of fs.readFileSync(path.join(ROOT, f), 'utf8').match(/ctx\.font = '[^']*?\d+px/g) || []) ok(parseFloat(m.match(/(\d+)px/)[1]) >= 11, `${f}: ${m}`);
 }
 
+// 3. words that name a key: a touch player is told what to tap, and a desktop player still reads the keys. The same screens on both.
+{
+  const real = vm.createContext, said = {}; let els;
+  const gameOn = ua => { // a page whose elements remember their words, on a device with this name
+    vm.createContext = box => { const soak = box.document; els = {}; if (ua) box.navigator = { userAgent:ua };
+      box.document = new Proxy({ getElementById:id => els[id] || (els[id] = new Proxy({}, { get:(t, k) => k in t ? t[k] : soak[k] })) }, { get:(t, k) => k in t ? t[k] : soak });
+      return real(box); };
+    try { return createGame(); } finally { vm.createContext = real; } };
+  for (const [who, ua] of [['touch', 'iPhone'], ['desk', null]]) {
+    const g = gameOn(ua), run = e => vm.runInContext(e, g.ctx), w = said[who] = {};
+    ok(run('isMobile') === (who === 'touch'), who + ': the test page is not the kind it says');
+    g.api.player = g.api.createPlayer('KeyBot'); g.api.resetWorld();
+    w.title = els['title-prompt'] && typeof els['title-prompt'].textContent === 'string' ? els['title-prompt'].textContent : page.match(/id="title-prompt">([^<]+)/)[1];
+    w.shadows = run('tabShadows()'); w.armory = run('tabArmory()'); w.tree = run('tabTree()'); w.controls = run('tabControls()');
+    run('__t = []; toast = t => __t.push(t); while (player.level < 10) playerGainXp(player.xpToNext - player.xp)'); w.skill = run('__t.filter(t => /^NEW SKILL/.test(t)).join()');
+    g.api.startDungeon(g.api.GATE_DEFS[0]); run('run.boons[BOONS[0].id] = 1; showBoons()'); w.cards = els['boon-cards'].innerHTML;
+  }
+  const t = said.touch, d = said.desk;
+  ok(!/press/i.test(t.shadows) && /tap <b[^>]*>ARISE<\/b>/.test(t.shadows), 'touch SHADOWS: ' + t.shadows.slice(-260, -100)); ok(/press <b[^>]*>E<\/b> to say the word/.test(d.shadows), 'desktop SHADOWS lost the E key');
+  ok(!/Press F/.test(t.armory) && /Tap the red ✚/.test(t.armory), 'touch ARMORY: the potion names a key'); ok(/Restores 40% HP\. Press F in a gate\./.test(d.armory), 'desktop ARMORY lost the F key');
+  ok(!/\[[1-5R]\]/.test(t.tree), 'touch SKILL TREE shows key numbers'); ok(/\[1\]/.test(d.tree) && /\[R\]/.test(d.tree), 'desktop SKILL TREE lost its keys');
+  ok(!/\[ \d \]/.test(t.cards) && /b-name/.test(t.cards), 'touch reward cards show key numbers'); ok(/\[ 1 \]/.test(d.cards) && /\[ 3 \]/.test(d.cards), 'desktop reward cards lost their keys');
+  ok(/NEW SKILL/.test(t.skill) && !/\[/.test(t.skill), 'touch NEW SKILL message shows a key: ' + t.skill); ok(/\[\d\]/.test(d.skill), 'desktop NEW SKILL message lost its key');
+  ok(t.title === 'TAP TO BEGIN', 'touch title says ' + t.title); ok(d.title === 'TAP OR PRESS ENTER TO BEGIN', 'desktop title says ' + d.title);
+  ok(t.controls.indexOf('<h3>Touch</h3>') < t.controls.indexOf('<h3>Keyboard'), 'touch CONTROLS starts with the keyboard'); ok(d.controls.indexOf('<h3>Keyboard') < d.controls.indexOf('<h3>Touch</h3>'), 'desktop CONTROLS changed its order');
+}
+
 if (bad.length) { for (const b of bad.slice(0, 30)) console.log('FAIL ' + b); process.exit(1); }
 console.log('PASS ' + checked);

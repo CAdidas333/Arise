@@ -207,7 +207,7 @@ function tabTree() {
     h += '</div>';
   });
   h += '</div><h3>Active Skills</h3>';
-  SKILL_DEFS.forEach(s => { const u = player.level >= s.unlockLevel; h += `<div class="stat-row" style="opacity:${u ? 1 : 0.75}"><span class="stat-name">${s.icon} ${s.name} <span style="opacity:.9">[${s.key}]</span></span><span class="stat-value" style="font-size:11px;font-family:Rajdhani,sans-serif;letter-spacing:1px">${u ? s.desc : `Unlocks Lv.${s.unlockLevel}`}</span></div>`; });
+  SKILL_DEFS.forEach(s => { const u = player.level >= s.unlockLevel; h += `<div class="stat-row" style="opacity:${u ? 1 : 0.75}"><span class="stat-name">${s.icon} ${s.name}${isMobile ? '' : ` <span style="opacity:.9">[${s.key}]</span>`}</span><span class="stat-value" style="font-size:11px;font-family:Rajdhani,sans-serif;letter-spacing:1px">${u ? s.desc : `Unlocks Lv.${s.unlockLevel}`}</span></div>`; });
   return h;
 }
 
@@ -218,7 +218,7 @@ function tabShadows() {
   const nLegion = roles.filter(r => r.role === 'legion').length;
   const nReserve = roles.filter(r => r.role === 'reserve').length;
   let h = `<h3>Shadow Army — ${nEscort} escort · ${nLegion} answer the call · ${nReserve} in reserve</h3>`;
-  if (!ranked.length) return h + '<div style="color:rgba(255,255,255,0.7);font-size:14px;line-height:1.7">No shadows extracted yet.<br>Slain enemies sometimes leave a shadow behind — stand over it and press <b style="color:#bb88ff">E</b> to say the word.<br>Bosses can always be extracted. You get three attempts.</div>';
+  if (!ranked.length) return h + '<div style="color:rgba(255,255,255,0.7);font-size:14px;line-height:1.7">No shadows extracted yet.<br>Slain enemies sometimes leave a shadow behind — ' + (isMobile ? 'walk to it and tap <b style="color:#bb88ff">ARISE</b>.' : 'stand over it and press <b style="color:#bb88ff">E</b> to say the word.') + '<br>Bosses can always be extracted. You get three attempts.</div>';
   h += '<div class="two-col shadow-list">';
   roles.forEach(({ shadow: s, role }) => {
     const i = player.shadows.indexOf(s), naming = i === nickEdit; // each shadow can be named; a name sits over what it was
@@ -282,7 +282,7 @@ function tabControls() {
     + `<div class="stat-row"><span class="stat-name">Controller rumble</span><button class="sys-btn" data-act="rumble">${settings.rumble.toUpperCase()}</button></div><div style="font-size:12px;color:rgba(255,255,255,0.7);padding:4px 0 8px">${rumbleText}</div>`
     + slider('music', 'Music') + slider('sfx', 'Sound effects')
     + '<h3>Good to know</h3><div style="font-size:13px;color:rgba(255,255,255,0.7);line-height:1.6">Keep moving: standing still makes every hit hurt more.<br>Your shadows only fight while you do.<br>The third slash in a row is the big one.<br>Near an enemy the hunter faces it on his own: move to circle it, or step back.<br>Dodge an attack at the last moment, then attack: that is a Counter.</div>';
-  return `<div class="two-col"><div>${left}</div><div>${right}</div></div>`;
+  return `<div class="two-col"><div>${isMobile ? right : left}</div><div>${isMobile ? left : right}</div></div>`; // a touch player's own controls come first
 }
 
 function tabArmory() {
@@ -293,7 +293,7 @@ function tabArmory() {
       ${cur ? '<span class="grade" style="color:#ffcc00">EQUIPPED</span>' : owned ? '' : `<button class="sys-btn gold" data-act="weapon" ${next && player.gold >= w.cost ? '' : 'disabled'}>◈ ${fmtNum(w.cost)}</button>`}</div>`;
   });
   const pc = potionCost();
-  h += `<h3>Supplies</h3><div class="shop-item" style="color:#ff7788"><div class="s-ico"></div><div class="s-body"><div class="s-name">Healing Potion <span style="opacity:.8">(${player.potions}/5)</span></div><div class="s-desc">Restores 40% HP. Press F in a gate.</div></div>
+  h += `<h3>Supplies</h3><div class="shop-item" style="color:#ff7788"><div class="s-ico"></div><div class="s-body"><div class="s-name">Healing Potion <span style="opacity:.8">(${player.potions}/5)</span></div><div class="s-desc">Restores 40% HP. ${isMobile ? 'Tap the red ✚ in a gate.' : 'Press F in a gate.'}</div></div>
     <button class="sys-btn gold" data-act="potion" ${player.potions < 5 && player.gold >= pc ? '' : 'disabled'}>◈ ${fmtNum(pc)}</button></div>`;
   return h + gearSection();
 }

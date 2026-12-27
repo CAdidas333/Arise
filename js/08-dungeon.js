@@ -346,7 +346,7 @@ function showBoons() {
   if (!picks.length) { dungeon.state = 'fight'; dungeon.wait = 1.2; say('wave_clear'); return; }
   dungeon.state = 'boon';
   dungeon.picks = picks;
-  $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${run.boons[b.id] ? `OWNED ×${run.boons[b.id]} · ` : ''}[ ${i+1} ]</div></div>`).join('');
+  $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${[run.boons[b.id] ? `OWNED ×${run.boons[b.id]}` : '', isMobile ? '' : `[ ${i+1} ]`].filter(Boolean).join(' · ')}</div></div>`).join('');
   show('boon-overlay', 'flex'); holdTaps(); playSfx('boon'); say('reward'); mouse.down = false;
 }
 function chooseBoon(i) {

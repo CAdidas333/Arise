@@ -68,7 +68,7 @@ function playerGainXp(amount) { // returns what was really given, chain bonus in
       rankUp = r; say('rank_'+r.toLowerCase(), true);
       player.rank = r; flash('#8844ff', 0.6); spawnBurst(player.x, player.y, COLORS.accent, 50, 420);
     }
-    SKILL_DEFS.forEach(s => { if (player.level === s.unlockLevel && s.unlockLevel > 1) { toast(`NEW SKILL: ${s.name} [${s.key}]`, 'blue', 3200); say('skill_unlocked'); } });
+    SKILL_DEFS.forEach(s => { if (player.level === s.unlockLevel && s.unlockLevel > 1) { toast(`NEW SKILL: ${s.name}${isMobile ? '' : ` [${s.key}]`}`, 'blue', 3200); say('skill_unlocked'); } });
     if (player.level === ENDLESS.reqLevel) { toast('NEW GATE: DEMON CASTLE — ENDLESS', 'purple', 3500); say('new_gate'); }
   }
   if (leveled) {

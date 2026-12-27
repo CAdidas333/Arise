@@ -431,6 +431,7 @@ $('vol-sfx-pause').addEventListener('input', e => { settings.sfx = e.target.valu
 ['vol-music-pause','vol-sfx-pause'].forEach(id => $(id).addEventListener('change', saveGame));
 
 function setupTitle() {
+  if (isMobile) $('title-prompt').textContent = 'TAP TO BEGIN';
   const d = readSave();
   if (!d || !d.name) return;
   show('title-continue'); $('title-prompt').style.display = 'none';
