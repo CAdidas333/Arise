@@ -33,7 +33,8 @@ function initAudio() {
   loadMusic();
   // Timers lag in a background tab and the clock stops while suspended: re-check the moment audio runs or the tab is seen again
   AC.onstatechange = () => { if (AC.state === 'running') musicTick(); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) musicTick(); });
+  // Out of sight, out of hearing: another app or a locked phone silences every screen, not only a fight. Seen again it comes back, but a paused game waits for RESUME
+  document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend(); else { if (!paused) AC.resume(); musicTick(); } });
 }
 
 // o: { type, f, f2, dur, vol, t, a, lp, lp2, q, rev, dest }
