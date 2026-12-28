@@ -4,6 +4,9 @@
 // painted floors, and the material that lays them on in world units. Nothing here runs during play except on entering a gate. It has its own seeded generator.
 // Art rule: joints, chips, veins and cracks only. No signs, no crossing marks, no figures.
 
+// A torch too far off to reach a pixel is skipped there instead of being worked out and multiplied by nothing: the same picture, sooner
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, 'if ( directLight.visible ) RE_Direct( directLight');
+
 const STONE_TILE = 256; // one wall texture covers this many world units each way
 const COLUMN_TILE = 100; // and one column texture: four blocks of 25. A shaft is 50 tall in the high view and 125 in the shoulder view, so whole blocks fit it in both
 
@@ -243,7 +246,7 @@ const Stone3D = (function () {
             if (i >= uWarnN) break; vec4 a = uWarnA[i]; vec2 d = vStone.xz - a.xy; float t = clamp(dot(d, a.zw), 0.0, uWarnB[i].x); calm = min(calm, smoothstep(6.0, 70.0, length(d - a.zw * t) - uWarnB[i].y)); }
           vec3 hotC = (vec3(0.30, 0.022, 0.004) * hotK + vec3(0.34, 0.075, 0.008) * smoothstep(0.45, 1.1, hotR)) * uHot * mix(0.06, 1.0, calm); diffuseColor.rgb *= 1.0 - 0.9 * hotK;
           float big = sNoise(vStone.xz / 170.0), near = 1.0 - smoothstep(140.0, 420.0, length(vViewPosition)); diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
-          if (near > 0.0) diffuseColor.rgb *= 1.0 + near * (0.34 * (sNoise(vStone.xz * 1.9) - 0.5) + 0.26 * (sNoise(vStone.xz * 4.7 + 9.0) - 0.5)); // close to the camera the picture is stretched: grain of its own keeps it crisp`)
+          if (near > 0.0) diffuseColor.rgb *= 1.0 + near * 0.5 * (sNoise(vStone.xz * 2.7) - 0.5); // close to the camera the picture is stretched: grain of its own keeps it crisp`)
         .replace('#include <normal_fragment_maps>', stone ? '#ifdef TANGENTSPACE_NORMALMAP\n vec3 mapN = texture2D(normalMap, vUv, min(vLedge, 1.0) * 4.0).xyz * 2.0 - 1.0; mapN.xy *= normalScale; normal = perturbNormal2Arb(-vViewPosition, normal, mapN, faceDirection);\n#endif' : '#include <normal_fragment_maps>')
         .replace('#include <roughnessmap_fragment>', stone ? '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, gilt);' : '#include <roughnessmap_fragment>')
         .replace('#include <emissivemap_fragment>', stone ? '#include <emissivemap_fragment>' : '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * (0.6 + 0.6 * big);')

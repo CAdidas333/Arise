@@ -381,6 +381,15 @@ function hidePilaster(s, off) {
   }
 }
 
+// Solid walls are drawn the nearest first, so the stone they hide is never worked out; one that is fading comes after them, over what it shows
+function sortWalls3D() {
+  const cx = camera3D.position.x, cz = camera3D.position.z;
+  for (const wm of wallMeshes) {
+    const u = wm.userData; if (u.nx === undefined) continue;
+    const dx = Math.max(0, Math.abs(cx - wm.position.x) - u.hw), dz = Math.max(0, Math.abs(cz - wm.position.z) - u.hd);
+    wm.renderOrder = u.top.renderOrder = u.off || wm.material.opacity < 0.9 ? 0 : -6 + Math.min(1, Math.hypot(dx, dz) / 6000);
+  }
+}
 // Cutaway so tall walls never hide the hunter. step: how much of the way each wall fades this frame
 function fadeWalls3D(step) {
   const cx = camera3D.position.x, cz = camera3D.position.z, tcx = cx - player.x, tcz = cz - player.y;
@@ -433,7 +442,7 @@ function rebuildFloorAndWalls(w, h, line) {
   floorMesh = new THREE.Mesh(Light3D.bakeGeometry(fg, 0, 0, 0), floorMaterial); floorMesh.receiveShadow = true; floorGroup.add(floorMesh);
   if (floorTexture) floorTexture.repeat.set(w / 384, h / 384);
 
-  const wallMat = new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity: 0.65 }), wallH = 5, t = 3; // the line of light at the foot of the walls marks the edge of the floor
+  const wallMat = new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity: 0.3 }), wallH = 3, t = 3; // the line of light at the foot of the walls marks the edge of the floor
   for (const [bw, bh, bd, px, py, pz] of [[w, wallH, t, 0, wallH / 2, -hh], [w, wallH, t, 0, wallH / 2, hh], [t, wallH, h, -hw, wallH / 2, 0], [t, wallH, h, hw, wallH / 2, 0]]) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wallMat);
     m.position.set(px, py, pz); floorGroup.add(m); wallMeshes.push(m);
@@ -490,8 +499,9 @@ function buildStoneWalls(segs) {
   const id = gateId3D(), look = Light3D.look, WH = WALL_H;
   for (const s of segs) {
     const { x, z, bw, bd, nx, nz } = s, along = nx ? bd : bw, n = Math.max(1, Math.ceil(along / 55)), sx = nx ? 1 : n, sz = nx ? n : 1, way = nx ? 2 : 1;
-    const g = Stone3D.blocks([[0, -WH / 2, 0, bw, WH, bd, 0, 0, true], [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true, way], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true, way]], sx, 3, sz);
-    { const n = g.attributes.normal, l = g.attributes.aLedge; for (let i = 0; i < l.count; i++) if (!l.getX(i) && Math.abs(nx ? n.getZ(i) : n.getX(i)) > 0.9) l.setX(i, 3); } // the ends, seen beside a doorway: the wall's own picture is cut there and read as a black slot
+    const g = Stone3D.blocks([...(along > 80 ? [-1, 1].map(e => [nx ? 0 : e * (along / 2 - 15), -WH / 2, nx ? e * (along / 2 - 15) : 0, nx ? bw + 1.6 : 30.4, WH, nx ? 30.4 : bd + 1.6, 0, 0, true, 3]) : []),
+      [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true, way], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true, way], [0, -WH / 2, 0, bw, WH, bd, 0, 0, true]], sx, 3, sz); // each end is a pier of dressed blocks: at a doorway the wall's own picture was cut to a strip there, and in gate E that strip was one black joint
+    { const n = g.attributes.normal, l = g.attributes.aLedge; for (let i = 0; i < l.count; i++) if (!l.getX(i) && Math.abs(nx ? n.getZ(i) : n.getX(i)) > 0.9) l.setX(i, 3); }
     g.parameters = { width: bw, height: WH, depth: bd }; Light3D.bakeGeometry(g, x, WH / 2 + 8, z);
     const mat = Stone3D.material(id, look, isHigh(), 'wall'), wm = new THREE.Mesh(g, mat);
     wm.position.set(x, WH / 2, z); wm.receiveShadow = true;
@@ -1731,7 +1741,7 @@ function stepCamera3D(dt) {
   }
   viewYaw = view3D.yaw;
   raiseWalls(k);
-  fadeWalls3D(Math.min(1, dt * 8));
+  fadeWalls3D(Math.min(1, dt * 8)); sortWalls3D();
 }
 
 // One picture: with the glow on HIGH, plainly on LOW. If the glow fails the page goes to LOW and this very frame is drawn again
@@ -1816,6 +1826,7 @@ function draw() {
     if (L3) rebuildLayout3D(curLine); else rebuildFloorAndWalls(curArenaW, curArenaH, curLine);
     raiseWalls(smooth01(view3D.mix)); // new walls start low and solid: in the shoulder view they stand right from the first frame
     if (view3D.mix > 0.5) fadeWalls3D(1);
+    sortWalls3D();
     if (isHigh()) Light3D.settle(player.x, player.y, clk);
   }
   stepLight3D(dt, clk, curW, curH, curDPR);

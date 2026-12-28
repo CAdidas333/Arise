@@ -129,8 +129,8 @@ if (!only) {
   if (only === 9) for (const where of ['play', 'hub']) {
     const p = page(); p.at(`globalThis.dead = new Set(); globalThis.seen = new Set(); { const d = THREE.Texture.prototype.dispose; THREE.Texture.prototype.dispose = function () { dead.add(this); return d.call(this); }; }
       globalThis.note = () => scene.traverse(o => { const m = o.material; if (m && m.map && m.normalMap) for (const k of ['map', 'normalMap', 'roughnessMap']) seen.add(m[k]); if (m && m.map && m.map.image && m.map.image.width === 64 && m.map.isDataTexture) globalThis.coarse = true; });`);
-    for (let g = 0; g < 6; g++) { p.at(`startDungeon(GATE_DEFS[${g}])`); p.frames(2, 16); p.at('note()'); ok(p.at('[...seen].filter(t => !dead.has(t)).length') <= 6, '9. HIGH keeps the stone of more than two gates'); }
-    ok(p.at('seen.size') === 18, '9. expected three fine textures from each gate, saw ' + p.at('seen.size')); ok(!p.at('globalThis.coarse'), '9. HIGH made the coarse stone as well');
+    for (let g = 0; g < 6; g++) { p.at(`startDungeon(GATE_DEFS[${g}])`); p.frames(2, 16); p.at('note()'); ok(p.at('[...seen].filter(t => !dead.has(t)).length') <= 12, '9. HIGH keeps the stone of more than two gates'); }
+    ok(p.at('seen.size') === 36, '9. expected six fine textures from each gate (three for its walls, three for its columns), saw ' + p.at('seen.size')); ok(!p.at('globalThis.coarse'), '9. HIGH made the coarse stone as well');
     if (where === 'hub') { p.at("gameState = 'HUB'; globalThis.shown = 0; { const r = renderer.render; renderer.render = function (s, c) { s.traverseVisible(o => { if (o.isMesh || o.isLight) shown++; }); return r.call(this, s, c); }; }"); p.frames(2, 16); ok(p.at('shown') === 0, `9. the hub draws ${p.at('shown')} things of the last room`); }
     p.at("settings.graphics = 'low'"); p.frames(2, 16); ok(p.at('[...seen].every(t => dead.has(t))'), `9. fine stone is left after LOW was picked in the ${where}`);
     p.at("startDungeon(GATE_DEFS[1])"); p.frames(2, 16); ok(!p.errors.length, '9. the page reported: ' + p.errors[0]);
