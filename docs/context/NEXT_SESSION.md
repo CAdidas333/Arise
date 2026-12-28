@@ -46,7 +46,7 @@ card Houston with the frames, then `git branch -f main v18-world && git push ori
 22. **(New 12-25) Hit something.** The sword cut is a broad blade of light and the enemy rocks back. Too much or not enough? Say so. CONTROLS, Screen flashes, LOW or OFF makes the cut calmer.
 
 ## Ranked next actions
-0. Nothing is queued or in flight. F38 and F40 (how the camera and the sword hits feel, frame rate on a real phone) wait for a person to play.
+0. **In flight: the big 3D look (V19), a cloud run started 2026-12-27 about 19:30 on Chris's typed word.** Brief `docs/briefs/v19-3d-look.md`, branch `cloud/v19-3d-look`, told to stop by 20:50. When it reports: a sub-agent reads the diff, the Mac runs the suite, both fight traces and frames in every gate, tune `LOOK3D`, then a card to Houston. Nothing merged yet. F38 and F40 (how the camera and the sword hits feel, frame rate on a real phone) wait for a person to play.
 1. **When Chris has played, tune from what he says** (F12 boss fights, F11 square-up and counter, E1 too easy, E2 first boss,
    E4 rooms per gate, E5 gear drops). Do not make enemies hit harder before he has (his word, 2026-10-12). Levers when he asks:
    `shadowDmg`, boss health, enemy damage.
