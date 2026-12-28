@@ -375,7 +375,8 @@ function pollPad(pads = readPads()) {
   if (!box) { padFocus = -1; padLight(null); } // no menu: the highlight starts fresh and no outline is left behind
   for (let i = 0; i < 17; i++) {
     const down = padDown(pad, i), was = PAD_PREV[i];
-    if (down && !was && box && (i === 0 || i === 4 || i === 5 || (i >= 12 && i <= 15))) { // in a menu: D-pad moves the highlight, A presses, LB/RB flip hub tabs
+    if (down && !was && photoMode) exitPhoto(); // photo mode says ANY KEY: any button leaves it and does nothing else
+    else if (down && !was && box && (i === 0 || i === 4 || i === 5 || (i >= 12 && i <= 15))) { // in a menu: D-pad moves the highlight, A presses, LB/RB flip hub tabs
       if (i === 12 || i === 14) padMoveFocus(-1);
       else if (i === 13 || i === 15) padMoveFocus(1);
       else if (i === 0) { const b = padButtons(box)[padFocus]; if (b) b.click(); padShowFocus(padButtons(padMenu())); }

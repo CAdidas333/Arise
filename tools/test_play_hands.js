@@ -203,6 +203,11 @@ test('a controller can enter a gate and learn a skill', (p, ok) => {
   p.at('player.level = 1; menuTab = "gates"; renderSystemMenu()'); for (let i = 0; i < 9; i++) { press(DOWN); ok(p.at('padLit.dataset.v') !== 'd_gate', 'a locked gate can be highlighted'); }
 });
 
+test('any controller button leaves photo mode and does nothing else', (p, ok) => {
+  p.hunter(30, 0); const press = padOn(p), potions = p.api.player.potions; p.at('togglePause()');
+  for (let i = 0; i < 17; i++) { p.at('enterPhoto()'); press(i); ok(p.at('!photoMode && paused') && p.api.gameState === 'DUNGEON' && p.api.player.potions === potions, `button ${i} did not go back to the pause menu alone`); }
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }
