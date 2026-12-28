@@ -236,6 +236,25 @@ test('the 0.6 s wait counts from when the finger lands, not from when it lifts',
   }
 });
 
+test('the title, the story and the hub take taps while another finger rests on the glass', (p, ok) => {
+  // a finger rests on the glass; tap() is the other hand: down, up after ms, at x
+  const rest = { identifier:1, clientX:8, clientY:600, target:{} };
+  const tap = (screen, b, { ms = 60, x = 200, drift = 0, resting = true, cancelable = false } = {}) => { const target = { dataset:{}, closest: () => b, click() { b ? b.click() : p.el(screen).click(); } }, t = d => ({ identifier:2, clientX:x + d, clientY:300, target }), on = resting ? [rest] : []; p.fire(screen, 'touchstart', { target, changedTouches:[t(0)], touches:[...on, t(0)] }); p.tick(ms); if (drift) p.fire(screen, 'touchmove', { target, changedTouches:[t(drift)], touches:[...on, t(drift)] }); return p.fire(screen, 'touchend', { target, changedTouches:[t(drift)], touches:on, cancelable }); };
+  const item = (act, v) => { const b = { dataset:{ act, v }, click() { p.fire('system-menu', 'click', { target:{ closest: () => b }, detail:0 }); } }; return b; }; // a scripted click has detail 0, so the browser's double click count is no help
+  p.hunter(30, null); p.at('player = null; gameState = "TITLE"'); tap('title-screen', null); ok(p.api.gameState === 'HUB', 'the title did not take the tap');
+  p.at('globalThis.__over = 0; runStory([["one"], ["two"]], null, () => { __over++; })'); p.tick(300); tap('story-overlay', null); ok(p.at('storyRun && storyRun.i') === 1, 'the story did not turn to its next card'); p.tick(300); tap('story-overlay', null); ok(p.at('__over') === 1, 'the story did not end');
+  p.at('menuTab = "status"'); const tab = item('tab', 'gates');
+  tap('system-menu', tab, { resting:false }); ok(p.at('menuTab') === 'status', 'a tap of one finger is pressed here and by the browser too');
+  tap('system-menu', tab, { ms:900 }); tap('system-menu', tab, { drift:60 }); ok(p.at('menuTab') === 'status', 'a finger that rested or scrolled pressed a tab');
+  tap('system-menu', tab); ok(p.at('menuTab') === 'gates', 'the hub did not take the tap');
+  // selling: the list moves up under the finger, so a double tap must sell one item only
+  p.at('player.bag = [0, 0, 0].map(() => rollGear(1))'); const n = () => p.at('player.bag.length'); p.tick(900);
+  ok(n() === 3, 'the bag was not filled'); tap('system-menu', item('gear-sell', '0')); tap('system-menu', item('gear-sell', '0')); ok(n() === 2, `a double tap on SELL sold ${3 - n()} items, not one`);
+  p.tick(600); tap('system-menu', item('gear-sell', '0')); ok(n() === 1, 'the next tap on SELL sold nothing');
+  p.tick(600); tap('system-menu', item('gear-sell', '0'), { resting:false, ms:40 }); tap('system-menu', item('gear-sell', '0')); ok(n() === 1, 'the second tap of a double tap sold an item because a finger came to rest between the two');
+  p.at('player.statPoints = 5'); const v = Object.keys(p.api.player.stats)[0]; tap('system-menu', item('stat', v)); tap('system-menu', item('stat', v)); ok(p.at('player.statPoints') === 3, 'two quick taps on a stat did not spend two points');
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }

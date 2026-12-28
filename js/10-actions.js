@@ -429,6 +429,23 @@ for (const id of ['boon-overlay', 'pause-overlay', 'extraction-overlay', 'victor
     }
   });
 }
+// The title, the story cards and the hub: a hand holding the tablet may rest a finger on the glass, and the browser then makes no click for the other hand's taps.
+// Only a short tap made beside a resting finger is clicked here; every other tap is left to the browser, whose own count of double taps guards the gear list.
+for (const id of ['title-screen', 'story-overlay', 'system-menu']) {
+  const from = {}, far = (a, t) => Math.hypot(t.clientX-a.x, t.clientY-a.y) >= 20; let last = null; // the tap before this one
+  $(id).addEventListener('touchstart', e => { for (const t of e.changedTouches) from[t.identifier] = { x:t.clientX, y:t.clientY, at:performance.now(), second:e.touches.length > 1 }; }, { passive:true });
+  $(id).addEventListener('touchmove', e => { for (const t of e.changedTouches) if (from[t.identifier] && far(from[t.identifier], t)) delete from[t.identifier]; }, { passive:true }); // it slid: a swipe
+  $(id).addEventListener('touchend', e => {
+    for (const t of e.changedTouches) {
+      const a = from[t.identifier], now = performance.now(); delete from[t.identifier]; if (!a || far(a, t)) continue;
+      const again = last && now - last.at < 500 && !far(last, t); last = { x:t.clientX, y:t.clientY, at:now };
+      if (!a.second || !e.touches.length || now - a.at > 500) continue; // a finger that rested and lifts is no tap
+      if (e.cancelable) e.preventDefault();
+      const b = t.target.closest('button, a, [data-act]') || t.target;
+      if (!(again && b.dataset.act && b.dataset.act.startsWith('gear-'))) b.click(); // the list moves up under the finger: a double tap must not sell the next item too
+    }
+  });
+}
 $('pause-fullscreen').addEventListener('click', () => {
   const el = document.documentElement;
   if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
