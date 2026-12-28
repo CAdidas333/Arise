@@ -123,6 +123,7 @@ async function open(opts = {}) {
   await page.addInitScript(s => { let a = s | 0; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0)/4294967296; }; }, o.seed*7919);
   if (o.save) await page.addInitScript(d => { if (!localStorage.getItem('__put')) { localStorage.setItem('__put', '1'); localStorage.setItem('arise_save', JSON.stringify(d)); } }, o.save); // once: a reload keeps what the game saved since
   await page.goto(base + (o.view === '3d' ? '3d/' : '') + (o.query || '') + '#debug', { waitUntil:'load' });
+  if (!o.real) await page.clock.pauseAt(new Date('2026-12-27T12:01:00')); // from here time moves only when it is wound on: without this the wall's time leaks in between two steps
   const g = { page, ctx, cdp, errors, opts:o, dev, base, shotN:0, thumbs:new Map(), notes:[] };
   const prime = () => page.evaluate(`(${brainSource})(); __bot.rng = ${o.seed|0};`);
   await prime(); g.prime = prime;
