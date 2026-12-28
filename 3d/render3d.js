@@ -499,7 +499,7 @@ function buildStoneWalls(segs) {
   const id = gateId3D(), look = Light3D.look, WH = WALL_H;
   for (const s of segs) {
     const { x, z, bw, bd, nx, nz } = s, along = nx ? bd : bw, n = Math.max(1, Math.ceil(along / 55)), sx = nx ? 1 : n, sz = nx ? n : 1, way = nx ? 2 : 1;
-    const g = Stone3D.blocks([...(along > 80 ? [-1, 1].map(e => [nx ? 0 : e * (along / 2 - 15), -WH / 2, nx ? e * (along / 2 - 15) : 0, nx ? bw + 5 : 32, WH, nx ? 32 : bd + 5, 0, 0, true, 3]) : []),
+    const g = Stone3D.blocks([...(along > 80 ? [-1, 1].map(e => [nx ? 0 : e * (along / 2 - 15), -WH / 2, nx ? e * (along / 2 - 15) : 0, nx ? bw + 5 : 32, WH, nx ? 32 : bd + 5, 0, 0, [1, 3, 1], 3]) : []),
       [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true, way], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true, way], [0, -WH / 2, 0, bw, WH, bd, 0, 0, true]], sx, 3, sz); // each end is a pier of dressed blocks: at a doorway the wall's own picture was cut to a strip there, and in gate E that strip was one black joint
     { const n = g.attributes.normal, l = g.attributes.aLedge; for (let i = 0; i < l.count; i++) if (!l.getX(i) && Math.abs(nx ? n.getZ(i) : n.getX(i)) > 0.9) l.setX(i, 3); }
     g.parameters = { width: bw, height: WH, depth: bd }; Light3D.bakeGeometry(g, x, WH / 2 + 8, z);

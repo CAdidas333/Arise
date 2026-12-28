@@ -209,10 +209,12 @@ const Stone3D = (function () {
   // kind: 'wall' lays the texture by world position, one flat side at a time, so no wall stretches however long or tall it is. 'column' and 'rubble' (both instanced) use the columns' own stone:
   // whole blocks, joints level all the way round, each piece cut from another block. 'floor' uses the mesh's own uvs.
   // aGlow (x torch, y roof light) is worked out per corner when a room is built: it costs nothing to draw, and it reaches the torches that have no real light. aLedge marks plinths, copings (1 along x, 2 along z) and the ends of walls at a doorway (3): plain dressed slabs
+  const written = {}; // the shaders as changed below, written once for each kind of surface: every new wall asks for them, at every room lock
   function patch(mat, kind) {
     const wall = kind === 'wall', col = kind === 'column', stone = kind !== 'floor';
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
+      const key = kind + s.vertexShader.length + '|' + s.fragmentShader.length, had = written[key]; if (had) { s.vertexShader = had[0]; s.fragmentShader = had[1]; return; }
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
           attribute vec2 aGlow; ${wall ? 'attribute float aLedge;' : ''} varying vec2 vGlow; varying vec3 vStone; varying float vUp, vLedge; uniform float uWallH;`)
         .replace('#include <uv_vertex>', `
@@ -262,6 +264,7 @@ const Stone3D = (function () {
           { float m = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), o = max(0.0, m - 0.3); outgoingLight *= (m - o + o / (1.0 + 1.5 * o)) / max(m, 0.001); } // beside a torch the stone still shows its joints: the brightest light is bent down, not cut
           outgoingLight = mix(outgoingLight, uSky, smoothstep(0.66, 0.985, vStone.y / uWallH) * step(80.0, uWallH)); // seen from the floor the walls go up into the dark: no edge at the top
           #include <output_fragment>` : '#include <output_fragment>');
+      written[key] = [s.vertexShader, s.fragmentShader];
     };
     mat.customProgramCacheKey = () => 'stone' + kind;
     return mat;
@@ -275,11 +278,11 @@ const Stone3D = (function () {
   }
 
   // ---- Shapes ----
-  // Joins boxes, or boxes that taper upwards, into one shape. list: [x, y, z, w, h, d, taper x, taper z] with y the foot; taper is how much narrower the top is; sub: cut finely for the painted-in light; plain: dressed slabs, 1 laid along x, 2 along z
+  // Joins boxes, or boxes that taper upwards, into one shape. list: [x, y, z, w, h, d, taper x, taper z] with y the foot; taper is how much narrower the top is; sub: cut finely for the painted-in light, or [nx, ny, nz]; plain: dressed slabs, 1 laid along x, 2 along z
   function blocks(list, nx, ny, nz) {
     const pos = [], nor = [], ledge = [];
     for (const [x, y, z, w, h, d, tx, tz, sub, plain] of list) {
-      const g = (sub ? new THREE.BoxGeometry(w, h, d, nx || 1, ny || 1, nz || 1) : new THREE.BoxGeometry(w, h, d)), p = g.attributes.position;
+      const g = (sub ? new THREE.BoxGeometry(w, h, d, sub[0] || nx || 1, sub[1] || ny || 1, sub[2] || nz || 1) : new THREE.BoxGeometry(w, h, d)), p = g.attributes.position;
       if (tx || tz) for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * (tx || 0)); p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * (tz || 0)); }
       const q = g.toNonIndexed(); if (tx || tz) q.computeVertexNormals();
       const a = q.attributes.position.array, b = q.attributes.normal.array;

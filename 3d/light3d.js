@@ -76,9 +76,9 @@ const Light3D = (function () {
 
   // Light painted into the stone when a room is built: how strongly the torches reach (x, y, z) on a face that looks along (nx, ny, nz). out[0] torches, out[1] roof light
   const out = [0, 0];
-  function bake(x, y, z, nx, ny, nz) {
+  function bake(x, y, z, nx, ny, nz, from = spots) {
     let a = 0, b = 0;
-    for (const s of spots) {
+    for (const s of from) {
       const dx = s.x - x, dy = s.y - y, dz = s.z - z, R = s.roof ? s.reach : A.bakeReach * (look.reach || 1), d2 = dx * dx + dy * dy + dz * dz;
       if (d2 > R * R || !(s.torch || s.roof)) continue;
       if (s.torch && (x - s.fx) * s.nx + (z - s.fz) * s.nz < -2) continue; // the other side of the wall it hangs on
@@ -91,7 +91,9 @@ const Light3D = (function () {
   // Adds aGlow to a shape already standing at (ox, oy, oz), or at unit height that will be stretched to `tall`
   function bakeGeometry(g, ox, oy, oz) {
     const p = g.attributes.position, n = g.attributes.normal, a = new Float32Array(p.count * 2);
-    for (let i = 0; i < p.count; i++) { const r = bake(p.getX(i) + ox, p.getY(i) + oy, p.getZ(i) + oz, n.getX(i), n.getY(i), n.getZ(i)); a[i * 2] = r[0]; a[i * 2 + 1] = r[1]; }
+    g.computeBoundingBox(); const b = g.boundingBox, gap = (v, lo, hi) => Math.max(0, lo - v, v - hi); // only what can reach the shape at all is asked about for each corner
+    const near = spots.filter(s => (s.torch || s.roof) && Math.hypot(gap(s.x, b.min.x + ox, b.max.x + ox), gap(s.y, b.min.y + oy, b.max.y + oy), gap(s.z, b.min.z + oz, b.max.z + oz)) <= (s.roof ? s.reach : A.bakeReach * (look.reach || 1)));
+    for (let i = 0; i < p.count; i++) { const r = bake(p.getX(i) + ox, p.getY(i) + oy, p.getZ(i) + oz, n.getX(i), n.getY(i), n.getZ(i), near); a[i * 2] = r[0]; a[i * 2 + 1] = r[1]; }
     g.setAttribute('aGlow', new THREE.BufferAttribute(a, 2)); return g;
   }
 
