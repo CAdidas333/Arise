@@ -228,6 +228,7 @@ addEventListener('mouseup', () => { mouse.down = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'DUNGEON' && !paused && dungeon && dungeon.state === 'fight') togglePause(); if (document.hidden) { touchAttack = false; saveOnLeave(); } }); // no finger is on a page that is out of sight
 addEventListener('pagehide', saveOnLeave);
+addEventListener('pageshow', e => { try { if (e.persisted && localStorage.getItem(SAVE_KEY) !== lastSave) location.reload(); } catch (x) {} }); // browser Back can bring this page back alive, old hunter and all: if the other view has saved since, start again from the newer save
 
 // --- MOBILE TOUCH CONTROLS ---
 // An iPad reports itself as a Mac and is 1180 to 1366 wide held sideways, so it is caught by its touch screen being the main pointer.

@@ -69,6 +69,14 @@ test('leaving never writes over a save it should not touch', (p, ok) => {
   ok(p.store.getItem('arise_save') === newer, 'an old tab wrote over what a newer one had saved');
 });
 
+test('browser Back does not bring an old hunter back over a newer save', (p, ok) => {
+  let loads = 0; p.at('location').reload = () => { loads++; }; p.hunter(30, 0); p.at('togglePause()'); p.winFire('pagehide');
+  p.winFire('pageshow', { persisted:true }); ok(loads === 0, 'the page started again although nothing newer was saved');
+  p.store.setItem('arise_save', JSON.stringify({ ...p.saved(), level:31, gold:20000 })); // played on in the 3D view
+  p.winFire('pageshow', { persisted:false }); ok(loads === 0, 'a page that was just loaded started again');
+  p.winFire('pageshow', { persisted:true }); ok(loads === 1, 'the old hunter plays on, and the next save wipes what the other view earned');
+});
+
 test('a tap leaves photo mode and nothing else', (p, ok) => {
   p.hunter(30, 0); p.at('togglePause(); enterPhoto()'); const o = (p.opts.touchstart || []).find(x => x && (x === true || x.capture));
   ok(o && o.capture === true && o.passive === false, 'the tap cannot be stopped: the listener is not marked passive:false, so the browser presses the menu button under the finger');
