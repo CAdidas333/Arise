@@ -215,7 +215,7 @@ const Stone3D = (function () {
           #ifdef USE_UV
             ${box ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;
             #ifdef USE_INSTANCING
-              vUv = vUv * 1.7 + vec2(0.37, 0.21); // a column is cut from smaller blocks than the wall behind it, or it would vanish into it
+              vUv = vUv * 1.7 + vec2(0.37, 0.0); // a column is cut from smaller blocks than the wall behind it, or it would vanish into it. No shift upwards: the wall's foot course (gold in a_gate) stays at the column's foot and comes round again only in its head, never across the shaft
             #endif` : 'vUv = (uvTransform * vec3(uv, 1)).xy;'}
           #endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
