@@ -162,6 +162,7 @@ $('system-menu').addEventListener('click', e => {
     case 'aim': cycleAim(); break;
     case 'look': cycleLook(); break;
     case 'view': cycleView(); break;
+    case 'graphics': cycleGraphics(); break;
     case 'shake': cycleShake(); break;
     case 'flashes': cycleFlashes(); break;
     case 'numbers': toggleNumbers(); break;
@@ -209,6 +210,12 @@ function cycleView() {
   settings.view = settings.view === 'shoulder' ? 'high' : 'shoulder';
   saveGame(); playSfx('ui'); applySettings();
   toast(settings.view === 'shoulder' ? 'CAMERA: SHOULDER' : 'CAMERA: HIGH', 'blue', 2000);
+}
+// The 3D page's graphics cycle auto, high, low with a toast
+function cycleGraphics() {
+  settings.graphics = GRAPHICS_MODES[(GRAPHICS_MODES.indexOf(settings.graphics)+1) % GRAPHICS_MODES.length];
+  saveGame(); playSfx('ui');
+  toast('GRAPHICS: ' + settings.graphics.toUpperCase(), 'blue', 2000);
 }
 // Screen shake cycles full, low, off with a toast
 function cycleShake() {

@@ -110,7 +110,7 @@ Arise/
   js/                 — 16 classic scripts, loaded in order, shared global scope (01-data ... 13-loop, plus 03a-layout, 12a-card and 12b-overlay)
   assets/             — Painted floors (floors/), hub backdrop (bg/), System voice (voice/), signature effects (sfx/), music (music/; takes/ is git-ignored), CREDITS.md (provenance)
   tools/              — process_art.py, stamp.sh, sync3d.py, serve.py, check_names.sh, test_layout.js, test_gear.js, test_army.js, balance_bot.js, lib/headless.js, el_voice.py, el_sfx.py, el_music.py, system_lines.tsv
-  3d/                 — The 3D view: render3d.js, vendored three.js, and index.html GENERATED from the root index.html by tools/sync3d.py
+  3d/                 — The 3D view: look3d.js (every look number), stone3d.js (wall and floor textures), light3d.js (torches, shadows, graphics level), post3d.js (glow), render3d.js, vendored three.js, and index.html GENERATED from the root index.html by tools/sync3d.py
   manifest.json       — PWA manifest for mobile home screen install
   CLAUDE.md           — Project instructions for Claude
   .github/

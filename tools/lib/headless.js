@@ -52,8 +52,21 @@ function scriptOrder(html) {
 
 // Stands in for the one part of three.js that needs a graphics card. It still works out every matrix, as the real one does before it draws.
 const STAND_IN_RENDERER = `THREE.WebGLRenderer = function () {
-  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, capabilities: { getMaxAnisotropy: () => 8 },
-    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); this.frames++; } };
+  // A ledger of shader programs like the real one: made for the first material that needs it, gone with the last one disposed
+  const props = new Map(), programs = [], byKey = new Map(); let made = 0;
+  const get = m => { let p = props.get(m); if (!p) props.set(m, p = {}); return p; };
+  const use = (o, m) => {
+    const key = [m.type, m.customProgramCacheKey(), m.vertexShader, m.fragmentShader, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.envMap, !!m.vertexColors, m.transparent, m.side, m.fog, m.dithering, !!o.isInstancedMesh].join('|'), p = get(m);
+    if (!p.programs) { p.programs = new Map(); const gone = () => { m.removeEventListener('dispose', gone); for (const q of p.programs.values()) if (--q.usedTimes === 0) { byKey.delete(q.key); programs.splice(programs.indexOf(q), 1); } props.delete(m); }; m.addEventListener('dispose', gone); }
+    if (p.programs.has(key)) return;
+    let q = byKey.get(key); if (!q) { q = { id: made++, key, usedTimes: 0 }; byKey.set(key, q); programs.push(q); }
+    q.usedTimes++; p.programs.set(key, q);
+  };
+  const gl = { FRAMEBUFFER: 1, FRAMEBUFFER_COMPLETE: 2, checkFramebufferStatus: () => 2 };
+  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, setRenderTarget(t) { this.target = t; }, getPixelRatio: () => 1, initTexture() {}, getContext: () => gl,
+    capabilities: { isWebGL2: true, maxTextureSize: 8192, getMaxAnisotropy: () => 8 }, extensions: { has: () => true }, properties: { get },
+    shadowMap: { enabled: false, type: 0 }, info: { render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs },
+    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); s.traverseVisible(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => use(o, m)); }); if (!this.target) this.frames++; } };
 };`;
 
 // Build the sandbox, run every game script in order, then install a seeded Math.random and

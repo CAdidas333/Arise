@@ -3,7 +3,7 @@
 # Refuses to stamp unless the names check passes, every script parses, and the scripts load together in node.
 cd "$(dirname "$0")/.." || exit 1
 sh tools/check_names.sh || { echo "stamp refused: names clash (tools/check_names.sh)"; exit 1; }
-for f in js/*.js 3d/render3d.js; do
+for f in js/*.js 3d/*.js; do
   node --check "$f" || { echo "stamp refused: cannot parse $f"; exit 1; }
 done
 node -e "require('./tools/lib/headless.js').createGame()" || { echo "stamp refused: scripts do not load together"; exit 1; }

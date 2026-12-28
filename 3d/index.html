@@ -537,6 +537,7 @@
   .touch .hud-bottom-right, .touch .hud-skills, .touch .hud-pause-desktop, .touch .hud-hint { display:none !important; } /* the touch buttons and their own pause button stand in for these (a wide iPad matched no phone rule and showed both) */
   @media (orientation: portrait) and (max-width: 520px) { #tbtn-arise { bottom:calc(182px + env(safe-area-inset-bottom, 0px)); } }
 </style>
+<style>.hud-hint, #hud-gate-name { color:rgba(214,232,244,0.82) !important; text-shadow:0 0 3px #000, 0 0 3px #000, 0 0 7px #000, 0 1px 12px #000; }</style>
 </head>
 <body>
 
@@ -691,6 +692,10 @@
 <script src="js/10-actions.js?v=20261225081555"></script>
 <script src="js/10b-figures.js?v=20261225081555"></script>
 <script src="3d/vendor/three.min.js"></script>
+<script src="3d/look3d.js?v=20261225081555"></script>
+<script src="3d/stone3d.js?v=20261225081555"></script>
+<script src="3d/light3d.js?v=20261225081555"></script>
+<script src="3d/post3d.js?v=20261225081555"></script>
 <script src="3d/render3d.js?v=20261225081555"></script>
 <script src="js/12b-overlay.js?v=20261225081555"></script>
 <script src="js/12a-card.js?v=20261225081555"></script>
