@@ -89,6 +89,12 @@ if (!only) {
     const q = page(); q.at("startDungeon(GATE_DEFS[1]); renderer.setRenderTarget = t => { if (t) throw new Error('lost'); renderer.target = t; }"); const before = q.at('renderer.frames'); q.frames(1, 16);
     ok(q.at('Gfx.level') === 'low' && q.at('Gfx.broken') === 'glow', '5. a glow that fails did not fall back to LOW'); ok(q.at('renderer.frames') === before + 1, '5. the frame in which the glow failed was not drawn');
     q.at("settings.graphics = 'high'"); q.frames(3, 16); ok(q.at('Gfx.level') === 'low', '5. HIGH was tried again after the glow failed'); ok(q.errors.length === 0, '5. an error was shown: ' + q.errors[0]);
+    // a shader made after the hub warm-up has had the first look (headless images never load, so the floor pictures are put there)
+    const h = page(); h.at("for (const g of GATE_DEFS) floorTexCache['assets/floors/' + (g.floor || g.id) + '.webp'] = new THREE.Texture(); gameState = 'HUB'");
+    for (let i = 0; i < 600 && h.at('shadersWarm3D') !== 'high'; i++) h.frames(1, 16);
+    ok(h.at('shadersWarm3D') === 'high' && h.at('Gfx.level') === 'high' && !h.errors.length, '5. the hub did not finish its warm-up on HIGH');
+    h.at('renderer.info.programs.push({ id: -1, usedTimes: 9, diagnostics: { runnable: false } }); startDungeon(GATE_DEFS[1])'); h.frames(1, 16);
+    ok(h.at('Gfx.level') === 'low' && h.at('Gfx.broken') === 'glow' && !h.errors.length, '5. a shader that fails after the hub warm-up did not put the page on LOW');
     const r = page(); r.at("settings.graphics = 'low'; draw(); renderer.capabilities.isWebGL2 = false; settings.graphics = 'high'; startDungeon(GATE_DEFS[1])"); r.frames(2, 16);
     ok(r.at('Gfx.level') === 'low' && r.at('Gfx.broken') === 'missing' && r.errors.length === 0, '5. a page without WebGL 2 did not stay on LOW');
   }

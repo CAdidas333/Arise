@@ -7,7 +7,7 @@ const Post3D = (function () {
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), stage = new THREE.Scene(); quad.frustumCulled = false; stage.add(quad);
   const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const pass = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false });
-  let R = null, w0 = 0, h0 = 0, M = null, checked = false;
+  let R = null, w0 = 0, h0 = 0, M = null, checked = false, seen = 0;
 
   function materials() {
     const A = LOOK3D.all;
@@ -35,7 +35,7 @@ const Post3D = (function () {
     };
   }
   function able() { const c = renderer.capabilities, e = renderer.extensions; return !!(c.isWebGL2 && (e.has('EXT_color_buffer_float') || e.has('EXT_color_buffer_half_float')) && c.maxTextureSize >= 4096); }
-  function free() { if (R) for (const k in R) R[k].dispose(); R = null; w0 = h0 = 0; checked = false; } // new pictures are checked again
+  function free() { if (R) for (const k in R) R[k].dispose(); R = null; w0 = h0 = 0; checked = false; seen = 0; } // new pictures are checked again
   function size(w, h) {
     if (R && w === w0 && h === h0) return;
     free(); w0 = w; h0 = h;
@@ -58,7 +58,8 @@ const Post3D = (function () {
       M.bright.uniforms.uPx.value.set(1 / w, 1 / h); run(M.bright, R.main, R.a); blur(R.a, R.b, 1.15); run(M.copy, R.a, R.c); blur(R.c, R.d, 1.6);
       const u = M.last.uniforms, g = look.grade; u.tA.value = R.a.texture; u.tB.value = R.c.texture; u.uBloom.value = look.bloom * calm; u.uExp.value = look.exposure; u.uSat.value = g.sat; u.uCon.value = g.contrast; u.uLift.value.set(...g.lift); u.uGain.value.set(...g.gain);
       run(M.last, R.main, null);
-      if (!checked) { checked = true; if ((renderer.info.programs || []).some(p => p.diagnostics && p.diagnostics.runnable === false)) throw new Error('a shader did not compile'); }
+      checked = true; const n = (renderer.info.programs || []).length; // looked again when shaders were made since: the hub warm-up makes only some
+      if (n !== seen) { seen = n; if ((renderer.info.programs || []).some(p => p.diagnostics && p.diagnostics.runnable === false)) throw new Error('a shader did not compile'); }
       return true;
     } catch (e) { try { renderer.setRenderTarget(null); free(); } catch (e2) {} return false; }
   }
