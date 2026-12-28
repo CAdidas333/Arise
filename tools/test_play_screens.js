@@ -165,5 +165,12 @@ try {
     ok(css(['.node .n-pips'], 'position', s) === 'static' || col >= need, `the diamonds are drawn over a skill's name at ${name(s)}`);
   }
 
+  // 14. upright, the whole pause column with all six buttons (the 3D page has CAMERA too) fits the screen, and the buttons stay 40 high
+  for (const s of [PHONE, SMALL, [360, 510], [375, 600]]) {
+    const btn = ['.continue-btn', '#pause-overlay .continue-btn'], gap = css(['#pause-overlay .continue-btn + .continue-btn'], 'margin-top', s) || '12px', one = px(btn, 'font-size', s)*1.25 + 2*px(btn, 'padding', s) + 2;
+    const tall = 45 + px(['#pause-overlay h2'], 'margin-bottom', s) + 78 + px(['#pause-overlay .pause-stats'], 'margin-bottom', s) + 60 + px([...btn, '#pause-resume'], 'margin-top', s) + 6*one + 5*parseFloat(gap); // 78: three lines of numbers, 60: the sliders
+    ok(tall <= s[1], `the pause screen is about ${Math.round(tall)} high at ${name(s)}`); ok(one >= 40, `a pause button is under 40 high at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
