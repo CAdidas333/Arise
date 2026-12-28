@@ -166,6 +166,16 @@ test('a second finger on the joystick does not take it from the first', (p, ok) 
   p.fire('joystick-zone', 'touchstart', { changedTouches:[t(6)], touches:[t(6)] }); p.docFire('touchend', { changedTouches:[t(6)], touches:[] }); ok(!p.at('touchJoystick.active'), 'a finger the browser lost keeps the stick for ever');
 });
 
+test('swapping thumbs on the joystick keeps the hunter walking', (p, ok) => {
+  const zone = p.el('joystick-zone'), t = (identifier, clientX, target = zone) => ({ identifier, clientX, clientY:0, target }); zone.contains = o => o === zone;
+  const swap = () => { p.fire('joystick-zone', 'touchstart', { changedTouches:[t(1, 30)], touches:[t(1, 30)] }); p.fire('joystick-zone', 'touchstart', { changedTouches:[t(2, 30)], touches:[t(1, 30), t(2, 30)] }); p.docFire('touchend', { changedTouches:[t(1, 30)], touches:[t(2, 30)] }); };
+  swap(); ok(!p.at('touchJoystick.active'), 'a palm lying still on the stick walks the hunter');
+  p.docFire('touchmove', { changedTouches:[t(9, -40, {})], touches:[] }); ok(!p.at('touchJoystick.active'), 'a finger sliding somewhere else took the stick');
+  p.docFire('touchmove', { changedTouches:[t(2, -40)], touches:[t(2, -40)] }); ok(p.at('touchJoystick.active && touchJoystick.dx < 0'), 'the second thumb is down and moving, but the hunter stands');
+  p.docFire('touchend', { changedTouches:[t(2, -40)], touches:[] }); ok(!p.at('touchJoystick.active'), 'the hunter walks on after the second thumb lifted');
+  swap(); p.fire('joystick-zone', 'touchstart', { changedTouches:[t(3, 30)], touches:[t(2, 30), t(3, 30)] }); ok(p.at('touchJoystick.active && touchJoystick.dx > 0'), 'a palm lying still keeps the stick from the next thumb'); p.docFire('touchend', { changedTouches:[t(3, 30)], touches:[] });
+});
+
 test('the player is told once when the browser will not save', (p, ok) => {
   p.hunter(30, null); const set = p.store.setItem, told = () => p.at('__pops'); p.at('globalThis.__pops = 0; systemPop = (h, big) => { if (/NOT SAVING/.test(big)) __pops++; }');
   p.at('saveGame()'); ok(told() === 0, 'told although the save worked');

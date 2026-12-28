@@ -280,7 +280,12 @@ if (isMobile) {
     jCenter = { x:rect.left + rect.width/2, y:rect.top + rect.height/2 };
     jTouchId = touch.identifier; jMove(touch);
   }, { passive:false });
-  document.addEventListener('touchmove', e => { for (const t of e.changedTouches) if (t.identifier === jTouchId) jMove(t); }, { passive:false });
+  document.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) {
+      if (jTouchId === null && jZone.contains(t.target)) jTouchId = t.identifier; // the first finger has lifted and another one still on the stick moves: it takes over (a palm lying still never does)
+      if (t.identifier === jTouchId) jMove(t);
+    }
+  }, { passive:false });
   const jEnd = e => { for (const t of e.changedTouches) if (t.identifier === jTouchId) { jTouchId = null; touchJoystick.active = false; touchJoystick.dx = touchJoystick.dy = 0; setThumb(0, 0); } };
   document.addEventListener('touchend', jEnd); document.addEventListener('touchcancel', jEnd);
 
