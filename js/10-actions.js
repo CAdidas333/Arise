@@ -336,10 +336,10 @@ function padMenu() {
   if (gameState === 'DUNGEON') for (const id of PAD_SCREENS) { const el = $(id); if (el && el.style && el.style.display === 'flex') return el; } // only while it is up: without this a hunter on a controller could not answer ARISE or leave the result screen
   return null;
 }
-// Its visible, enabled buttons, in page order
+// Its visible, enabled buttons, in page order: the open gate cards and the skill tree's nodes are pressed like buttons too
 function padButtons(box) {
   if (!box || typeof box.querySelectorAll !== 'function') return [];
-  return Array.from(box.querySelectorAll('button, a.continue-btn')).filter(b => b.offsetParent !== null && !b.disabled);
+  return Array.from(box.querySelectorAll('button, a.continue-btn, .gate-item[data-act], .node[data-act]')).filter(b => b.offsetParent !== null && !b.disabled);
 }
 let padFocus = -1;
 let padLit = null; // the one element wearing the cyan outline

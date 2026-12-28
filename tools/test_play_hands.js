@@ -177,6 +177,32 @@ test('a quest finished in the hub shows its rewards at once', (p, ok) => {
   p.at('startDungeon(GATE_DEFS[0])'); done(); ok(p.at('__draws') === 0, 'the hub menu was drawn in a gate');
 });
 
+// A controller on the hub menu: finds what the menu drew in its own HTML, and press(i) is one press and lift of button i
+function padOn(p) {
+  const menu = p.el('system-menu'), made = new Map();
+  menu.querySelectorAll = sel => { // reads the drawn page the way the browser would: tag, .class and [data-act] parts
+    const want = sel.split(',').map(s => { const m = /^(\w*)(?:\.([\w-]+))?(\[data-act\])?$/.exec(s.trim()); if (!m) throw new Error('the stand-in page cannot read ' + s); return m; }), out = [];
+    for (const [tag, name] of p.el('sys-main').innerHTML.matchAll(/<(\w+)[^>]*>/g)) {
+      const get = k => (new RegExp(k + '="([^"]*)"').exec(tag) || [])[1], act = get('data-act'), v = get('data-v'), cls = (get('class') || '').split(' ');
+      if (!want.some(m => (!m[1] || m[1] === name) && (!m[2] || cls.includes(m[2])) && (!m[3] || act))) continue;
+      if (!made.has(tag)) { const b = { dataset:{ act, v }, style:{}, offsetParent:{} }; b.click = () => p.fire('system-menu', 'click', { target:{ closest: () => b }, detail:0 }); made.set(tag, b); }
+      out.push(made.get(tag));
+    }
+    return out;
+  };
+  const buttons = Array.from({ length:17 }, () => ({ pressed:false, value:0 })), poll = p.at('pollPad'), pad = { mapping:'standard', axes:[0, 0, 0, 0], buttons };
+  return i => { buttons[i].pressed = true; poll([pad]); buttons[i].pressed = false; poll([pad]); p.tick(50); };
+}
+test('a controller can enter a gate and learn a skill', (p, ok) => {
+  const [A, LB, RB, DOWN] = [0, 4, 5, 13];
+  p.hunter(30, null); p.at('player.story.gates.e_gate = player.story.gates.d_gate = true; player.skillPoints = 3; menuTab = "status"; renderSystemMenu()'); const press = padOn(p);
+  press(RB); press(DOWN); press(DOWN); ok(p.at('menuTab') === 'gates' && p.at('padLit && padLit.dataset.act') === 'gate', 'the highlight does not reach the gate cards');
+  press(A); ok(p.api.gameState === 'DUNGEON', 'A on a gate card did not enter the gate');
+  p.at('returnToHub()'); p.tick(700); p.at('menuTab = "tree"; renderSystemMenu()'); let lit = ''; for (let i = 0; i < 4 && lit !== 'node'; i++) { press(DOWN); lit = p.at('padLit && padLit.dataset.act'); }
+  press(A); ok(lit === 'node' && p.at('player.skillPoints') === 2, 'A on a skill did not learn it');
+  p.at('player.level = 1; menuTab = "gates"; renderSystemMenu()'); for (let i = 0; i < 9; i++) { press(DOWN); ok(p.at('padLit.dataset.v') !== 'd_gate', 'a locked gate can be highlighted'); }
+});
+
 /* more cases above this line */
 let n = 0, bad = 0;
 for (const [name, f] of cases) { try { f(page(), (c, msg) => { if (!c) throw new Error(msg); n++; }); } catch (e) { bad++; console.log(`FAIL ${name}: ${e.message}`); } }
