@@ -52,8 +52,11 @@ function scriptOrder(html) {
 
 // Stands in for the one part of three.js that needs a graphics card. It still works out every matrix, as the real one does before it draws.
 const STAND_IN_RENDERER = `THREE.WebGLRenderer = function () {
-  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, capabilities: { getMaxAnisotropy: () => 8 },
-    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); this.frames++; } };
+  const gl = { FRAMEBUFFER: 1, FRAMEBUFFER_COMPLETE: 2, checkFramebufferStatus: () => 2 };
+  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, setRenderTarget(t) { this.target = t; }, getContext: () => gl,
+    capabilities: { isWebGL2: true, maxTextureSize: 8192, getMaxAnisotropy: () => 8 }, extensions: { has: () => true },
+    shadowMap: { enabled: false, type: 0 }, info: { render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs: [] },
+    render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); if (!this.target) this.frames++; } };
 };`;
 
 // Build the sandbox, run every game script in order, then install a seeded Math.random and

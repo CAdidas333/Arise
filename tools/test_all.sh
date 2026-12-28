@@ -11,7 +11,7 @@ note() { printf '%-28s %s\n' "$1" "$2"; }
 if out=$(sh tools/check_names.sh 2>&1); then note names ok; else note names FAIL; echo "$out"; failed="$failed names"; fi
 
 bad=""
-for f in js/*.js 3d/render3d.js; do node --check "$f" 2>/dev/null || bad="$bad $f"; done
+for f in js/*.js 3d/*.js; do node --check "$f" 2>/dev/null || bad="$bad $f"; done
 if [ -z "$bad" ]; then note parse ok; else note parse "FAIL:$bad"; failed="$failed parse"; fi
 
 if out=$(node -e "require('./tools/lib/headless.js').createGame()" 2>&1); then note load ok; else note load FAIL; echo "$out" | tail -3; failed="$failed load"; fi

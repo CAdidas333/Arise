@@ -6,7 +6,8 @@
   addEventListener('load', () => setTimeout(() => {
     try {
       let t = performance.now(); performance.now = () => t;
-      const run = (n, k) => { for (let i = 0; i < n; i++) { if (k) k(i); step(1/60); if (i % 3 === 2) { t += 50; draw(); updateHUD(); } } };
+      const paint = window.view3D ? renderer.render : null; // the frames on the way only move the camera, so they are worked out but not painted: software WebGL takes a second for each
+      const run = (n, k) => { if (paint) renderer.render = s => s.updateMatrixWorld(); for (let i = 0; i < n; i++) { if (k) k(i); step(1/60); if (i % 3 === 2) { t += 50; draw(); updateHUD(); } } if (paint) renderer.render = paint; };
       const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); { const s2 = document.createElement('style'); s2.textContent = '#toast-container{display:none!important}'; document.head.appendChild(s2); }
       hide('title-screen');
       let seed = 7; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
@@ -24,6 +25,7 @@
         const g3 = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI/2), new THREE.MeshLambertMaterial({ color:+q.get('bed') })); g3.position.y = -1.5; scene.add(g3); }
       // One sword swing, then the frame: combo 0 or 1 is a plain cut, 2 the finisher (default); after = steps since the blow (default 6; 1 is what the freeze on a hit shows); skill=teleport is Shadow Strike; ult=1 swings during the Awakening
       const swing = () => { player.combo = +(q.get('combo') || 2); player.comboWin = 1; player.cds = {}; if (q.get('ult')) player.ultT = 6; useSkill(SKILL_DEFS.find(k => k.type === (q.get('skill') || 'melee'))); hitStop = 0; run(+(q.get('after') || 6), still); };
+      settings.graphics = q.get('gfx') || 'high'; // never AUTO here: the held clock moves 50 ms a frame, which AUTO reads as a slow computer
       if (q.get('flashes')) settings.flashes = q.get('flashes');
       if (q.get('shake')) settings.shake = q.get('shake');
       if (shot === 'controls') { menuTab = 'controls'; gameState = 'HUB'; show('system-menu'); renderSystemMenu(); const el = document.querySelector('[data-act="view"]'); if (el) el.scrollIntoView({ block:'center' }); }
@@ -53,7 +55,11 @@
         }
         if (shot !== 'pause') paused = true;
       }
+      window.requestAnimationFrame = () => 0; // the game's loop stops here: the held picture need not be painted a hundred times more
       draw();
+      const inf = window.view3D && typeof Post3D !== 'undefined' && Gfx.level === 'high' ? { calls:Post3D.calls, tris:Post3D.triangles } : window.view3D ? { calls:renderer.info.render.calls, tris:renderer.info.render.triangles } : {};
+      const info = Object.assign(inf, window.view3D ? { shadowed:renderer.shadowMap.enabled, geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, level:typeof Gfx !== 'undefined' ? Gfx.level + Gfx.broken : 'old' } : {});
+      console.log('SHOT ' + JSON.stringify({ shot, errs, info }));
       document.title = 'READY ' + JSON.stringify({ shot, errs, stamp:(document.querySelector('script[src*="13-loop"]')||{}).src, mix:window.view3D && view3D.mix, near:typeof camera3D !== 'undefined' ? Math.round(camera3D.near) : 0 });
     } catch (e) { document.title = 'BROKEN ' + e.stack; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;z-index:999;color:#f66;background:#000;font-size:14px">' + e.stack + '</pre>'); }
   }, 800));

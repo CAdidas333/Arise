@@ -31,6 +31,7 @@ const SHADOW_IDLE_TIMEOUT = 3, LEGION_DURATION = 12, STATIONARY_TIMEOUT = 10;
 let lastMovePos = { x:0, y:0 }, lastMoveTime = 0;
 let arenaW = 1400, arenaH = 1000; // expands during boss hunt
 let gameTime = 0, clock = 0, hitStop = 0, timeScale = 1, slowT = 0;
+const GRAPHICS_MODES = ['auto', 'high', 'low']; settings.graphics = 'auto'; // the 3D page only: how much light and shadow it draws (3d/light3d.js)
 let screenFlash = { alpha:0, color:'#fff' }, vignetteIntensity = 0.15;
 let pendingExtraction = null, extractTries = 0;
 let menuTab = 'status';
@@ -120,6 +121,7 @@ function loadGame() {
   if (!Object.prototype.hasOwnProperty.call(FLASH_SCALE, settings.flashes)) settings.flashes = 'full'; // bad or missing screen flash setting defaults to full
   if (settings.numbers !== 'off') settings.numbers = 'on'; // damage numbers default on
   if (settings.rumble !== 'off') settings.rumble = 'on'; // controller rumble default on
+  settings.graphics = GRAPHICS_MODES.includes(set.graphics) ? set.graphics : 'auto'; // the 3D page's graphics: auto unless the save names one of the other two
   settings.view = set.view === 'shoulder' ? 'shoulder' : 'high'; // the 3D view's camera: from above unless the save says the shoulder one
   const hs = obj(d.highScores), qp = obj(d.questProgress); // records and quest counts are shown in the menu: whole numbers only, and the best gate is a rank or '-'
   for (const k in highScores) if (k !== 'bestGate') highScores[k] = whole(hs[k]);
