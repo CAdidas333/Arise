@@ -51,7 +51,7 @@ const LOOK3D = {
   d_gate: { torch: '#ff9a3c', torchPower: 2.7, bake: 1.0, key: '#b9c4e8', keyPower: 0.95, ambient: '#6a6078', ambientPower: 0.34, shaft: '#cfd8ff', fog: '#1c100a', sky: ['#33190b', '#080405'], exposure: 1.0,
     bloom: 0.75, rim: '#ffc080', stone: '#ffffff', stoneGain: 1.5, floorGain: 3.3, rough: [0.95, 0.85], relief: [1.3, 1.3], hot: 0, grade: { sat: 1.06, contrast: 1.07, lift: [0.004, 0.002, 0.008], gain: [1.04, 1.0, 0.95] } },
   c_gate: { torch: '#b487ff', torchPower: 3.0, bake: 1.15, key: '#c4d4f4', keyPower: 0.8, ambient: '#5f6288', ambientPower: 0.34, shaft: '#b9d4ff', fog: '#130e26', sky: ['#251a4a', '#05040c'], exposure: 1.02,
-    bloom: 0.85, rim: '#b79cff', stone: '#ffffff', stoneGain: 1.1, floorGain: 2.8, rough: [0.9, 0.75], relief: [1.2, 1.5], hot: 0, grade: { sat: 1.1, contrast: 1.06, lift: [0.004, 0.002, 0.012], gain: [0.99, 0.98, 1.05] } },
+    bloom: 0.85, rim: '#b79cff', stone: '#ffffff', stoneGain: 1.1, floorGain: 2.8, rough: [0.9, 0.92], relief: [1.2, 1.05], hot: 0, grade: { sat: 1.1, contrast: 1.06, lift: [0.004, 0.002, 0.012], gain: [0.99, 0.98, 1.05] } },
   b_gate: { torch: '#ff7a48', torchPower: 2.8, bake: 1.0, key: '#c8a8b8', keyPower: 0.7, ambient: '#7a4a50', ambientPower: 0.34, shaft: '#ff9a70', fog: '#220a08', sky: ['#34100a', '#080304'], exposure: 1.0,
     bloom: 0.8, rim: '#ff9468', stone: '#ffffff', stoneGain: 1.7, floorGain: 2.6, rough: [0.85, 0.95], relief: [1.4, 0.7], hot: 2.1, grade: { sat: 1.05, contrast: 1.08, lift: [0.008, 0.001, 0.003], gain: [1.04, 0.98, 0.95] } },
   a_gate: { torch: '#ffb83c', torchPower: 2.7, bake: 1.05, key: '#c9d0ee', keyPower: 0.75, ambient: '#74685c', ambientPower: 0.34, shaft: '#ffe2a0', fog: '#1e1508', sky: ['#3a2709', '#080604'], exposure: 1.0,

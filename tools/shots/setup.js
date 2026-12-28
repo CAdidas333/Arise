@@ -67,6 +67,7 @@
       draw();
       const inf = window.view3D && typeof Post3D !== 'undefined' && Gfx.level === 'high' ? { calls:Post3D.calls, tris:Post3D.triangles } : window.view3D ? { calls:renderer.info.render.calls, tris:renderer.info.render.triangles } : {};
       const info = Object.assign(inf, window.view3D ? { shadowed:renderer.shadowMap.enabled, geo:renderer.info.memory.geometries, tex:renderer.info.memory.textures, level:typeof Gfx !== 'undefined' ? Gfx.level + Gfx.broken : 'old' } : {});
+      if (window.view3D && q.get('count')) { renderer.info.autoReset = false; renderer.info.reset(); draw(); info.whole = { calls:renderer.info.render.calls, tris:renderer.info.render.triangles }; } // every pass of one frame: shadows, room, glow
       console.log('SHOT ' + JSON.stringify({ shot, errs, info }));
       document.title = 'READY ' + JSON.stringify({ shot, errs, stamp:(document.querySelector('script[src*="13-loop"]')||{}).src, mix:window.view3D && view3D.mix, near:typeof camera3D !== 'undefined' ? Math.round(camera3D.near) : 0 });
     } catch (e) { document.title = 'BROKEN ' + e.stack; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;z-index:999;color:#f66;background:#000;font-size:14px">' + e.stack + '</pre>'); }
