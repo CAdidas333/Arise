@@ -308,7 +308,7 @@ function* warmShaders3D() {
   const list = [() => one(Stone3D.material(shaderGate3D, look, high, 'wall')), () => many(Stone3D.material(shaderGate3D, look, high, 'column')), () => many(Stone3D.material(shaderGate3D, look, high, 'rubble')), () => one(floorMaterial, false),
     () => many(new THREE.MeshLambertMaterial()), () => many(Air3D.flameMat(look.torch)), () => many(Air3D.haloMat(look.torch, 1)), () => one(Air3D.gateMat(look.torch, 1)), () => many(new B({ transparent: true })), () => one(new B({ transparent: true })), () => many(new B()),
     () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
-  if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
+  if (high) list.push(() => { const t = Air3D.shafts([[0, 0, 1, 1]], look.shaft), o = many(t.material); t.geometry.dispose(); t.dispose(); return o; }); // shafts builds a temporary instanced mesh; free its geometry and buffer once many keeps the material
   for (const o of scene.children) if (o.material && o !== floorMesh) list.push(() => { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; return c; });
   list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()));
   try {
@@ -551,7 +551,7 @@ function buildShafts(roof, rooms) {
 function stepShafts3D(dt) {
   if (!shafts3D || !shafts3D.rooms || !player) return;
   const a = shafts3D.m.geometry.attributes.aOn;
-  shafts3D.rooms.forEach((r, i) => { const on = player.x > r.x0 && player.x < r.x1 && player.y > r.y0 && player.y < r.y1 ? 1 : 0, v = a.array[i] + clamp(on - a.array[i], -1.6 * dt, 1.6 * dt); if (v !== a.array[i]) { a.array[i] = v; a.needsUpdate = true; } });
+  for (let i = 0; i < shafts3D.rooms.length; i++) { const r = shafts3D.rooms[i], on = player.x > r.x0 && player.x < r.x1 && player.y > r.y0 && player.y < r.y1 ? 1 : 0, v = a.array[i] + clamp(on - a.array[i], -1.6 * dt, 1.6 * dt); if (v !== a.array[i]) { a.array[i] = v; a.needsUpdate = true; } }
 }
 
 // Gate props (kinds are chosen in buildLayoutDecor): unit-size geometry made once, sized per instance. Every solid shape stands on y = 0.

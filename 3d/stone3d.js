@@ -268,6 +268,7 @@ const Stone3D = (function () {
       written[key] = [s.vertexShader, s.fragmentShader];
     };
     mat.customProgramCacheKey = () => 'stone' + kind;
+    if (stone) mat.extensions = { derivatives: true }; // the stone shader uses fwidth() for slab joints; WebGL 1 MeshLambertMaterial needs the extension enabled
     return mat;
   }
   // One stone material for a gate's walls, columns or rubble. A wall needs its own, because walls fade one by one. Rubble takes the colour picture alone, enough for small stones
