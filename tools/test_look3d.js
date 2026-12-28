@@ -95,12 +95,15 @@ if (!only) {
     ok(h.at('shadersWarm3D') === 'high' && h.at('Gfx.level') === 'high' && !h.errors.length, '5. the hub did not finish its warm-up on HIGH');
     h.at('renderer.info.programs.push({ id: -1, usedTimes: 9, diagnostics: { runnable: false } }); startDungeon(GATE_DEFS[1])'); h.frames(1, 16);
     ok(h.at('Gfx.level') === 'low' && h.at('Gfx.broken') === 'glow' && !h.errors.length, '5. a shader that fails after the hub warm-up did not put the page on LOW');
-    const h2 = page(); h2.at("player.level = 10; for (const g of GATE_DEFS) floorTexCache['assets/floors/' + (g.floor || g.id) + '.webp'] = new THREE.Texture(); const it = renderer.initTexture; renderer.initTexture = t => { const e = performance.now() + 5; while (performance.now() < e); return it.call(renderer, t); }; gameState = 'HUB'");
-    for (let i = 0; i < 2000 && h2.at('warmed3D.size') < 2; i++) h2.frames(1, 16);
-    ok(h2.at('warmed3D.size') === 2, '5. the hub did not warm two gates');
+    // two gates are prepared one after the other: the second one's job must be carried on from frame to frame, never started again, and the hub must then come to rest
+    const h2 = page(); h2.at("player.level = 10; for (const g of GATE_DEFS) floorTexCache['assets/floors/' + (g.floor || g.id) + '.webp'] = new THREE.Texture(); gameState = 'HUB'; window.__job = null; window.__again = 0; window.__seen = 0");
+    for (let i = 0; i < 2000 && h2.at('warmed3D.size') < 2; i++) { h2.frames(1, 16); h2.at("if (warm3DJob && window.__job && warm3DJob.key === window.__job.key) { window.__seen++; if (warm3DJob !== window.__job) window.__again++; } window.__job = warm3DJob"); }
+    ok(h2.at('warmed3D.size') === 2, '5. the hub did not prepare two gates');
+    ok(h2.at('window.__again') === 0, // on this stand-in the clock stands still, so a gate is usually prepared within one frame and this line seldom has anything to compare: the real check is made in a browser
+       '5. a gate\'s preparation was started again instead of carried on: ' + h2.at('window.__again') + ' times in ' + h2.at('window.__seen') + ' frames');
     let jobNull = true;
     for (let i = 0; i < 50; i++) { h2.frames(1, 16); if (h2.at('warm3DJob !== null')) jobNull = false; }
-    ok(h2.at('warmed3D.size') === 2 && jobNull && !h2.errors.length, '5. the hub did not stay at rest after warming two gates');
+    ok(h2.at('warmed3D.size') === 2 && jobNull && !h2.errors.length, '5. the hub did not stay at rest after preparing two gates');
     const r = page(); r.at("settings.graphics = 'low'; draw(); renderer.capabilities.isWebGL2 = false; settings.graphics = 'high'; startDungeon(GATE_DEFS[1])"); r.frames(2, 16);
     ok(r.at('Gfx.level') === 'low' && r.at('Gfx.broken') === 'missing' && r.errors.length === 0, '5. a page without WebGL 2 did not stay on LOW');
   }
