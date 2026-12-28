@@ -9,10 +9,11 @@ const STONE_TILE = 256; // one wall texture covers this many world units each wa
 const Stone3D = (function () {
   const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const cache = {}, noises = {};
+  const cache = {}, noises = {}, whole = g => { let r; do r = g.next(); while (!r.done); return r.value; };
 
   // Smooth noise that repeats at the edges, 0 to 1, as one n by n field. base: how many lumps across
-  function noise(n, base, octaves, seed) {
+  // The slow makers below are generators: they stop often, so warm3D can make a gate's stone a little at a time while the hub is on screen
+  function* noise(n, base, octaves, seed) {
     const key = n + '|' + base + '|' + octaves + '|' + seed;
     if (noises[key]) return noises[key];
     const out = new Float32Array(n * n), r = rng(seed); let amp = 1, sum = 0;
@@ -24,7 +25,7 @@ const Stone3D = (function () {
         const a = i0[y] * p, b = i1[y] * p, fy = f[y];
         for (let x = 0; x < n; x++) { const c = i0[x], d = i1[x], fx = f[x], t = g[a + c] + (g[a + d] - g[a + c]) * fx, q = g[b + c] + (g[b + d] - g[b + c]) * fx; out[y * n + x] += amp * (t + (q - t) * fy); }
       }
-      sum += amp;
+      sum += amp; yield;
     }
     for (let i = 0; i < out.length; i++) out[i] = Math.max(0, Math.min(1, (out[i] / sum - 0.5) * 1.6 + 0.5));
     return (noises[key] = out);
@@ -50,10 +51,10 @@ const Stone3D = (function () {
     }
     return { id, dist, meta };
   }
-  function rocks(n, cols, rows, r) { // cells round jittered points
+  function* rocks(n, cols, rows, r) { // cells round jittered points
     const px = n / STONE_TILE, id = new Int32Array(n * n), dist = new Float32Array(n * n), meta = [], P = [], cw = STONE_TILE / cols, ch = STONE_TILE / rows;
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { P.push((i + 0.5 + (r() - 0.5) * 0.85 + (j % 2) * 0.5) * cw, (j + 0.5 + (r() - 0.5) * 0.7) * ch); meta.push({ tone: r(), h: r(), row: j, tall: ch }); }
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    for (let y = 0; y < n; y++) { if (y % 32 === 31) yield; for (let x = 0; x < n; x++) {
       const wx = (x + 0.5) / px, wy = (y + 0.5) / px, cj = Math.floor(wy / ch), ci = Math.floor(wx / cw); let a = 1e9, b = 1e9, who = 0;
       for (let v = -1; v <= 1; v++) for (let u = -2; u <= 1; u++) {
         const jj = cj + v, ii = ci + u, k = ((jj + rows) % rows) * cols + ((ii + cols * 2) % cols);
@@ -61,7 +62,7 @@ const Stone3D = (function () {
         if (d < a) { b = a; a = d; who = k; } else if (d < b) b = d;
       }
       id[y * n + x] = who; dist[y * n + x] = (b - a) * 0.5 * Math.min(cw, ch) / 40;
-    }
+    } }
     return { id, dist, meta };
   }
 
@@ -124,14 +125,22 @@ const Stone3D = (function () {
   }
 
   // The textures of one gate's walls, kept while they are in use (trim). fine: HIGH, twice the detail and the two depth maps
-  function walls(id, fine) {
+  const jobs = {};
+  function walls(id, fine) { while (!some(id, fine)); return cache[(KINDS[id] ? id : 'a_gate') + (fine ? '+' : '-')]; }
+  // One small piece of that work. True when it is all there
+  function some(id, fine) {
     if (!KINDS[id]) id = 'a_gate';
     const key = id + (fine ? '+' : '-'); if (fine) recent(id);
-    if (cache[key]) return cache[key];
-    const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), L = K.lay(n, r), u = n / STONE_TILE;
-    const big = noise(n, 4, 5, 11), mid = noise(n, 16, 5, 23), grain = noise(n, 64, 4, 37), wob = noise(n, 8, 5, 51), slow = K.vein || K.crack ? noise(n, 4, 2, 61) : null, fire = K.lava ? burning(n, r) : null;
+    if (cache[key]) return true;
+    if (!(jobs[key] || (jobs[key] = make(id, fine, key))).next().done) return false;
+    delete jobs[key]; return true;
+  }
+  function* make(id, fine, key) {
+    const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), laid = K.lay(n, r), L = laid.next ? yield* laid : laid, u = n / STONE_TILE;
+    const big = yield* noise(n, 4, 5, 11), mid = yield* noise(n, 16, 5, 23), grain = yield* noise(n, 64, 4, 37), wob = yield* noise(n, 8, 5, 51), slow = K.vein || K.crack ? yield* noise(n, 4, 2, 61) : null, fire = K.lava ? burning(n, r) : null;
     const col = new Uint8Array(n * n * 4), h = new Float32Array(n * n), rough = fine ? new Uint8Array(n * n * 4) : null;
     for (let i = 0; i < n * n; i++) {
+      if (i % (n * 32) === 0) yield;
       const m = L.meta[L.id[i]], ragged = (mid[i] - 0.35) * K.chip, d = L.dist[i] - K.gap - Math.max(0, ragged);
       const face = ss(0, K.bevel, d), inn = ss(-0.6, 0.6, d);           // face: 0 at the edge, 1 on the flat. inn: 0 in the joint
       let g = (mid[i] - 0.5) * K.bump * 2 + (grain[i] - 0.5) * K.bump * 1.2, tone = 0.5 + (m.tone - 0.5) * 0.75 + (big[i] - 0.5) * 0.7 + g * 0.5, sh = K.rough + (grain[i] - 0.5) * 0.2;
@@ -151,7 +160,8 @@ const Stone3D = (function () {
       const o = i * 4; col[o] = Math.min(255, R); col[o + 1] = Math.min(255, G); col[o + 2] = Math.min(255, B); col[o + 3] = 255; h[i] = high;
       if (rough) { rough[o] = 255; rough[o + 1] = Math.max(20, Math.min(255, (sh + (1 - inn) * 0.3) * 255)); rough[o + 2] = 0; rough[o + 3] = 255; }
     }
-    return (cache[key] = { map: texture(col, n, n, true), normalMap: fine ? texture(normals(h, n, n, u * 0.32), n, n) : null, roughnessMap: fine ? texture(rough, n, n) : null });
+    yield; const bumps = fine ? normals(h, n, n, u * 0.32) : null; yield;
+    return (cache[key] = { map: texture(col, n, n, true), normalMap: fine ? texture(bumps, n, n) : null, roughnessMap: fine ? texture(rough, n, n) : null });
   }
 
   // The painted floor's own depth: dark joints lie low, and patches worn smooth or wet shine. Made from its picture and kept while in use (trim); null when the picture cannot be read (a page opened from disk)
@@ -171,7 +181,7 @@ const Stone3D = (function () {
         for (let x = 0; x < w; x++) { let t = 0; for (let q = -k; q <= k; q++) t += a[((q + ht) % ht) * w + x]; for (let y = 0; y < ht; y++) { b[y * w + x] = t * s; t += a[((y + k + 1) % ht) * w + x] - a[((y - k + ht) % ht) * w + x]; } }
         return b;
       };
-      const soft = blur(raw, 2), wide = blur(blur(raw, 14), 14), wet = noise(512, 4, 3, 71);
+      const soft = blur(raw, 2), wide = blur(blur(raw, 14), 14), wet = whole(noise(512, 4, 3, 71));
       for (let i = 0; i < raw.length; i++) {
         const local = soft[i] - wide[i]; // under the stones round it: a joint
         h[i] = Math.max(-0.16, Math.min(0.05, local)) * 34 + (raw[i] - soft[i]) * 4;
@@ -249,5 +259,5 @@ const Stone3D = (function () {
     out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     return out;
   }
-  return { walls, floor, trim, patch, material, blocks, rng, U, KINDS };
+  return { walls, some, floor, trim, patch, material, blocks, rng, U, KINDS };
 })();

@@ -11,7 +11,7 @@
       const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); { const s2 = document.createElement('style'); s2.textContent = '#toast-container{display:none!important}'; document.head.appendChild(s2); }
       hide('title-screen');
       let seed = 7; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-      if (window.THREE) { const dice = Math.random; let own = 7; Math.random = () => /three[.]min[.]js/.test(new Error().stack.split('\n')[2] || '') ? (own = own * 48271 % 2147483647) / 2147483647 : dice(); } // three.js names what it makes with Math.random: dice of its own, so the same query is the same fight whatever the page draws
+      if (window.THREE && shot !== 'long') { const dice = Math.random; let own = 7; Math.random = () => /three[.]min[.]js/.test(new Error().stack.split('\n')[2] || '') ? (own = own * 48271 % 2147483647) / 2147483647 : dice(); } // three.js names what it makes with Math.random: dice of its own, so the same query is the same fight whatever the page draws
       const g = +(q.get('gate') || 2), lvl = +(q.get('lvl') || 45);
       player = createPlayer('Chris'); player.level = lvl; player.statPoints = 5*lvl; autoAssign(); player.skillPoints = 0; player.weapon = 2; player.story.opening = true; player.story.arose = true;
       GATE_DEFS.forEach(d => { player.story.gates[d.id] = true; }); recalcPlayer(player); player.hp = player.maxHp;
@@ -42,9 +42,9 @@
       }
       else if (shot === 'long') { // how long the page stops: the longest single picture, in real ms, when a gate starts, a room locks and the next wave starts. warm=1: with the pauses the game itself has before a gate
         const real = Date.now, gl = renderer.getContext(), p1 = new Uint8Array(4), timed = f => { let most = 0; for (let i = 0; i < 4; i++) { const a = real(); if (!i) f(); t += 16; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p1); most = Math.max(most, real() - a); } return most; };
-        genLayoutOnce(); settings.shake = 'off'; draw(); if (q.get('warm') && typeof warm3D === 'function') for (let i = 0; i < 400 && warm3D(GATE_DEFS[g]); i++);
-        const a = timed(() => { startDungeon(GATE_DEFS[g]); toast = () => {}; }), b = timed(() => { layout.lock = 1; }), c = timed(() => { layout.lock = -1; layout.cleared = 1; dungeon.wave++; }), d = timed(() => { layout.lock = 2; }); let base = 0; for (let i = 0; i < 3; i++) base += timed(() => {}) / 3;
-        console.log('LONG ' + GATE_DEFS[g].id + ' ' + JSON.stringify({ start:a, lock:b, wave:c, lock2:d, usual:Math.round(base) })); paused = true;
+        genLayoutOnce(); settings.shake = 'off'; draw(); if (q.get('warm') && typeof warm3D === 'function') for (let i = 0; i < 400 && warm3D(GATE_DEFS[g]); i++); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p1); // wait for the graphics card, or the work done ahead is counted at the start
+        const had = new Set(renderer.info.programs.map(p => p.id)), a = timed(() => { const x = real(); startDungeon(GATE_DEFS[g]); had.ms = real() - x; toast = () => {}; }), fresh = renderer.info.programs.filter(p => !had.has(p.id)).map(p => p.name), b = timed(() => { layout.lock = 1; }), c = timed(() => { layout.lock = -1; layout.cleared = 1; dungeon.wave++; }), d = timed(() => { layout.lock = 2; }); let base = 0; for (let i = 0; i < 3; i++) base += timed(() => {}) / 3;
+        console.log('LONG ' + GATE_DEFS[g].id + ' ' + JSON.stringify({ start:a, lock:b, wave:c, lock2:d, usual:Math.round(base), game:had.ms, made:fresh.join() })); paused = true;
       }
       else if (shot === 'measure') { // every warning colour as a circle and a lane, half filled: contrast (as WCAG counts it) of fill and edge against the floor beside it, read from the drawn picture
         genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {}; inRoom(1); layout.lock = 1; dungeon.wait = 99; dead(); player.facing = { x:0, y:-1 }; if (window.view3D) view3D.yaw = 0; run(75, still); paused = true;
@@ -96,5 +96,5 @@
       console.log('SHOT ' + JSON.stringify({ shot, errs, info }));
       document.title = 'READY ' + JSON.stringify({ shot, errs, stamp:(document.querySelector('script[src*="13-loop"]')||{}).src, mix:window.view3D && view3D.mix, near:typeof camera3D !== 'undefined' ? Math.round(camera3D.near) : 0 });
     } catch (e) { document.title = 'BROKEN ' + e.stack; document.body.insertAdjacentHTML('beforeend', '<pre style="position:fixed;top:0;left:0;z-index:999;color:#f66;background:#000;font-size:14px">' + e.stack + '</pre>'); }
-  }, 800));
+  }, shot === 'long' ? 2500 : 800)); // long: the floor pictures must be there, as they are when a player has read the hub
 })();

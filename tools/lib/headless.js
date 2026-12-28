@@ -63,7 +63,7 @@ const STAND_IN_RENDERER = `THREE.WebGLRenderer = function () {
     q.usedTimes++; p.programs.set(key, q);
   };
   const gl = { FRAMEBUFFER: 1, FRAMEBUFFER_COMPLETE: 2, checkFramebufferStatus: () => 2 };
-  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, setRenderTarget(t) { this.target = t; }, getContext: () => gl,
+  return { domElement: { style: {}, id: '' }, frames: 0, setPixelRatio() {}, setSize() {}, setRenderTarget(t) { this.target = t; }, getPixelRatio: () => 1, initTexture() {}, getContext: () => gl,
     capabilities: { isWebGL2: true, maxTextureSize: 8192, getMaxAnisotropy: () => 8 }, extensions: { has: () => true }, properties: { get },
     shadowMap: { enabled: false, type: 0 }, info: { render: { calls: 0, triangles: 0 }, memory: { geometries: 0, textures: 0 }, programs },
     render(s, c) { s.updateMatrixWorld(); if (!c.parent) c.updateMatrixWorld(); s.traverseVisible(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => use(o, m)); }); if (!this.target) this.frames++; } };

@@ -276,7 +276,7 @@ const noRoom3D = new THREE.Scene(); noRoom3D.background = scene.background; // w
 let retireAll3D = false; // after a change of graphics level every old program is of no more use
 let trim3D = false; // a room was built: textures of older gates may be freed
 function freeRetired3D() {
-  const all = retireAll3D; retireAll3D = false;
+  const all = retireAll3D; retireAll3D = false; if (all) { warmed3D.clear(); warm3DJob = null; }
   if (all || trim3D) { Stone3D.trim(isHigh()); if (!isHigh()) Air3D.freeHalls(); trim3D = false; }
   if (!retired3D.size) return;
   const used = new Map(), of = m => { const p = renderer.properties.get(m).programs; return p ? [...p.values()] : []; };
@@ -287,6 +287,52 @@ function freeRetired3D() {
     for (const p of ps) used.set(p, used.get(p) - 1);
     retired3D.delete(m); m.dispose();
   }
+}
+
+// Made ahead of time, while the hub is on screen: the stone of the gate he is likely to enter and every shader a room needs, one small piece a frame. Without this the page stood still when a gate opened.
+// The gate is the one under the pointer or, until he points at one, the highest he may enter.
+const warmed3D = new Set(); let warm3DJob = null, warm3DGate = null, shadersWarm3D = '';
+for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { const el = e.target && e.target.closest && e.target.closest('[data-act="gate"]'), g = el && GATE_DEFS.find(x => x.id === el.dataset.v); if (g) warm3DGate = g; });
+function* warmShaders3D() {
+  const s = new THREE.Scene(), made = [], look = Light3D.look, high = isHigh(), G = new THREE.PlaneGeometry(1, 1), M = new THREE.Matrix4();
+  s.fog = scene.fog; s.background = scene.background;
+  scene.traverse(o => { if (o.isLight && o.visible) { const l = o.clone(); if (l.shadow && l.castShadow) { l.shadow.mapSize.set(16, 16); s.add(l.target); } s.add(l); } }); // the same number of lights, or the shaders would be others
+  const one = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; return o; };
+  const many = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.InstancedMesh(G, m, 1); o.setMatrixAt(0, M); o.castShadow = o.receiveShadow = true; return o; };
+  const id = gateId3D(), B = THREE.MeshBasicMaterial, add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+  const list = [() => one(Stone3D.material(id, look, high, true)), () => many(Stone3D.material(id, look, high, false)), () => many(Stone3D.material(id, look, high, false, true)), () => one(floorMaterial, false),
+    () => many(new THREE.MeshLambertMaterial()), () => many(Air3D.flameMat(look.torch)), () => many(Air3D.haloMat(look.torch, 1)), () => one(Air3D.gateMat(look.torch, 1)), () => many(new B({ transparent: true })), () => one(new B({ transparent: true })), () => many(new B()),
+    () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
+  if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
+  for (const o of scene.children) if (o.material && o !== floorMesh) list.push(() => { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; return c; });
+  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => { const o = floorRibbon3D([[[0, 0, 0, 1, 0, 1], 0xffffff, 1, 1]]); made.push(o.material); return o; });
+  for (const f of list) {
+    yield;
+    const o = f(); o.frustumCulled = false; s.add(o);
+    if (!high) renderer.render(s, camera3D); // the hub's own picture is drawn over it in the same frame
+    else if (!Post3D.render(s, camera3D, look, 1, Math.round(lastW * renderer.getPixelRatio()), Math.round(lastH * renderer.getPixelRatio()))) { Gfx.broken = 'glow'; break; }
+    s.remove(o); if (o.isInstancedMesh) o.dispose();
+  }
+  for (const m of made) retire3D(m); // they wait there until a room's own materials take over their shaders
+  s.traverse(o => { if (o.isLight) o.dispose(); }); G.dispose();
+}
+function* warmGate3D(g) {
+  const id = Stone3D.KINDS[g.id] ? g.id : g.floor, url = 'assets/floors/' + (g.floor || g.id) + '.webp', high = isHigh();
+  while (!Stone3D.some(id, high)) yield;
+  const t = Stone3D.walls(id, high); for (const k in t) if (t[k]) { yield; renderer.initTexture(t[k]); }
+  while (!floorTexCache[url]) yield;
+  yield; buildFloor(g); // the floor's own depth, and the gate's light for the shaders below
+  for (const k of ['map', 'normalMap', 'roughnessMap']) if (floorMaterial[k]) { yield; renderer.initTexture(floorMaterial[k]); }
+  if (shadersWarm3D !== Gfx.level) { shadersWarm3D = Gfx.level; yield* warmShaders3D(); }
+  Stone3D.trim(high);
+}
+// One piece of the work for gate g. False when nothing is left to do
+function warm3D(g) {
+  const key = g.id + Gfx.level;
+  if (warmed3D.has(key)) { if (warm3DJob && warm3DJob.key !== key) warm3DJob = null; return false; }
+  if (!warm3DJob || warm3DJob.key !== key) warm3DJob = { key, run: warmGate3D(g) };
+  if (warm3DJob.run.next().done) { warm3DJob = null; for (const k of [...warmed3D].slice(1)) warmed3D.delete(k); warmed3D.add(key); } // HIGH holds two gates
+  return true;
 }
 
 function clearFloorAndWalls() {
@@ -1539,7 +1585,7 @@ const Fig = (function () {
   // Figures cast and catch shadows; the light laid on the floor under them does neither
   function shade(fig) { fig.traverse(o => { if (o.isMesh && o.userData.role !== 'aura') { o.castShadow = true; o.receiveShadow = true; } }); return fig; }
   hunterGroup.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) edged(o.material); }); shade(HB.hip); shade(CB.root);
-  return { forEnemy: e => shade(forEnemy(e)), enemy, forShadow: s => shade(forShadow(s)), shadow, tintHunter, poseHunter, setLook, turn, ease, rim, mirror };
+  return { forEnemy: e => shade(forEnemy(e)), enemy, forShadow: s => shade(forShadow(s)), shadow, tintHunter, poseHunter, setLook, turn, ease, rim, mirror, sample: flags => mat(0xffffff, 0xffffff, 0.75, 0, flags) };
 })();
 
 Air3D.makeSky(scene); Air3D.makeDust(scene);
@@ -1705,6 +1751,7 @@ function draw() {
     const emptySet = new Set();
     [enemyMeshes, shadowMeshes, projectileMeshes, orbMeshes, remnantMeshes, boxMeshes, telegraphMeshes, zoneMeshes].forEach(m => pruneMap(m, emptySet));
     if (retireAll3D) { clearFloorAndWalls(); lastFloorKey = ''; freeRetired3D(); } // the graphics level was changed here: free the last room and its textures now
+    if (gameState === 'HUB' && player) { const g = warm3DGate && player.level >= warm3DGate.reqLevel ? warm3DGate : GATE_DEFS.filter(d => player.level >= d.reqLevel).pop(), a = performance.now(); if (g) for (let i = 0; i < 40 && performance.now() - a < 6 && warm3D(g); i++); }
     renderer.render(noRoom3D, camera3D); // the hub is an opaque picture on the canvas above: the last room, its shadows and its lights are not drawn behind it
     drawFx3D();
     return;
