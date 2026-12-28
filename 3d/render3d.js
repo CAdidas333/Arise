@@ -270,6 +270,8 @@ const layoutMeshes = []; // floor pieces, door bars and the exit light of a layo
 // A shader program goes with its last material, and building it again freezes the picture: so the first material to use each program is kept for good
 // (a dozen or so in all, however many gates are played) and every other one is freed as usual
 const heldPrograms = new Set(), heldMats = new Set();
+// When the browser drops the 3D graphics and gives them back, every program is gone with them: forget them, or the new ones would never be kept. (The event does not bubble, so it is caught on its way down)
+window.addEventListener('webglcontextrestored', () => { heldPrograms.clear(); heldMats.clear(); }, true);
 function dropMat(m) {
   if (heldMats.has(m)) return;
   const own = renderer.properties.get(m).programs; // none if it was never drawn; two if both its faces show through

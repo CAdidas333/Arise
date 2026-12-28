@@ -36,6 +36,17 @@ try {
     ok(!g.errors.length, '1. errors: ' + g.errors.join(' / '));
   }
 
+  { // 1b. The browser takes the 3D graphics away and gives them back: every program is gone, and after the first door they are kept again
+    const g = inGate('c_gate'), { at } = g;
+    const doors = () => at(`(() => { const n = renderer.links; for (const c of [1, 2]) { layout.lock = c; draw(); layout.lock = -1; layout.cleared = c; draw(); } return renderer.links - n; })()`);
+    doors(); ok(doors() === 0, '1b. the doors build shaders before the graphics are lost');
+    at('{ const mats = new Set(heldMats); scene.traverse(o => { if (o.material) mats.add(o.material); }); for (const m of mats) m.dispatchEvent({ type: "dispose" }); }'); // the stand-in renderer forgets the programs of all of them
+    g.fire('webglcontextrestored', {});
+    ok(doors() > 0, '1b. no program was lost, so this proves nothing');
+    for (let i = 0; i < 3; i++) { const n = doors(); ok(n === 0, `1b. after the graphics came back ${n} shader programs are built again at every door`); }
+    ok(at('heldMats.size') > 0 && at('heldMats.size') <= 16 && !g.errors.length, '1b. nothing is kept, or too much, or there were errors: ' + g.errors.join(' / '));
+  }
+
   { // 2. A red warning or a floor patch on an empty floor: no shader is built, neither for the first one of a visit nor when the next one comes
     const kinds = { circle: `telegraphs.push({ type:'circle', x:player.x, y:player.y, r:90, t:0.2, dur:1, color:'#ff4444' })`, lane: `telegraphs.push({ type:'line', x:player.x, y:player.y, ax:1, ay:0, len:200, w:40, t:0.2, dur:1, color:'#ff4444' })`,
       web: `zones.push({ type:'circle', x:player.x, y:player.y, r:80, t:1, dur:5, kind:'web' })`, fire: `zones.push({ type:'circle', x:player.x, y:player.y, r:80, t:1, dur:5, kind:'fire' })` };
