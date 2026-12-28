@@ -176,5 +176,8 @@ try {
   for (const s of [PHONE_SIDE, SMALL_SIDE, [844, 390], TABLET_SIDE]) for (const [c, side] of [['.touch-btn-zone', 'right'], ['.touch-joystick-zone', 'left']])
     ok(css([c], side, s).includes(`env(safe-area-inset-${side}`), `${c} lies in the notch strip at ${name(s)}`);
 
+  // 16. the window's heading, [ LEVEL UP ], stays on one line: on a small phone its closing bracket fell onto a second one
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET]) ok(css(['.sp-head'], 'white-space', s) === 'nowrap', `the System window's heading can break in two at ${name(s)}`);
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
