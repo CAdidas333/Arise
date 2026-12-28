@@ -114,6 +114,31 @@ const checks = {
       ok(api.player.gold === gold + 750 + bonus, `the hunter came home with ${api.player.gold - gold - bonus} of the 750 gold still flying in`);
     }
   },
+  // The page is left while the boss is still falling: the win is in the save, and counted once if the page comes back after all
+  'a win lost while the boss falls'() {
+    const fell = gate => { // a fresh save, and the boss of this gate (or of castle floor 5) half a second into his fall
+      enter(20, gate); at(`highScores = { bestLevel:0, bestCombo:0, totalKills:0, gatesCleared:0, bestGate:'-', bestFloor:0, damageTaken:0 }; questProgress = { kills:0, damageTaken:0, gatesCleared:0 }; saveGame()`);
+      at('spawnQueue = []; enemies = []; dungeon.wave = dungeon.endless ? 5 : dungeon.maxWaves; layout = null; spawnWave()');
+      for (let i = 0; i < 400 && at('dungeon.state') !== 'fight'; i++) frames(1);
+      at('saveOnLeave()'); const early = saved(); at('killEnemy(dungeon.bossRef)'); frames(10);
+      ok(at('dungeon.state') === 'dying', `${gate}: the boss is not falling`); return early;
+    };
+    const saved = () => at('(() => { const d = JSON.parse(localStorage.getItem(SAVE_KEY)); return { floor:d.highScores.bestFloor, gates:d.highScores.gatesCleared, quest:d.questProgress.gatesCleared, best:d.highScores.bestGate, cleared:d.cleared.d_gate|0, flawless:d.feats.flawless, rift:d.rift }; })()');
+    const settle = () => { for (let i = 0; i < 400 && at('dungeon.state') === 'dying'; i++) frames(1); };
+    const e0 = fell('endless'); ok(e0.floor === 4, `endless: with its boss alive floor 5 was counted (best ${e0.floor})`);
+    at('saveOnLeave(); saveOnLeave()'); ok(saved().floor === 5 && saved().gates === 0, `endless: the page was left as the boss of floor 5 fell, and the save says floor ${saved().floor}`);
+    settle(); at('saveOnLeave()'); ok(at('dungeon.wave') === 6 && saved().floor === 5, 'endless: a floor was counted twice');
+    const won = s => s.gates === 1 && s.quest === 1 && s.best === 'D' && s.cleared === 1 && s.flawless === 1 && s.rift === true && s.floor === 0;
+    for (const times of [0, 1, 3]) { // never left, left once, left again and again
+      const g0 = fell('d_gate'); ok(g0.gates === 0 && g0.cleared === 0, 'd_gate: a clear was counted with the boss alive');
+      ok(at('highScores.gatesCleared') === 0 && !at("player.titles.includes('gate_walker')"), 'd_gate: undisturbed, the clear was counted or its title given before the boss had fallen');
+      for (let i = 0; i < times; i++) at('saveOnLeave()');
+      if (times) ok(won(saved()), `d_gate: the page was left as the boss fell, and the save says ${JSON.stringify(saved())}`);
+      settle(); ok(at('dungeon.state') === 'cleared' && at('!!pendingExtraction') && at('riftNews') && at("player.titles.includes('gate_walker')"), 'd_gate: the ARISE question, the rift announcement or the title did not come');
+      at('saveOnLeave()'); ok(won(saved()), `d_gate: left ${times} times as the boss fell, the clear is counted as ${JSON.stringify(saved())}`);
+      at('pendingExtraction = null; riftNews = false');
+    }
+  },
   // XP Earned counts what the hunter was really given, with the chain bonus the fight shows
   'XP Earned on the end screen'() {
     enter(1, 'e_gate'); empty();

@@ -67,8 +67,13 @@ function saveGame() {
     if (!saveWarned && (gameState === 'HUB' || gameState === 'DUNGEON')) { saveWarned = true; systemPop('WARNING', 'NOT SAVING', 'THIS BROWSER IS NOT KEEPING YOUR PROGRESS', 'violet'); }
   }
 }
-// An endless climb left early still counts the floors it cleared
-function keepFloor() { if (dungeon && dungeon.endless) highScores.bestFloor = Math.max(highScores.bestFloor, dungeon.wave-1); }
+// An endless climb left early still counts the floors it cleared. While a boss is still falling (state 'dying') it is already beaten: its floor, or its gate, counts too
+function keepFloor() {
+  if (!dungeon) return;
+  const won = dungeon.state === 'dying';
+  if (dungeon.endless) highScores.bestFloor = Math.max(highScores.bestFloor, dungeon.wave - (won ? 0 : 1));
+  else if (won && !dungeon.counted) { dungeon.counted = true; countClear(); } // the page may come back after all: clearGate then does not count it again
+}
 // The page is hidden or left (a locked phone, a closed tab, a reload, the 2D/3D switch): keep what was earned since the last save.
 // Not before the hunter is loaded, and not when another tab or the other view has saved since: this page's hunter is then the older one.
 function saveOnLeave() {

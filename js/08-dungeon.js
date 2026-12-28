@@ -167,16 +167,21 @@ function endlessBossCleared() {
   nextWave();
 }
 
-function clearGate(b) {
+// The clear goes into the records: once the boss has finished falling, or sooner if the page is left before that (keepFloor)
+function countClear() {
   const g = dungeon.gate;
-  dungeon.state = 'cleared';
   questProgress.gatesCleared++; highScores.gatesCleared++;
   player.cleared[g.id] = (player.cleared[g.id] || 0) + 1;
   if (run && run.dmgTaken === 0) player.feats.flawless++;
-  checkTitles(false);
   if (RANKS.indexOf(g.rank) > RANKS.indexOf(highScores.bestGate)) highScores.bestGate = g.rank;
   // A Gilded Rift opens: always after the first clear, then 35% of the time, and never a second while one is open. The hub announces it (returnToHub), clear of the extraction screen.
   if (!player.rift && (player.rifts === 0 && !player.riftSeen || Math.random() < 0.35)) { player.rift = true; player.riftSeen = true; riftNews = true; }
+}
+function clearGate(b) {
+  const g = dungeon.gate;
+  dungeon.state = 'cleared';
+  if (!dungeon.counted) countClear();
+  checkTitles(false);
   saveGame(); // the clear is kept even if the page goes away while the ARISE question is up
   setMusic('off'); playSfx('victory');
   if (g.boss.shadow) { pendingExtraction = { def:g.boss, x:b.x, y:b.y }; extractTries = 3; showExtraction(); }
