@@ -134,5 +134,17 @@ try {
   // 9. sixteen wide letters are wider than the hub card, so the name may break
   for (const s of [PHONE, SMALL, TABLET, TABLET_SIDE]) ok(css(['.card-name'], 'overflow-wrap', s) === 'anywhere', `a long hunter's name runs out of its card at ${name(s)}`);
 
+  // 10. a pop-up in the hub (SOLD, EQUIPPED, QUEST COMPLETE) is in front of the menu, at the bottom, and behind the pause and end screens; in a gate it stays where it was
+  const style = {}, real2 = ctx.document;
+  ctx.document = new Proxy({ getElementById:id => id === 'system-menu' ? { style } : real2.getElementById(id) }, { get:(t, k) => k in t ? t[k] : real2[k] });
+  at("show('system-menu')"); const hub = '#system-menu[style*="' + style.display + '"] ~ #toast-container'; at("hide('system-menu')"); ctx.document = real2;
+  ok(!hub.includes(style.display) && html.indexOf('id="toast-container"') > html.indexOf('id="system-menu"'), 'the hub rule for pop-ups cannot tell an open menu from a closed one');
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE, [1440, 800]]) {
+    const z = px(['#toast-container', hub], 'z-index', s);
+    ok(z > px(['#system-menu'], 'z-index', s) && z < px(['#pause-overlay'], 'z-index', s), `a pop-up in the hub is behind the menu at ${name(s)}`);
+    ok(css(['#toast-container', '.touch #toast-container', hub], 'top', s) === 'auto' && calc(['#toast-container', '.touch #toast-container', hub], 'bottom', s) <= 10, `a pop-up in the hub is not at the bottom at ${name(s)}`);
+    ok(px(['#toast-container'], 'z-index', s) === 30 && css(['#toast-container'], 'pointer-events', s) === 'none', `a pop-up is out of place in a gate, or takes taps, at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

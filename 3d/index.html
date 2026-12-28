@@ -568,6 +568,8 @@
   /* Pop-up messages on a tablet: upright they sit under the stat bars and reward chips, held sideways they keep to the space between the bars and the map */
   @media (min-width: 521px) and (min-height: 501px) and (orientation: portrait) { .touch #toast-container { top:calc(212px + env(safe-area-inset-top,0px)) !important; bottom:auto !important; flex-direction:column; } .touch .toast { white-space:normal; line-height:1.35; text-wrap:balance; text-align:center; letter-spacing:2px; width:max-content; max-width:calc(100vw - 260px); } }
   @media (min-width: 769px) and (min-height: 501px) and (orientation: landscape) { .touch .toast { white-space:normal; line-height:1.35; text-wrap:balance; text-align:center; letter-spacing:2px; width:max-content; max-width:calc(100vw - 600px); } }
+  /* In the hub (the menu is open): in front of the menu, along the bottom edge. Taps go through to a button under it. */
+  #system-menu[style*="block"] ~ #toast-container { z-index:54; top:auto !important; bottom:calc(6px + env(safe-area-inset-bottom,0px)) !important; flex-direction:column-reverse !important; }
   .touch #extract-skip { min-height:44px; }
   .touch .audio-ctrl input[type="range"] { height:28px; background:linear-gradient(rgba(0,212,255,0.15), rgba(0,212,255,0.15)) center / 100% 4px no-repeat; }
   .touch .audio-ctrl input[type="range"]::-webkit-slider-thumb { width:22px; height:22px; }
@@ -670,13 +672,13 @@
   </div>
 </div>
 
-<div id="toast-container"></div>
 <div id="sys-pop" aria-live="polite"><div class="sp-head"></div><div class="sp-big"></div><div class="sp-sub"></div></div>
 
 <div id="system-menu">
   <div class="sys-header"><h2>[ S Y S T E M ]</h2><div class="sys-tabs" id="sys-tabs"></div></div>
   <div class="sys-body"><aside class="sys-card" id="sys-card"></aside><main class="sys-main" id="sys-main"></main></div>
 </div>
+<div id="toast-container"></div> <!-- after the menu, so the style sheet can tell when the hub is open -->
 
 <div id="boon-overlay">
   <h2>[ SYSTEM ]</h2>
@@ -719,22 +721,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261228000713"></script>
-<script src="js/02-audio.js?v=20261228000713"></script>
-<script src="js/03-state.js?v=20261228000713"></script>
-<script src="js/03a-layout.js?v=20261228000713"></script>
-<script src="js/04-player-fx.js?v=20261228000713"></script>
-<script src="js/05-enemies.js?v=20261228000713"></script>
-<script src="js/06-combat.js?v=20261228000713"></script>
-<script src="js/07-skills-shadows.js?v=20261228000713"></script>
-<script src="js/08-dungeon.js?v=20261228000713"></script>
-<script src="js/09-ui.js?v=20261228000713"></script>
-<script src="js/10-actions.js?v=20261228000713"></script>
-<script src="js/10b-figures.js?v=20261228000713"></script>
+<script src="js/01-data.js?v=20261228000715"></script>
+<script src="js/02-audio.js?v=20261228000715"></script>
+<script src="js/03-state.js?v=20261228000715"></script>
+<script src="js/03a-layout.js?v=20261228000715"></script>
+<script src="js/04-player-fx.js?v=20261228000715"></script>
+<script src="js/05-enemies.js?v=20261228000715"></script>
+<script src="js/06-combat.js?v=20261228000715"></script>
+<script src="js/07-skills-shadows.js?v=20261228000715"></script>
+<script src="js/08-dungeon.js?v=20261228000715"></script>
+<script src="js/09-ui.js?v=20261228000715"></script>
+<script src="js/10-actions.js?v=20261228000715"></script>
+<script src="js/10b-figures.js?v=20261228000715"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261228000713"></script>
-<script src="js/12b-overlay.js?v=20261228000713"></script>
-<script src="js/12a-card.js?v=20261228000713"></script>
-<script src="js/13-loop.js?v=20261228000713"></script>
+<script src="3d/render3d.js?v=20261228000715"></script>
+<script src="js/12b-overlay.js?v=20261228000715"></script>
+<script src="js/12a-card.js?v=20261228000715"></script>
+<script src="js/13-loop.js?v=20261228000715"></script>
 </body>
 </html>
