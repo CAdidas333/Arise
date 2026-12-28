@@ -2,7 +2,7 @@
 
 // Checks the look of the 3D page: the Graphics setting (default, save, bad value, cycling, the CONTROLS row, AUTO stepping down once), a light count that never changes
 // while torches come and go, nothing left behind after ten gates, a failed glow falling back to LOW, and no Math.random spent on light, stone or dust.
-// Run: node tools/test_look3d.js   (prints PASS <number of cases checked>). The eight cases run side by side; node tools/test_look3d.js 4 runs one
+// Run: node tools/test_look3d.js   (prints PASS <number of cases checked>). The nine cases run side by side; node tools/test_look3d.js 4 runs one
 
 const vm = require('vm'), { spawn } = require('child_process');
 const { createGame } = require('./lib/headless.js');
@@ -20,7 +20,7 @@ const COUNT = `(() => { let lights = 0, nodes = 0; const geo = new Set(), mat = 
 
 const only = +process.argv[2];
 if (!only) {
-  const kids = [1, 2, 3, 4, 5, 6, 7, 8], jobs = [], next = () => { const k = kids.shift(); if (!k) return Promise.resolve(); return new Promise(done => { let t = ''; const p = spawn(process.execPath, [__filename, k]); p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', c => { const m = /PASS (\d+)/.exec(t); if (c || !m) { console.error(t.trim()); process.exitCode = 1; } else checked += +m[1]; done(); }); }).then(next); };
+  const kids = [1, 2, 3, 4, 5, 6, 7, 8, 9], jobs = [], next = () => { const k = kids.shift(); if (!k) return Promise.resolve(); return new Promise(done => { let t = ''; const p = spawn(process.execPath, [__filename, k]); p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', c => { const m = /PASS (\d+)/.exec(t); if (c || !m) { console.error(t.trim()); process.exitCode = 1; } else checked += +m[1]; done(); }); }).then(next); };
   for (let i = 0; i < 3; i++) jobs.push(next());
   Promise.all(jobs).then(() => { if (!process.exitCode) console.log('PASS ' + checked); });
 } else try {
@@ -114,6 +114,17 @@ if (!only) {
     }
     for (let g = 0; g < 6; g++) { p.at(`startDungeon(GATE_DEFS[${g}])`); p.frames(2, 16); p.at('dungeon.wave = dungeon.maxWaves; enterBossArena()'); p.frames(2, 16); }
     ok(p.at('retired3D.size') <= p.at('renderer.info.programs.length'), `8. ${level}: ${p.at('retired3D.size')} materials wait to be freed`); ok(!p.errors.length, '8. the page reported: ' + p.errors[0]);
+  }
+
+  // 9. HIGH keeps the fine stone of two gates at most and never makes the coarse set; LOW keeps none of it, wherever the player picks it; the hub draws no room
+  if (only === 9) for (const where of ['play', 'hub']) {
+    const p = page(); p.at(`globalThis.dead = new Set(); globalThis.seen = new Set(); { const d = THREE.Texture.prototype.dispose; THREE.Texture.prototype.dispose = function () { dead.add(this); return d.call(this); }; }
+      globalThis.note = () => scene.traverse(o => { const m = o.material; if (m && m.map && m.normalMap) for (const k of ['map', 'normalMap', 'roughnessMap']) seen.add(m[k]); if (m && m.map && m.map.image && m.map.image.width === 64 && m.map.isDataTexture) globalThis.coarse = true; });`);
+    for (let g = 0; g < 6; g++) { p.at(`startDungeon(GATE_DEFS[${g}])`); p.frames(2, 16); p.at('note()'); ok(p.at('[...seen].filter(t => !dead.has(t)).length') <= 6, '9. HIGH keeps the stone of more than two gates'); }
+    ok(p.at('seen.size') === 18, '9. expected three fine textures from each gate, saw ' + p.at('seen.size')); ok(!p.at('globalThis.coarse'), '9. HIGH made the coarse stone as well');
+    if (where === 'hub') { p.at("gameState = 'HUB'; globalThis.shown = 0; { const r = renderer.render; renderer.render = function (s, c) { s.traverseVisible(o => { if (o.isMesh || o.isLight) shown++; }); return r.call(this, s, c); }; }"); p.frames(2, 16); ok(p.at('shown') === 0, `9. the hub draws ${p.at('shown')} things of the last room`); }
+    p.at("settings.graphics = 'low'"); p.frames(2, 16); ok(p.at('[...seen].every(t => dead.has(t))'), `9. fine stone is left after LOW was picked in the ${where}`);
+    p.at("startDungeon(GATE_DEFS[1])"); p.frames(2, 16); ok(!p.errors.length, '9. the page reported: ' + p.errors[0]);
   }
   console.log('PASS ' + checked);
 } catch (err) { console.error('FAIL ' + err.message); process.exit(1); }

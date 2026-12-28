@@ -65,14 +65,33 @@ const Stone3D = (function () {
     return { id, dist, meta };
   }
 
+  // Burning cracks for one wall texture: a few thin lines that climb, bend and branch, each fading out at both ends. 0 to 1 a pixel
+  function burning(n, r) {
+    const u = n / STONE_TILE, out = new Float32Array(n * n);
+    const run = (x, y, a, len, wide, from, depth) => { // from: 0 a line that fades in as well, 1 a branch that starts as strong as what it leaves
+      let turn = 0;
+      for (let s = 0; s < len; s += 0.8) {
+        const t = s / len, k = Math.sqrt(Math.min(1, (1 - t) * 2.2)) * (from ? 1 : Math.sqrt(Math.min(1, t * 3))), w = Math.max(0.3, wide * k), R = Math.ceil((w + 0.8) * u), cx = x * u, cy = y * u;
+        for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+          const px = Math.floor(cx) + i, py = Math.floor(cy) + j, d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / u, v = k * (1 - ss(w * 0.3, w + 0.5, d)), o = ((py % n + n) % n) * n + (px % n + n) % n; if (v > out[o]) out[o] = v;
+        }
+        if (r() < 0.16) turn = (r() - 0.5) * 1.7; // it bends at stones, not in curves
+        x += Math.cos(a + turn) * 0.8; y += Math.sin(a + turn) * 0.8;
+        if (depth < 2 && t > 0.15 && t < 0.7 && r() < 0.014) run(x, y, a + (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.75), len * (0.2 + 0.45 * r()), wide * k * 0.6, 1, depth + 1);
+      }
+    };
+    for (let i = 0; i < 2; i++) run((i + 0.2 + 0.6 * r()) * STONE_TILE / 2, 6 + r() * 25, Math.PI / 2 + (i ? -1 : 1) * (0.25 + r() * 0.35), 130 + r() * 50, 1.15, 0, 0);
+    return out;
+  }
+
   // The six stones. pale and deep: the two ends of the colour, 0 to 255. joint: colour between stones. bevel and gap in world units. chip: how ragged the edges are. bump: grain on the face
   const KINDS = {
-    e_gate: { lay: (n, r) => rocks(n, 4, 5, r), pale: [118, 124, 110], deep: [58, 66, 60], joint: [16, 22, 17], gap: 1.0, bevel: 9, chip: 5, bump: 0.55, moss: [70, 98, 40], rough: 0.95 },
+    e_gate: { lay: (n, r) => rocks(n, 4, 5, r), pale: [134, 132, 126], deep: [72, 72, 70], joint: [20, 21, 19], gap: 1.0, bevel: 9, chip: 5, bump: 0.55, moss: [66, 86, 40], rough: 0.95 },
     d_gate: { lay: (n, r) => courses(n, [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16], [30, 42], r), pale: [150, 104, 74], deep: [82, 50, 38], joint: [34, 28, 26], gap: 1.1, bevel: 2.2, chip: 2.4, bump: 0.4, soot: 0.5, rough: 0.92 },
-    c_gate: { lay: (n, r) => courses(n, [32, 26, 38, 32, 26, 38, 32, 32], [44, 84], r), pale: [190, 184, 176], deep: [118, 112, 122], joint: [30, 27, 40], gap: 0.9, bevel: 3.6, chip: 3.2, bump: 0.34, crack: 0.55, rough: 0.85 },
-    b_gate: { lay: (n, r) => rocks(n, 8, 2, r), pale: [84, 74, 76], deep: [38, 33, 37], joint: [12, 8, 9], gap: 0.9, bevel: 5, chip: 2.6, bump: 0.5, lava: [255, 92, 20], rough: 0.8 },
+    c_gate: { lay: (n, r) => courses(n, [32, 26, 38, 32, 26, 38, 32, 32], [44, 84], r), pale: [212, 201, 176], deep: [134, 125, 108], joint: [36, 32, 32], gap: 0.9, bevel: 3.6, chip: 3.2, bump: 0.34, crack: 0.55, rough: 0.85 },
+    b_gate: { lay: (n, r) => rocks(n, 8, 3, r), pale: [84, 74, 76], deep: [38, 33, 37], joint: [12, 8, 9], gap: 0.9, bevel: 5, chip: 2.6, bump: 0.5, lava: [255, 60, 10], rough: 0.8 },
     a_gate: { lay: (n, r) => courses(n, [44, 10, 44, 30, 44, 10, 44, 30], [58, 96], r), pale: [138, 108, 78], deep: [76, 56, 42], joint: [20, 14, 10], gap: 0.8, bevel: 3.4, chip: 1.8, bump: 0.3, gold: [236, 172, 58], rough: 0.72 },
-    s_gate: { lay: (n, r) => courses(n, [64, 64, 64, 64], [84, 128], r), pale: [206, 214, 224], deep: [150, 162, 178], joint: [52, 62, 78], gap: 0.6, bevel: 2.4, chip: 0.8, bump: 0.08, vein: [92, 108, 132], rough: 0.4 },
+    s_gate: { lay: (n, r) => courses(n, [64, 64, 64, 64], [84, 128], r), pale: [234, 235, 236], deep: [188, 192, 199], joint: [52, 62, 78], gap: 0.6, bevel: 2.4, chip: 0.8, bump: 0.08, vein: [112, 122, 140], rough: 0.4 },
   };
 
   // The normal map of a height field; it repeats at the edges. up: strength. Writes a DataTexture's bytes
@@ -94,13 +113,23 @@ const Stone3D = (function () {
     t.needsUpdate = true; return t;
   }
 
-  // The textures of one gate's walls, made once and kept. fine: HIGH, twice the detail and the two depth maps
+  // What HIGH has used lately, the newest first: gates and floor pictures each on their own list. trim() frees the rest. It runs after a picture is drawn, when nothing on screen uses them any more
+  const used = { wall: [], floor: [] };
+  const recent = (id, list = 'wall') => { const l = used[list], i = l.indexOf(id); if (i >= 0) l.splice(i, 1); l.unshift(id); };
+  function trim(high) { // HIGH keeps the walls and floors of two gates. LOW keeps none of HIGH's
+    const keep = high ? 2 : 0, free = t => { for (const k in t) if (t[k]) t[k].dispose(); };
+    for (const id of used.wall.splice(keep)) if (cache[id + '+']) { free(cache[id + '+']); delete cache[id + '+']; }
+    for (const url of used.floor.splice(keep)) if (floors[url]) { free(floors[url]); delete floors[url]; }
+    if (!high) for (const k in noises) delete noises[k];
+  }
+
+  // The textures of one gate's walls, kept while they are in use (trim). fine: HIGH, twice the detail and the two depth maps
   function walls(id, fine) {
     if (!KINDS[id]) id = 'a_gate';
-    const key = id + (fine ? '+' : '-');
+    const key = id + (fine ? '+' : '-'); if (fine) recent(id);
     if (cache[key]) return cache[key];
     const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), L = K.lay(n, r), u = n / STONE_TILE;
-    const big = noise(n, 4, 5, 11), mid = noise(n, 16, 5, 23), grain = noise(n, 64, 4, 37), wob = noise(n, 8, 5, 51), slow = K.vein || K.crack ? noise(n, 4, 2, 61) : null;
+    const big = noise(n, 4, 5, 11), mid = noise(n, 16, 5, 23), grain = noise(n, 64, 4, 37), wob = noise(n, 8, 5, 51), slow = K.vein || K.crack ? noise(n, 4, 2, 61) : null, fire = K.lava ? burning(n, r) : null;
     const col = new Uint8Array(n * n * 4), h = new Float32Array(n * n), rough = fine ? new Uint8Array(n * n * 4) : null;
     for (let i = 0; i < n * n; i++) {
       const m = L.meta[L.id[i]], ragged = (mid[i] - 0.35) * K.chip, d = L.dist[i] - K.gap - Math.max(0, ragged);
@@ -118,16 +147,17 @@ const Stone3D = (function () {
       if (K.gold && m.tall === 10) { const k = inn * (0.75 + 0.25 * grain[i]); R += (K.gold[0] * k - R) * inn; G += (K.gold[1] * k - G) * inn; B += (K.gold[2] * k - B) * inn; sh = 0.3; high += 2.4 * inn; }
       R += (K.joint[0] - R) * (1 - inn); G += (K.joint[1] - G) * (1 - inn); B += (K.joint[2] - B) * (1 - inn);
       if (K.moss) { const k = 0.85 * ss(0.58, 0.8, big[i] * 0.7 + mid[i] * 0.4 + (1 - face) * 0.12); const q = 0.55 + 0.7 * grain[i]; R += (K.moss[0] * q - R) * k; G += (K.moss[1] * q - G) * k; B += (K.moss[2] * q - B) * k; high += k * (1.2 + grain[i] * 2.2); sh = sh + (1 - sh) * k; }
-      if (K.lava) { const k = (1 - inn) * ss(0.62, 0.78, big[i] * 0.75 + m.tone * 0.25); R += (K.lava[0] - R) * k; G += (K.lava[1] - G) * k; B += (K.lava[2] - B) * k; }
+      if (K.lava) { const k = fire[i]; high -= k * 1.5; R += (K.lava[0] - R) * k; G += (K.lava[1] - G) * k; B += (K.lava[2] - B) * k; }
       const o = i * 4; col[o] = Math.min(255, R); col[o + 1] = Math.min(255, G); col[o + 2] = Math.min(255, B); col[o + 3] = 255; h[i] = high;
       if (rough) { rough[o] = 255; rough[o + 1] = Math.max(20, Math.min(255, (sh + (1 - inn) * 0.3) * 255)); rough[o + 2] = 0; rough[o + 3] = 255; }
     }
     return (cache[key] = { map: texture(col, n, n, true), normalMap: fine ? texture(normals(h, n, n, u * 0.32), n, n) : null, roughnessMap: fine ? texture(rough, n, n) : null });
   }
 
-  // The painted floor's own depth: dark joints lie low, and patches worn smooth or wet shine. Made once a floor from its picture; null when the picture cannot be read (a page opened from disk)
+  // The painted floor's own depth: dark joints lie low, and patches worn smooth or wet shine. Made from its picture and kept while in use (trim); null when the picture cannot be read (a page opened from disk)
   const floors = {};
   function floor(url, img) {
+    recent(url, 'floor');
     if (floors[url] !== undefined) return floors[url];
     try {
       const c = document.createElement('canvas'), w = c.width = img.width, ht = c.height = img.height, g = c.getContext('2d', { willReadFrequently: true });
@@ -145,8 +175,8 @@ const Stone3D = (function () {
       for (let i = 0; i < raw.length; i++) {
         const local = soft[i] - wide[i]; // under the stones round it: a joint
         h[i] = Math.max(-0.16, Math.min(0.05, local)) * 34 + (raw[i] - soft[i]) * 4;
-        const x = i % w, y = (i / w) | 0, damp = ss(0.5, 0.75, wet[((y * 512 / ht) | 0) * 512 + ((x * 512 / w) | 0)]) * ss(-0.08, 0.02, local);
-        ro[i * 4] = 255; ro[i * 4 + 1] = Math.max(0, Math.min(1, 0.92 - 0.6 * damp - (raw[i] - mean) * 0.4)) * 255; ro[i * 4 + 3] = 255;
+        const x = i % w, y = (i / w) | 0, damp = ss(0.42, 0.95, wet[((y * 512 / ht) | 0) * 512 + ((x * 512 / w) | 0)]) * ss(-0.12, 0.06, local);
+        ro[i * 4] = 255; ro[i * 4 + 1] = Math.max(0, Math.min(1, 0.92 - 0.5 * damp - (raw[i] - mean) * 0.25)) * 255; ro[i * 4 + 3] = 255;
       }
       floors[url] = { normalMap: texture(normals(h, w, ht, 0.55), w, ht), roughnessMap: texture(ro, w, ht) };
     } catch (e) { floors[url] = null; }
@@ -155,19 +185,22 @@ const Stone3D = (function () {
 
   // ---- The material ----
   // Shared by every stone surface, so a gate's colours change by writing here and never by touching a material
-  const U = { uTorch: { value: new THREE.Color(0) }, uShaft: { value: new THREE.Color(0) }, uHot: { value: 0 }, uWallH: { value: 70 } };
+  const U = { uTorch: { value: new THREE.Color(0) }, uShaft: { value: new THREE.Color(0) }, uHot: { value: 0 }, uWallH: { value: 70 }, uShine: { value: LOOK3D.all.shine } };
   // box: lay the texture by world position, one flat side at a time, so no wall stretches however long or tall it is. Without it the mesh's own uvs are used (the floor).
   // aGlow (x torch, y roof light) is worked out per corner when a room is built: it costs nothing to draw, and it reaches the torches that have no real light.
   function patch(mat, box) {
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGlow; varying vec2 vGlow; varying vec3 vStone; varying float vUp;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGlow; varying vec2 vGlow; varying vec3 vStone; varying float vUp, vFire;')
         .replace('#include <uv_vertex>', `
           vec4 wst = vec4(position, 1.0); vec3 wsn = normal;
           #ifdef USE_INSTANCING
             wst = instanceMatrix * wst; wsn = mat3(instanceMatrix) * wsn;
           #endif
-          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow; vUp = normal.y;
+          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow; vUp = normal.y; vFire = 1.0;
+          #ifdef USE_INSTANCING
+            vFire = 0.0; // no fire in columns and rubble
+          #endif
           #ifdef USE_UV
             ${box ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;
             #ifdef USE_INSTANCING
@@ -175,24 +208,28 @@ const Stone3D = (function () {
             #endif` : 'vUv = (uvTransform * vec3(uv, 1)).xy;'}
           #endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec2 vGlow; varying vec3 vStone; varying float vUp; uniform vec3 uTorch, uShaft; uniform float uHot, uWallH;
+          varying vec2 vGlow; varying vec3 vStone; varying float vUp, vFire; uniform vec3 uTorch, uShaft; uniform float uHot, uWallH, uShine;
           float sHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
           float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sHash(i), sHash(i + vec2(1, 0)), f.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
-          float hotK = uHot > 0.0 ? smoothstep(0.03, 0.25, diffuseColor.r - 2.2 * max(diffuseColor.g, diffuseColor.b)) : 0.0; vec3 hotC = vec3(1.0, 0.2, 0.035) * hotK * uHot;
-          float big = sNoise(${box ? 'vec2(vStone.x + vStone.z, vStone.y * 1.4) / 150.0' : 'vStone.xz / 170.0'}); ${box ? 'hotC *= smoothstep(0.42, 0.78, sNoise(vec2(vStone.x - vStone.z, vStone.y * 0.6) / 210.0 + 7.3)) * 0.8;' : ''} diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
+          float hotR = uHot > 0.0 ? diffuseColor.r - 2.2 * max(diffuseColor.g, diffuseColor.b) : 0.0, hotK = smoothstep(0.03, 0.4, hotR); // embers: deep red, a thin hotter core. They stay darker than any warning on the floor
+          vec3 hotC = (vec3(0.30, 0.022, 0.004) * hotK + vec3(0.34, 0.075, 0.008) * smoothstep(0.45, 1.1, hotR)) * uHot; diffuseColor.rgb *= 1.0 - 0.85 * hotK;
+          float big = sNoise(${box ? 'vec2(vStone.x + vStone.z, vStone.y * 1.4) / 150.0' : 'vStone.xz / 170.0'}); ${box ? 'hotC *= vFire * 1.3 * smoothstep(0.42, 0.85, sNoise(vec2((vStone.x - vStone.z) / 230.0, 0.0) + 7.3)) * smoothstep(8.0, 34.0, vStone.y) * (1.0 - smoothstep(0.6, 0.92, vStone.y / uWallH));' : ''} diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
           ${box ? 'diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.2, 0.6, vUp) * step(vStone.y, 60.0); diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(-6.0, 34.0, vStone.y)) * mix(1.0, 0.55, smoothstep(0.45, 1.0, vStone.y / max(uWallH, 71.0)) * step(80.0, uWallH));' : ''}`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * (0.6 + 0.6 * big);')
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += (uTorch * vGlow.x + uShaft * vGlow.y) * 3.14159;');
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += (uTorch * vGlow.x + uShaft * vGlow.y) * 3.14159;')
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          ${box ? '' : 'reflectedLight.directSpecular *= 1.0 / (1.0 + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / uShine);'} // a wet stone shines, it never burns out to a white blotch`);
     };
     mat.customProgramCacheKey = () => 'stone' + (box ? 'B' : 'F');
     return mat;
   }
   // One stone material for a gate's walls, columns and copings. A wall needs its own, because walls fade one by one
-  function material(id, look, high, see) {
+  // plain: the colour picture alone, enough for small stones
+  function material(id, look, high, see, plain) {
     const t = walls(id, high), o = { map: t.map, color: new THREE.Color(look.stone).multiplyScalar(look.stoneGain), dithering: !high };
     if (see) { o.transparent = true; o.opacity = 0.95; }
-    if (!high) return patch(new THREE.MeshLambertMaterial(o), true);
+    if (!high || plain) return patch(new THREE.MeshLambertMaterial(o), true);
     return patch(new THREE.MeshStandardMaterial(Object.assign(o, { normalMap: t.normalMap, normalScale: new THREE.Vector2(look.relief[0], look.relief[0]), roughnessMap: t.roughnessMap, roughness: look.rough[0] })), true);
   }
 
@@ -212,5 +249,5 @@ const Stone3D = (function () {
     out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     return out;
   }
-  return { walls, floor, patch, material, blocks, rng, U, KINDS };
+  return { walls, floor, trim, patch, material, blocks, rng, U, KINDS };
 })();

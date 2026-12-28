@@ -79,7 +79,7 @@ const Light3D = (function () {
   function bake(x, y, z, nx, ny, nz) {
     let a = 0, b = 0;
     for (const s of spots) {
-      const dx = s.x - x, dy = s.y - y, dz = s.z - z, R = s.roof ? s.reach : A.bakeReach, d2 = dx * dx + dy * dy + dz * dz;
+      const dx = s.x - x, dy = s.y - y, dz = s.z - z, R = s.roof ? s.reach : A.bakeReach * (look.reach || 1), d2 = dx * dx + dy * dy + dz * dz;
       if (d2 > R * R || !(s.torch || s.roof)) continue;
       if (s.torch && (x - s.fx) * s.nx + (z - s.fz) * s.nz < -2) continue; // the other side of the wall it hangs on
       const d = Math.sqrt(d2) || 1, face = (dx * nx + dy * ny + dz * nz) / d, k = 1 - d / R;
@@ -125,7 +125,7 @@ const Air3D = (function () {
     void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
     uniform float uT, uP, uK; uniform vec3 uC; varying float vY; varying vec3 vN, vV, vW;
     void main() { float f = abs(dot(normalize(vN), normalize(vV))), s = 0.72 + 0.28 * sin(vW.x * 0.11 + vW.z * 0.09 + uT * 0.35) * sin(vW.z * 0.17 - uT * 0.22);
-      float a = f * f * s * smoothstep(0.02, 0.45, vY) * (1.0 - smoothstep(0.4, 0.95, vY)) * 1.3 * smoothstep(60.0, 260.0, length(vV)) * (1.0 - smoothstep(480.0, 900.0, length(vV))); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
+      float a = f * f * s * smoothstep(0.02, 0.45, vY) * (1.0 - smoothstep(0.4, 0.95, vY)) * smoothstep(60.0, 260.0, length(vV)) * (1.0 - smoothstep(480.0, 900.0, length(vV))); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
   const card = new THREE.PlaneGeometry(1, 1);
   // cards: [x, y, z, width, height] for each instance. The caller owns the mesh; clearFloorAndWalls frees it
   function cards(list, mat) {
@@ -185,5 +185,6 @@ const Air3D = (function () {
     const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
     return (halls[id] = t);
   }
-  return { T, hall, gateMat, flameMat, haloMat, cards, shafts, makeDust, makeSky, get dust() { return dust; }, get sky() { return sky; } };
+  const freeHalls = () => { for (const id in halls) { halls[id].dispose(); delete halls[id]; } };
+  return { T, hall, freeHalls, gateMat, flameMat, haloMat, cards, shafts, makeDust, makeSky, get dust() { return dust; }, get sky() { return sky; } };
 })();

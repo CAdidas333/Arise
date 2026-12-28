@@ -272,9 +272,12 @@ const layoutMeshes = []; // floor pieces, door bars and the exit light of a layo
 // (the new room's materials have taken over its programs by then) and is freed after that, except the last user of a program: that one is kept, without its textures, until another material uses the program again.
 const retired3D = new Set();
 const retire3D = m => { retired3D.add(m); };
+const noRoom3D = new THREE.Scene(); noRoom3D.background = scene.background; // what is drawn outside a dungeon
 let retireAll3D = false; // after a change of graphics level every old program is of no more use
+let trim3D = false; // a room was built: textures of older gates may be freed
 function freeRetired3D() {
   const all = retireAll3D; retireAll3D = false;
+  if (all || trim3D) { Stone3D.trim(isHigh()); if (!isHigh()) Air3D.freeHalls(); trim3D = false; }
   if (!retired3D.size) return;
   const used = new Map(), of = m => { const p = renderer.properties.get(m).programs; return p ? [...p.values()] : []; };
   for (const m of retired3D) for (const p of of(m)) used.set(p, (used.get(p) || p.usedTimes));
@@ -287,6 +290,7 @@ function freeRetired3D() {
 }
 
 function clearFloorAndWalls() {
+  trim3D = true;
   if (floorMesh) { floorGroup.remove(floorMesh); floorMesh.geometry.dispose(); floorMesh = null; }
   while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); retire3D(wm.material); }
   while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) retire3D(m.material); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
@@ -416,7 +420,7 @@ function sideColumns(segs, L, all) {
 // Everything that gives light here, for the real lights and for the light painted into the stone. It must run before any stone is built
 function planLights(cols, roof, dc) {
   const A = LOOK3D.all, k = Light3D.look;
-  for (const c of cols) if (c.torch) Light3D.add({ x: c.x + c.ix * 24, y: A.torchHigh + 6, z: c.z + c.iz * 24, power: k.torchPower, reach: A.torchReach, colour: k.torch, torch: true, nx: c.ix, nz: c.iz, fx: c.x, fz: c.z });
+  for (const c of cols) if (c.torch) Light3D.add({ x: c.x + c.ix * 24, y: A.torchHigh + 6, z: c.z + c.iz * 24, power: k.torchPower, reach: A.torchReach * (k.reach || 1), colour: k.torch, torch: true, nx: c.ix, nz: c.iz, fx: c.x, fz: c.z });
   for (const [x, z, rad] of roof) Light3D.add({ x, y: 170, z, power: A.roofPower, reach: rad * 3.4, colour: k.shaft, roof: true });
   if (dc) for (const rd of dc.rooms) for (const p of rd.props) {
     const c = { shroom: ['#5dff9a', 0.9, 150], vent: ['#ff5a1e', 1.5, 190], gold: ['#ffc24a', 0.7, 130] }[p.t];
@@ -629,7 +633,7 @@ function rebuildLayout3D(line) {
   }
   if (totalStones > 0) {
     const rubGeo = new THREE.BoxGeometry(1, 1, 1);
-    const rubMat = Stone3D.material(gateId3D(), Light3D.look, false, false); // the colour picture alone is enough for small stones
+    const rubMat = Stone3D.material(gateId3D(), Light3D.look, isHigh(), false, true);
     const rubMesh = new THREE.InstancedMesh(rubGeo, rubMat, totalStones); rubMesh.frustumCulled = false;
     const dummy = new THREE.Object3D();
     let idx = 0; const rubGlow = new Float32Array(totalStones * 2);
@@ -732,7 +736,7 @@ if (typeof GATE_DEFS !== 'undefined') {
 // The floor's look: how light it is, and on HIGH its depth and its wet patches, worked out from the picture itself
 function dressFloor3D(url) {
   const k = Light3D.look, tex = floorTexCache[url], d = isHigh() && tex && tex.image ? Stone3D.floor(url, tex.image) : null;
-  floorMaterial.color.setScalar(k.floorGain); floorMaterial.roughness = d ? k.rough[1] : 0.85;
+  floorMaterial.color.set(k.floor || '#ffffff').multiplyScalar(k.floorGain); floorMaterial.roughness = d ? k.rough[1] : 0.85;
   floorMaterial.normalMap = d ? d.normalMap : null; floorMaterial.roughnessMap = d ? d.roughnessMap : null; floorMaterial.normalScale.set(k.relief[1], k.relief[1]);
   floorMaterial.dithering = !isHigh(); floorMaterial.needsUpdate = true;
 }
@@ -1700,7 +1704,8 @@ function draw() {
     risePools3D.count = 0;
     const emptySet = new Set();
     [enemyMeshes, shadowMeshes, projectileMeshes, orbMeshes, remnantMeshes, boxMeshes, telegraphMeshes, zoneMeshes].forEach(m => pruneMap(m, emptySet));
-    renderer.render(scene, camera3D);
+    if (retireAll3D) { clearFloorAndWalls(); lastFloorKey = ''; freeRetired3D(); } // the graphics level was changed here: free the last room and its textures now
+    renderer.render(noRoom3D, camera3D); // the hub is an opaque picture on the canvas above: the last room, its shadows and its lights are not drawn behind it
     drawFx3D();
     return;
   }

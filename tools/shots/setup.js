@@ -40,6 +40,12 @@
         for (const [what, f] of [['clear', () => { layout.lock = -1; layout.cleared = 1; }], ['wave', () => { dungeon.wave++; }], ['lock', () => { layout.lock = 2; }], ['clear', () => { layout.lock = -1; layout.cleared = 2; }]]) { f(); draw(); const now = id(); log.push(what + ' lost ' + had.filter(i => !now.includes(i)).length + ' new ' + now.filter(i => !had.includes(i)).length); had = now; }
         console.log('PROG ' + log.join(', ')); paused = true;
       }
+      else if (shot === 'long') { // how long the page stops: the longest single picture, in real ms, when a gate starts, a room locks and the next wave starts. warm=1: with the pauses the game itself has before a gate
+        const real = Date.now, gl = renderer.getContext(), p1 = new Uint8Array(4), timed = f => { let most = 0; for (let i = 0; i < 4; i++) { const a = real(); if (!i) f(); t += 16; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p1); most = Math.max(most, real() - a); } return most; };
+        genLayoutOnce(); settings.shake = 'off'; draw(); if (q.get('warm') && typeof warm3D === 'function') for (let i = 0; i < 400 && warm3D(GATE_DEFS[g]); i++);
+        const a = timed(() => { startDungeon(GATE_DEFS[g]); toast = () => {}; }), b = timed(() => { layout.lock = 1; }), c = timed(() => { layout.lock = -1; layout.cleared = 1; dungeon.wave++; }), d = timed(() => { layout.lock = 2; }); let base = 0; for (let i = 0; i < 3; i++) base += timed(() => {}) / 3;
+        console.log('LONG ' + GATE_DEFS[g].id + ' ' + JSON.stringify({ start:a, lock:b, wave:c, lock2:d, usual:Math.round(base) })); paused = true;
+      }
       else if (shot === 'measure') { // every warning colour as a circle and a lane, half filled: contrast (as WCAG counts it) of fill and edge against the floor beside it, read from the drawn picture
         genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {}; inRoom(1); layout.lock = 1; dungeon.wait = 99; dead(); player.facing = { x:0, y:-1 }; if (window.view3D) view3D.yaw = 0; run(75, still); paused = true;
         const gl = renderer.getContext(), cw = gl.drawingBufferWidth, ch = gl.drawingBufferHeight, px = new Uint8Array(cw * ch * 4), V = new THREE.Vector3(), lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4), out = {};
