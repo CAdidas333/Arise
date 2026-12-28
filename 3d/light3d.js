@@ -120,7 +120,7 @@ const Air3D = (function () {
     void main() { float r = length(vP), a = pow(max(0.0, 1.0 - r), 2.4) * (0.85 + 0.15 * sin(uT * 9.0 + vPh)); gl_FragColor = vec4(uC * a * uP, a); ${OUT} }` });
   // A shaft from the roof: a cone that is bright at the top and gone before the floor, softer at its sides, and faint when seen from above
   const shaftGeo = new THREE.CylinderGeometry(0.42, 1, 1, 20, 1, true).translate(0, 0.5, 0);
-  const shaftMat = colour => new THREE.ShaderMaterial({ ...noFog, side: THREE.DoubleSide, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: LOOK3D.all.shaft }, uK: { value: 1 } }, vertexShader: `
+  const shaftMat = colour => new THREE.ShaderMaterial({ ...noFog, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: LOOK3D.all.shaft }, uK: { value: 1 } }, vertexShader: `
     varying float vY; varying vec3 vN, vV; varying vec3 vW;
     void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
     uniform float uT, uP, uK; uniform vec3 uC; varying float vY; varying vec3 vN, vV, vW;
@@ -151,7 +151,7 @@ const Air3D = (function () {
         vB = 0.0; for (int i = 0; i < ${L}; i++) { float q = max(0.0, 1.0 - distance(w, uL[i].xyz) / 260.0); vB += q * q * uL[i].w; }
         vec4 v = viewMatrix * vec4(w, 1.0); vA = smoothstep(70.0, 160.0, -v.z) * smoothstep(0.0, 14.0, w.y) * (1.0 - smoothstep(150.0, 190.0, w.y));
         gl_PointSize = clamp((1.2 + 2.2 * aK * aK) * uS / -v.z, 1.0, 7.0); gl_Position = projectionMatrix * v; }`, fragmentShader: `
-      uniform vec3 uC, uA; uniform float uP; varying float vB, vA; void main() { float a = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0); gl_FragColor = vec4((uC * vB + uA * 0.12) * a * vA * uP, 1.0); ${OUT} }` }));
+      uniform vec3 uC, uA; uniform float uP; varying float vB, vA; void main() { float a = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 2.0); gl_FragColor = vec4((uC * vB + uA * 0.16) * a * vA * uP, 1.0); ${OUT} }` }));
     dust.frustumCulled = false; dust.renderOrder = 7; dust.visible = false; scene.add(dust);
   }
 
@@ -162,8 +162,8 @@ const Air3D = (function () {
       varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `
       uniform vec3 uLow, uTop, uFog; varying vec3 vP;
       float h1(float x) { return fract(sin(x * 91.7) * 437.5); }
-      float row(float a, float y, float n, float seed) { float s = a * n, i = floor(s), f = fract(s) - 0.5, r = h1(i + seed), w = 0.1 + 0.13 * r, top = 0.22 + 0.4 * r;   // one broken pillar a cell: a wide foot, a shaft, a snapped top
-        float side = abs(f + (r - 0.5) * 0.4), snap = top + 0.05 * sin(f * 31.0 + r * 9.0) + 0.1 * f; if (r < 0.25) return 0.0;
+      float row(float a, float y, float n, float seed) { float s = a * n, i = floor(s), f = fract(s) - 0.5, r = h1(i + seed), w = 0.1 + 0.13 * r, top = 0.06 + 0.3 * r;   // one broken pillar a cell: a wide foot, a shaft, a snapped top
+        float side = abs(f + (r - 0.5) * 0.4), snap = top + 0.012 * sin(f * 31.0 + r * 9.0) + 0.22 * (r - 0.6) * f; if (r < 0.25) return 0.0;
         return (1.0 - smoothstep(w, w + 0.02, side - 0.06 * smoothstep(0.08, 0.0, y))) * (1.0 - smoothstep(snap, snap + 0.012, y)); }
       void main() { float a = atan(vP.z, vP.x) / 6.28318 + 0.5, y = clamp(vP.y / 2600.0, -1.0, 1.0);
         vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.75, y)); c = mix(uFog, c, smoothstep(-0.12, 0.04, y));
@@ -171,5 +171,24 @@ const Air3D = (function () {
         gl_FragColor = vec4(c, 1.0); ${OUT} }` }));
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   }
-  return { T, flameMat, haloMat, cards, shafts, makeDust, makeSky, get dust() { return dust; }, get sky() { return sky; } };
+  // A shut door is a curtain of light: solid at the floor, thinning upwards, with slow bands rising through it. An open way is the same curtain, low and calm
+  const gateMat = (colour, power) => new THREE.ShaderMaterial({ ...noFog, blending: THREE.NormalBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: power } }, vertexShader: `
+    varying float vY; varying vec3 vW; void main() { vY = position.y + 0.5; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
+    uniform float uT, uP; uniform vec3 uC; varying float vY; varying vec3 vW;
+    void main() { float s = vW.x + vW.z, band = 0.5 + 0.5 * sin(vW.y * 0.42 - uT * 3.0), wisp = 0.5 + 0.5 * sin(s * 0.09 + sin(vW.y * 0.06 + uT * 0.8) * 2.0 + uT * 0.6);
+      float a = pow(1.0 - vY, 1.3) * (0.62 + 0.2 * band + 0.25 * wisp) + (1.0 - smoothstep(0.0, 0.05, vY)); gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.92)); ${OUT} }` });
+  // What metal and wet cloth mirror: a small picture of a dark hall, a band of torches at eye height and a pale opening above. One a gate, kept; three.js blurs it for each roughness
+  const halls = {};
+  function hall(look, id) {
+    if (halls[id]) return halls[id];
+    const w = 256, h = 128, d = new Uint8Array(w * h * 4), c = new THREE.Color(), sh = new THREE.Color(look.shaft), to = new THREE.Color(look.torch), fo = new THREE.Color(look.ambient);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = y / h * 2 - 1, u = x / w * 6.28318, lamp = Math.pow(Math.max(0, Math.cos(u * 3 + 0.4)), 14) * Math.exp(-Math.pow((v - 0.1) / 0.16, 2)), up = Math.max(0, (v - 0.55) / 0.45), i = (y * w + x) * 4;
+      c.copy(fo).multiplyScalar(v < 0 ? 0.03 : 0.1); c.r += to.r * lamp + sh.r * up * up * 0.8; c.g += to.g * lamp + sh.g * up * up * 0.8; c.b += to.b * lamp + sh.b * up * up * 0.8;
+      c.convertLinearToSRGB(); d[i] = Math.min(255, c.r * 255); d[i + 1] = Math.min(255, c.g * 255); d[i + 2] = Math.min(255, c.b * 255); d[i + 3] = 255;
+    }
+    const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.mapping = THREE.EquirectangularReflectionMapping; t.encoding = THREE.sRGBEncoding; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return (halls[id] = t);
+  }
+  return { T, hall, gateMat, flameMat, haloMat, cards, shafts, makeDust, makeSky, get dust() { return dust; }, get sky() { return sky; } };
 })();

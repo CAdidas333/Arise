@@ -369,7 +369,15 @@ function floorPiece(x0, y0, x1, y1) {
   const pos = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / 384, -pos.getZ(i) / 384);
   uv.needsUpdate = true;
-  const m = new THREE.Mesh(Light3D.bakeGeometry(g, 0, 0, 0), floorMaterial); m.receiveShadow = true; floorGroup.add(m); layoutMeshes.push(m);
+  floorParts.push(Light3D.bakeGeometry(g, 0, 0, 0));
+}
+const floorParts = []; // the pieces of the floor being built, joined into one shape by laidFloor
+function laidFloor() {
+  const out = new THREE.BufferGeometry(), index = []; let n = 0;
+  for (const g of floorParts) { const ix = g.index.array; for (let i = 0; i < ix.length; i++) index.push(ix[i] + n); n += g.attributes.position.count; }
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['aGlow', 2]]) { const a = new Float32Array(n * size); let o = 0; for (const g of floorParts) { a.set(g.attributes[name].array, o); o += g.attributes[name].array.length; } out.setAttribute(name, new THREE.BufferAttribute(a, size)); }
+  out.setIndex(index); for (const g of floorParts) g.dispose(); floorParts.length = 0;
+  const m = new THREE.Mesh(out, floorMaterial); m.receiveShadow = true; floorGroup.add(m); layoutMeshes.push(m);
 }
 
 // Columns for the walls the layout leaves bare (it dresses only the ones that face south): one every 230 to 300 along a wall, every second one with a torch.
@@ -517,6 +525,17 @@ function buildGateProps3D(dc, ember) {
   }
 }
 
+// Straight inlays let into the floor: a flat strip of the gate's colour for every pair of points in pos, in one mesh
+function floorRibbon3D(pos, line, w, opacity) {
+  const v = [];
+  for (let i = 0; i < pos.length; i += 6) {
+    const x0 = pos[i], z0 = pos[i + 2], x1 = pos[i + 3], z1 = pos[i + 5], l = Math.hypot(x1 - x0, z1 - z0) || 1, a = -(z1 - z0) / l * w / 2, b = (x1 - x0) / l * w / 2, y = 0.4;
+    v.push(x0 + a, y, z0 + b, x1 + a, y, z1 + b, x1 - a, y, z1 - b, x0 + a, y, z0 + b, x1 - a, y, z1 - b, x0 - a, y, z0 - b);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+}
+
 // Rooms and corridors: a floor piece per rectangle, a wall box per outline segment, a bar across each shut door, a slab of light at the exit
 function rebuildLayout3D(line) {
   clearFloorAndWalls();
@@ -549,6 +568,8 @@ function rebuildLayout3D(line) {
     }
     if (x1 > x0 && y1 > y0) { floorPiece(x0, y0, x1, y1); hallRects.push([x0, y0, x1, y1]); }
   }
+
+  laidFloor();
 
   // 2. Corridors and rooms not yet reached lie a little darker, so the way on reads as unknown
   const dummy = new THREE.Object3D();
@@ -590,9 +611,8 @@ function rebuildLayout3D(line) {
   for (const d of L.doors) {
     const shut = d.room === L.lock;
     if (!shut && d !== next) continue;
-    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 34 : 1.5, th = shut ? 6 : 10;
-    const mat = new THREE.MeshBasicMaterial({ color: shut ? danger : primary, transparent: true, opacity: shut ? 0.85 : 0.7 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(horiz ? len : th, hgt, horiz ? th : len), mat);
+    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 62 : 26, th = shut ? 3 : 2;
+    const g = new THREE.BoxGeometry(horiz ? len : th, 1, horiz ? th : len), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 1.15 : 1.0)); m.scale.y = hgt; m.renderOrder = 3;
     m.position.set((d.x0 + d.x1) / 2, hgt / 2 + 0.5, (d.y0 + d.y1) / 2); floorGroup.add(m); layoutMeshes.push(m);
   }
 
@@ -664,7 +684,7 @@ function rebuildLayout3D(line) {
     layoutMeshes.push(crackMesh);
   }
 
-  // Inlays
+  // Inlays, in one mesh with the lines down the corridors
   const inlayPos = [];
   for (const rd of dc.rooms) {
     if (!rd.inlay) continue;
@@ -676,35 +696,11 @@ function rebuildLayout3D(line) {
       }
     }
   }
-  if (inlayPos.length > 0) {
-    const inlayGeo = new THREE.BufferGeometry();
-    inlayGeo.setAttribute('position', new THREE.Float32BufferAttribute(inlayPos, 3));
-    const inlayMat = new THREE.LineBasicMaterial({ color: line, transparent: true, opacity: 0.22 });
-    const inlayMesh = new THREE.LineSegments(inlayGeo, inlayMat);
-    floorGroup.add(inlayMesh);
-    layoutMeshes.push(inlayMesh);
-  }
-
-  // Runners
-  const runnerPos = [];
-  if (dc.runners) {
-    for (const r of dc.runners) {
-      const s = r.s;
-      if (!s || s.length < 8) continue;
-      runnerPos.push(s[0], 0.4, s[1], s[2], 0.4, s[3]);
-      runnerPos.push(s[4], 0.4, s[5], s[6], 0.4, s[7]);
-    }
-  }
-  if (runnerPos.length > 0) {
-    const runnerGeo = new THREE.BufferGeometry();
-    runnerGeo.setAttribute('position', new THREE.Float32BufferAttribute(runnerPos, 3));
-    const runnerMat = new THREE.LineBasicMaterial({ color: line, transparent: true, opacity: 0.18 });
-    const runnerMesh = new THREE.LineSegments(runnerGeo, runnerMat);
-    floorGroup.add(runnerMesh);
-    layoutMeshes.push(runnerMesh);
-  }
+  if (dc.runners) for (const { s } of dc.runners) if (s && s.length >= 8) inlayPos.push(s[0], 0.4, s[1], s[2], 0.4, s[3], s[4], 0.4, s[5], s[6], 0.4, s[7]); // the two lines down each corridor
+  if (inlayPos.length > 0) { const m = floorRibbon3D(inlayPos, line, 2.4, 0.2); floorGroup.add(m); layoutMeshes.push(m); }
 }
 
+const gateKey3D = k => Object.keys(LOOK3D).find(id => LOOK3D[id] === k);
 // The gate's own light: every number comes from LOOK3D
 function setLook3D(g) {
   const k = lookOf(g), A = LOOK3D.all, high = isHigh(), U = Stone3D.U;
@@ -712,6 +708,7 @@ function setLook3D(g) {
   scene.fog.color.set(k.fog); scene.background.set(k.fog);
   dirLight.color.set(k.key); dirLight.intensity = k.keyPower * (high ? 1 : A.lowKey); ambientLight.color.set(k.ambient); ambientLight.intensity = k.ambientPower;
   U.uHot.value = k.hot; Fig.rim.uRim.value.set(k.rim).multiplyScalar(A.rim);
+  Fig.mirror(high ? Air3D.hall(k, gateKey3D(k)) : null, A.mirror);
   renderer.toneMappingExposure = k.exposure;
   const s = Air3D.sky.material.uniforms; s.uLow.value.set(k.sky[0]); s.uTop.value.set(k.sky[1]); s.uFog.value.set(k.fog);
   const d = Air3D.dust.material.uniforms; d.uC.value.set(k.torch); d.uA.value.set(k.shaft);
@@ -880,7 +877,11 @@ const Fig = (function () {
   // flags: 'g' = ghostly (a little see-through, for shadow soldiers), 'd' = both faces drawn (wing skin)
   // A thin edge of the gate's light round every figure, so it stands clear of the dark behind it
   const rim = { uRim: { value: new THREE.Color(0) } };
+  const all = []; let env = null, envK = 1;
+  // What the figures mirror (null on LOW): called when the gate or the graphics level changes
+  function mirror(tex, k) { env = tex; envK = k; for (const m of all) { m.envMap = env; m.envMapIntensity = k; m.needsUpdate = true; } }
   function edged(m) {
+    all.push(m); m.envMap = env; m.envMapIntensity = envK;
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, rim); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
         .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
@@ -892,7 +893,7 @@ const Fig = (function () {
     const key = color + '|' + (glow || 0) + '|' + (power || 0) + '|' + (rough || 0) + '|' + (flags || '');
     let m = mats[key];
     if (!m) {
-      m = mats[key] = edged(new THREE.MeshStandardMaterial({ color, emissive: glow || 0, emissiveIntensity: power || 0, roughness: rough || 0.65, metalness: 0 }));
+      m = mats[key] = edged(new THREE.MeshStandardMaterial({ color, emissive: glow || 0, emissiveIntensity: power || 0, roughness: rough || 0.65, metalness: rough === 0.4 ? 0.7 : 0 })); // 0.4 is the palettes' number for steel and gold
       if (flags && flags.indexOf('g') >= 0) { m.transparent = true; m.opacity = 0.86; }
       if (flags && flags.indexOf('d') >= 0) m.side = THREE.DoubleSide;
       m.userData.shared = true;
@@ -1483,12 +1484,12 @@ const Fig = (function () {
       tintNow = state; hueNow = hue;
       const glow = state === 1 ? 0xff2222 : state === 2 ? 0xbb66ff : (hue || CYAN);
       for (const k in HUE) { const m = HM[k]; m.emissive.set(state ? glow : HUE[k]); m.emissiveIntensity = state === 1 ? 0.9 : state === 2 ? 0.55 : 0.45; }
-      HM.glow.color.set(glow); HM.eye.color.set(state === 1 ? 0xff5555 : state === 2 ? 0xff66ff : 0xaaeeff);
+      HM.glow.color.set(glow).multiplyScalar(LOOK3D.all.hunterGlow); HM.eye.color.set(state === 1 ? 0xff5555 : state === 2 ? 0xff66ff : 0xaaeeff);
       CM.line.color.set(glow); CM.rim.color.set(glow);
       CM.eye.color.set(state === 1 ? 0xff5555 : state === 2 ? 0xff66ff : 0xaaeeff);
       CM.cape.color.set(state === 2 ? 0x1a0633 : 0x0a0a18);
     }
-    if (blade !== bladeNow) { bladeNow = blade; HM.edge.color.set(blade); HM.blade.emissive.set(blade); CM.glow.color.set(blade); }
+    if (blade !== bladeNow) { bladeNow = blade; HM.edge.color.set(blade).multiplyScalar(LOOK3D.all.edge); HM.blade.emissive.set(blade); CM.glow.color.set(blade); }
   }
   // Pose: swings are positive forwards. l/r = left/right; A arm, Y arm sweep, E elbow, W wrist (blade angle), L leg
   const HP = { lA: 0.2, rA: 0.1, lY: 0, rY: 0, lE: 0.7, rE: 0.7, lW: 1.5, rW: 1.5, lL: 0, rL: 0, lean: 0, bob: 0, twist: 0 }, HT = Object.assign({}, HP);
@@ -1546,7 +1547,7 @@ const Fig = (function () {
   // Figures cast and catch shadows; the light laid on the floor under them does neither
   function shade(fig) { fig.traverse(o => { if (o.isMesh && o.userData.role !== 'aura') { o.castShadow = true; o.receiveShadow = true; } }); return fig; }
   hunterGroup.traverse(o => { if (o.isMesh && o.material.isMeshStandardMaterial) edged(o.material); }); shade(HB.hip); shade(CB.root);
-  return { forEnemy: e => shade(forEnemy(e)), enemy, forShadow: s => shade(forShadow(s)), shadow, tintHunter, poseHunter, setLook, turn, ease, rim };
+  return { forEnemy: e => shade(forEnemy(e)), enemy, forShadow: s => shade(forShadow(s)), shadow, tintHunter, poseHunter, setLook, turn, ease, rim, mirror };
 })();
 
 Air3D.makeSky(scene); Air3D.makeDust(scene);
@@ -1836,7 +1837,7 @@ function draw() {
       m = new THREE.Mesh(geoProjectile, new THREE.MeshBasicMaterial({ color: p.color || 0xffffff }));
       scene.add(m); projectileMeshes.set(p, m);
     }
-    const r = p.size || 5; m.scale.set(r, r, r); m.position.set(p.x, 12, p.y); m.material.color.set(p.color || 0xffffff);
+    const r = p.size || 5; m.scale.set(r, r, r); m.position.set(p.x, 12, p.y); m.material.color.set(p.color || 0xffffff).multiplyScalar(LOOK3D.all.shot);
     m.visible = !p.crescent; // crescent waves are drawn as an arc on the overlay instead
   }
   pruneMap(projectileMeshes, activeProj);

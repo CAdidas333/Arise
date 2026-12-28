@@ -11,6 +11,7 @@
       const st = document.createElement('style'); st.textContent = '*{animation:none!important;transition:none!important}'; document.head.appendChild(st); { const s2 = document.createElement('style'); s2.textContent = '#toast-container{display:none!important}'; document.head.appendChild(s2); }
       hide('title-screen');
       let seed = 7; Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+      if (window.THREE) { const dice = Math.random; let own = 7; Math.random = () => /three[.]min[.]js/.test(new Error().stack.split('\n')[2] || '') ? (own = own * 48271 % 2147483647) / 2147483647 : dice(); } // three.js names what it makes with Math.random: dice of its own, so the same query is the same fight whatever the page draws
       const g = +(q.get('gate') || 2), lvl = +(q.get('lvl') || 45);
       player = createPlayer('Chris'); player.level = lvl; player.statPoints = 5*lvl; autoAssign(); player.skillPoints = 0; player.weapon = 2; player.story.opening = true; player.story.arose = true;
       GATE_DEFS.forEach(d => { player.story.gates[d.id] = true; }); recalcPlayer(player); player.hp = player.maxHp;
@@ -49,6 +50,7 @@
           if (q.get('near')) { const s = side(+q.get('near'), 0), e = enemies[0]; e.x = player.x + s[0]; e.y = player.y + s[1]; e.hp = e.maxHp = 99999; } // the first enemy that far in front, too tough to fall, so the blow and its effect are both in plain sight
           if (shot === 'fight' || shot === 'wall') swing();
           if (shot === 'behind') { enemies.slice(4).forEach(e => { e.state = 'wind'; e.st = 0.3; e.cd = 0; }); run(3, still); }
+          if (q.get('tele')) { const a = side(150, -60), b = side(60, 90), c = side(1, 0); telegraphs.push({ type:'circle', x:player.x + a[0], y:player.y + a[1], r:80, t:0.6, dur:1.2, color:'#ff5544' }, { type:'line', x:player.x + b[0], y:player.y + b[1], ax:c[0], ay:c[1], len:260, w:50, t:0.5, dur:1.2, color:'#ff8844' }); } // two warnings on the floor, half filled
           if (shot === 'awaken') { player.ult = 100; player.level = 60; castUlt(); slowT = 0; timeScale = 1; run(9, still); }
           if (shot === 'photo') { paused = true; enterPhoto(); }
           if (shot === 'pause') { paused = false; applySettings(); togglePause(); document.body.dataset.fit = JSON.stringify([...document.querySelectorAll('#pause-overlay .continue-btn')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; })); }

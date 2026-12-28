@@ -7,6 +7,7 @@ THREE.ColorManagement.legacyMode = false; // before the first colour is made: r1
 const LOOK3D = {
   // ---- The same in every gate ----
   all: {
+    stone: 1024,           // width of a wall texture on HIGH, in pixels (LOW takes half)
     lights: 8,             // how many torches near the hunter are real lights on HIGH. Fixed: a changing count would recompile every shader
     lightFade: 3.2,        // how fast a light moves to a nearer torch (share a second)
     flicker: 0.14,         // how much a torch wavers, 0 to 1
@@ -31,7 +32,10 @@ const LOOK3D = {
     dust: 0.55,            // brightness of the drifting dust (HIGH)
     dustCount: 420,
     rim: 0.85,             // the light that edges every figure
-    warn: 1.0,             // brightness of the warning shapes on the floor
+    mirror: 0.9,           // how strongly steel, gold and cloth mirror the hall round them (HIGH)
+    edge: 2.4,             // the line of light down each of the hunter's blades (over bloomAt, so it glows)
+    hunterGlow: 1.7,       // the lit seam of his vest
+    shot: 2.2,             // brightness of a flying shot
     lowBake: 1.35,         // LOW has no real torches, so the painted-in glow is this much stronger
     lowKey: 1.15,          // and the main light this much stronger
     far: { high: [560, 1700], shoulder: [330, 1650] }, // where the fog starts and is complete, for each camera
@@ -43,16 +47,16 @@ const LOOK3D = {
   // relief: [wall, floor] depth of the stone's normal map. hot: glow of the burning cracks. grade: { sat, contrast, lift, gain } lift tints the darks, gain the lights.
   e_gate: { torch: '#c6f59a', torchPower: 2.3, bake: 1.0, key: '#a8d8c0', keyPower: 0.8, ambient: '#58806c', ambientPower: 0.34, shaft: '#b8ffd8', fog: '#0a1d14', sky: ['#12321f', '#030806'], exposure: 1.0,
     bloom: 0.75, rim: '#9dffc0', stone: '#ffffff', stoneGain: 1.5, floorGain: 2.6, rough: [0.95, 0.9], relief: [1.2, 1.2], hot: 0, grade: { sat: 1.08, contrast: 1.06, lift: [0.0, 0.006, 0.004], gain: [0.98, 1.03, 0.98] } },
-  d_gate: { torch: '#ff9a3c', torchPower: 2.7, bake: 1.0, key: '#b9c4e8', keyPower: 0.75, ambient: '#6a6078', ambientPower: 0.34, shaft: '#cfd8ff', fog: '#1c100a', sky: ['#33190b', '#080405'], exposure: 1.0,
-    bloom: 0.75, rim: '#ffc080', stone: '#ffffff', stoneGain: 1.5, floorGain: 3.0, rough: [0.95, 0.85], relief: [1.3, 1.3], hot: 0, grade: { sat: 1.06, contrast: 1.07, lift: [0.004, 0.002, 0.008], gain: [1.04, 1.0, 0.95] } },
+  d_gate: { torch: '#ff9a3c', torchPower: 2.7, bake: 1.0, key: '#b9c4e8', keyPower: 0.95, ambient: '#6a6078', ambientPower: 0.34, shaft: '#cfd8ff', fog: '#1c100a', sky: ['#33190b', '#080405'], exposure: 1.0,
+    bloom: 0.75, rim: '#ffc080', stone: '#ffffff', stoneGain: 1.5, floorGain: 3.3, rough: [0.95, 0.85], relief: [1.3, 1.3], hot: 0, grade: { sat: 1.06, contrast: 1.07, lift: [0.004, 0.002, 0.008], gain: [1.04, 1.0, 0.95] } },
   c_gate: { torch: '#b487ff', torchPower: 3.0, bake: 1.15, key: '#c4d4f4', keyPower: 0.8, ambient: '#5f6288', ambientPower: 0.34, shaft: '#b9d4ff', fog: '#130e26', sky: ['#251a4a', '#05040c'], exposure: 1.02,
     bloom: 0.85, rim: '#b79cff', stone: '#ffffff', stoneGain: 1.1, floorGain: 2.8, rough: [0.9, 0.75], relief: [1.2, 1.5], hot: 0, grade: { sat: 1.1, contrast: 1.06, lift: [0.004, 0.002, 0.012], gain: [0.99, 0.98, 1.05] } },
-  b_gate: { torch: '#ff7a48', torchPower: 2.8, bake: 1.0, key: '#c8a8b8', keyPower: 0.7, ambient: '#7a4a50', ambientPower: 0.34, shaft: '#ff9a70', fog: '#220a08', sky: ['#4a130a', '#0a0304'], exposure: 1.0,
-    bloom: 0.8, rim: '#ff9468', stone: '#ffffff', stoneGain: 1.7, floorGain: 2.6, rough: [0.85, 0.8], relief: [1.4, 1.0], hot: 2.6, grade: { sat: 1.05, contrast: 1.08, lift: [0.008, 0.001, 0.003], gain: [1.04, 0.98, 0.95] } },
+  b_gate: { torch: '#ff7a48', torchPower: 2.8, bake: 1.0, key: '#c8a8b8', keyPower: 0.7, ambient: '#7a4a50', ambientPower: 0.34, shaft: '#ff9a70', fog: '#220a08', sky: ['#34100a', '#080304'], exposure: 1.0,
+    bloom: 0.8, rim: '#ff9468', stone: '#ffffff', stoneGain: 1.7, floorGain: 2.6, rough: [0.85, 0.95], relief: [1.4, 0.7], hot: 2.1, grade: { sat: 1.05, contrast: 1.08, lift: [0.008, 0.001, 0.003], gain: [1.04, 0.98, 0.95] } },
   a_gate: { torch: '#ffb83c', torchPower: 2.7, bake: 1.05, key: '#c9d0ee', keyPower: 0.75, ambient: '#74685c', ambientPower: 0.34, shaft: '#ffe2a0', fog: '#1e1508', sky: ['#3a2709', '#080604'], exposure: 1.0,
-    bloom: 0.85, rim: '#ffd888', stone: '#ffffff', stoneGain: 1.5, floorGain: 2.7, rough: [0.7, 0.75], relief: [1.2, 0.95], hot: 0, grade: { sat: 1.08, contrast: 1.07, lift: [0.005, 0.003, 0.004], gain: [1.05, 1.0, 0.93] } },
+    bloom: 0.85, rim: '#ffd888', stone: '#ffffff', stoneGain: 1.5, floorGain: 2.7, rough: [0.7, 0.88], relief: [1.2, 0.75], hot: 0, grade: { sat: 1.08, contrast: 1.07, lift: [0.005, 0.003, 0.004], gain: [1.05, 1.0, 0.93] } },
   s_gate: { torch: '#8fd0ff', torchPower: 2.6, bake: 1.0, key: '#dfe8ff', keyPower: 0.8, ambient: '#66789a', ambientPower: 0.34, shaft: '#d8f0ff', fog: '#0e1826', sky: ['#1d3450', '#04070d'], exposure: 1.0,
-    bloom: 0.8, rim: '#bfe4ff', stone: '#ffffff', stoneGain: 0.95, floorGain: 2.2, rough: [0.5, 0.62], relief: [0.9, 1.0], hot: 0, grade: { sat: 1.0, contrast: 1.06, lift: [0.001, 0.004, 0.012], gain: [0.97, 1.0, 1.06] } },
+    bloom: 0.8, rim: '#bfe4ff', stone: '#ffffff', stoneGain: 0.6, floorGain: 2.2, rough: [0.5, 0.62], relief: [0.9, 1.0], hot: 0, grade: { sat: 1.0, contrast: 1.06, lift: [0.001, 0.004, 0.012], gain: [0.97, 1.0, 1.06] } },
 };
 // The look of a gate; the Gilded Rift wears the Dragon's Lair (its floor names the file)
 const lookOf = g => (g && (LOOK3D[g.id] || LOOK3D[g.floor])) || LOOK3D.c_gate;
