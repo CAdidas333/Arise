@@ -4,7 +4,7 @@ tags: [project]
 
 # Arise — Master Context
 
-**Last updated**: 2026-12-25 (Session 13)
+**Last updated**: 2026-12-27 (Session 13)
 **Live URL**: https://cadidas333.github.io/Arise/
 **Repo**: CAdidas333/Arise (public)
 
@@ -83,6 +83,12 @@ Boss signature attacks public; bosses use their patterns against a hunter in clo
 
 ### Changes on 2026-12-25 (Session 13, live 08:20; stamp 20261225081555)
 - **Stronger sword hits** (F39): arcs marked `hero` are drawn as a blade of light from `cutShape` (`js/04-player-fx.js`), and a directly hit enemy rocks back through `recoilOf`. Both are drawing only: nothing in a fight reads them. To prove a change is feel only, run `tools/fight_trace.js` on a copy of the old code and of the new; the hashes must match.
+
+### V19, the big 3D look (built 2026-12-27 on branch cloud/v19-3d-look; NOT merged, NOT live)
+- A new look for the 3D page: eight torch lights, soft shadows, wall stones made in code, floor relief, stone boss halls, glow, fog, light shafts, a colour grade per gate, rim light on figures.
+- Four new files, on the branch only: `3d/look3d.js`, `3d/stone3d.js`, `3d/light3d.js`, `3d/post3d.js`. Every look number lives in `LOOK3D` (`3d/look3d.js`).
+- A Graphics setting, AUTO / HIGH / LOW (3D page only; touch devices start on LOW).
+- Three tools prove it: `tools/fight_trace.js --3d`, `tools/test_look3d.js` and frames. The cloud run's results have not been repeated on the Mac.
 
 ### Origin
 Kevin proposed building an MMO RPG that simulates the Solo Leveling experience. For V1, we scoped it to a single-player browser game capturing the core loop: enter gates, fight enemies, level up, extract shadows, repeat with harder content. By Session 1's end, the game was publicly deployed and mobile-ready.

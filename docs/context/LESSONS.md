@@ -293,3 +293,19 @@
 **Outcome**: The table only shows rounded medians, so it could hide a small change; hashing the whole fight state after every step (`tools/fight_trace.js`) settled it. The cut that looked right in 2D was a slab of flat blue beside the shoulder camera, because a shape drawn in world units grows near the camera. Frames where the blow killed the enemy hid the reaction. A live check that rewound the page's clock broke the 3D camera and looked like a bug in the new code; the old code does the same.
 
 **Next time**: For a drawing-only change run `tools/fight_trace.js` on old and new. Take frames in 2D and both 3D cameras with a target that survives the blow, and delete the old pictures before a retake. In a live check speed the clock up if needed but never set it back.
+
+## 2026-12-27 — A cloud run can do bold visual work alone if the brief gives it eyes
+
+**Tried**: Gave the 3D page's look to a one-time cloud run. The brief made step 0 a headless browser with software WebGL and said "judge pictures, not code". It named the exact branch to start from (the clone starts on main), gave an order of stages, asked for every look number in one table and set a stop time in UTC.
+
+**Outcome**: The run saw its own frames and built a new look on `cloud/v19-3d-look`, and the manager accepted the direction from its pictures. A finished one-time run cannot be messaged, so round 2 was a new run with a numbered fix list taken from the pictures and from a code review. Not merged, not repeated on the Mac, speed not measured.
+
+**Next time**: Brief visual cloud work that way, and plan each further round as a new run with a numbered list.
+
+## 2026-12-27 — Still frames cannot show a stall; the code review found one
+
+**Tried**: Judged the cloud run's new 3D look from its pictures, and had a sub-agent review the code as well.
+
+**Outcome**: The review, not the pictures, found that all materials were disposed before the new ones existed, so three.js r149 threw its shader programs away and compiled them again at every room lock. This came from reading the code; no frame time was measured.
+
+**Next time**: Keep programs alive by disposing the old materials after the new frame is drawn, and have the code of visual work reviewed as well as its pictures.

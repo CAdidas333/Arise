@@ -1,5 +1,26 @@
 # Arise — Session Log
 
+## Session 13, second part, 2026-12-27 (19:15 to 20:50; Chris: a cloud session to drastically improve the game)
+
+### What was built (not live)
+- V19, the big 3D look, on branch `cloud/v19-3d-look`. Brief `docs/briefs/v19-3d-look.md` (b92e686). Cloud run 1 (one-time routine trig_018gEf5HBVNhc5mzc2DLhice, Opus 5.6, no connectors) started 19:23 and pushed its report at 20:00 (5a5bc5b). It could see its own frames (headless Chromium, software WebGL).
+- Eight real torch lights, soft shadows, six wall stones made in code, floor relief, stone boss halls, glow, fog, light shafts, a colour grade per gate, rim light on figures, and a Graphics setting AUTO / HIGH / LOW (3D page only; touch devices start on LOW).
+- New files `3d/look3d.js` (every look number, `LOOK3D`), `3d/stone3d.js`, `3d/light3d.js`, `3d/post3d.js`; new `tools/test_look3d.js`; `tools/fight_trace.js` got `--3d`.
+- Round 2: brief `docs/briefs/v19-3d-look-round2.md` (0a730d8), 12 fixes. Cloud run 2 (routine trig_01Wh9gps4QPA5XFREDtuNM3J) started 20:14 on the same branch, told to stop by 20:57. By 20:40 it had pushed all 12 items (31422ea, 9b8e5bb, 9c44288; items 6, a surface for big bodies, and 11, the fallback test, in 63b686a). Only its pictures (`docs/previews/v19r2/`) and report (`docs/briefs/v19-3d-look-round2-report.md`) were still to come when this session wrapped.
+
+### Decisions
+- Chris typed at 19:15: "I think that you should push this into a cloud session and drastically improve the game in some sort of capacity." The manager chose the look of the 3D page: the fights were in good shape, while the 3D rooms were flat dark slabs with one lamp and no shadows.
+- The manager looked at 11 of the 13 round-one pictures and accepted the direction. Orc Fortress (gate D) and Dragon's Lair (gate A) are the standard.
+- Chris, 20:40, after seeing three round-one before and after pictures: "Looks good. Wrap and renew, then continue."
+
+### Not checked
+- Run 1's own claims, not repeated on the Mac: 30 test files pass; all 12 `fight_trace` hashes equal to commit 5b144a5; in the fight scene the main pass draws 106 calls on HIGH against 107 before.
+- Round 2's pictures were not in yet, so round 2 has not been judged. Phone and desktop frame rate of the new look have never been measured.
+
+### Notes
+- A sub-agent reviewed run 1's code: nothing that changes a fight, and five faults. The worst: every material is disposed before the new ones exist, so three.js throws its shader programs away and compiles them again each time a room locks.
+- Nothing of V19 is merged or live; live is still stamp 20261225081555, main 5b144a5. No status report was made: Houston had asked for no browsers on the overloaded Mac.
+
 ## Session 13, 2026-12-25 (06:30 on; renewal of Session 12; usage burn)
 
 ### What Changed (LIVE 08:20 on Houston's go, D-0598; main 5b144a5, code 6ccb8f0, stamp 20261225081555)
