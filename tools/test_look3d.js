@@ -81,8 +81,11 @@ if (!only) {
 
   // 5. A missing feature or a failing glow puts the page on LOW, draws the frame all the same, and shows no error
   if (only === 5) {
-    const p = page(); p.at('startDungeon(GATE_DEFS[1])'); p.frames(5, 16);
-    p.at("renderer.getContext().checkFramebufferStatus = () => 0; Post3D.free();"); ok(p.at('Gfx.level') === 'high', '5. not on HIGH to begin with');
+    for (const [what, code] of [['a picture the card refuses', 'renderer.getContext().checkFramebufferStatus = () => 0'], ['a shader that does not compile', 'renderer.info.programs.push({ id: -1, usedTimes: 9, diagnostics: { runnable: false } })']]) { // broken before the first dungeon frame, when the page looks
+      const p = page(); ok(p.at('Gfx.level') === 'high', '5. not on HIGH to begin with'); p.at(code + '; startDungeon(GATE_DEFS[1])'); const n = p.at('renderer.frames'); p.frames(1, 16);
+      ok(p.at('Gfx.level') === 'low' && p.at('Gfx.broken') === 'glow', `5. ${what} did not put the page on LOW`); ok(p.at('renderer.frames') > n, `5. ${what}: the frame was not drawn`); p.frames(3, 16); ok(p.at('Gfx.level') === 'low' && !p.errors.length, `5. ${what}: ${p.errors[0] || 'HIGH came back'}`);
+    }
+    { const p = page(); p.at('startDungeon(GATE_DEFS[1])'); p.frames(3, 16); ok(p.at('Gfx.level') === 'high', '5. a sound page is not on HIGH'); }
     const q = page(); q.at("startDungeon(GATE_DEFS[1]); renderer.setRenderTarget = t => { if (t) throw new Error('lost'); renderer.target = t; }"); const before = q.at('renderer.frames'); q.frames(1, 16);
     ok(q.at('Gfx.level') === 'low' && q.at('Gfx.broken') === 'glow', '5. a glow that fails did not fall back to LOW'); ok(q.at('renderer.frames') === before + 1, '5. the frame in which the glow failed was not drawn');
     q.at("settings.graphics = 'high'"); q.frames(3, 16); ok(q.at('Gfx.level') === 'low', '5. HIGH was tried again after the glow failed'); ok(q.errors.length === 0, '5. an error was shown: ' + q.errors[0]);

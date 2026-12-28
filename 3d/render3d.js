@@ -305,7 +305,7 @@ function* warmShaders3D() {
     () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
   if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
   for (const o of scene.children) if (o.material && o !== floorMesh) list.push(() => { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; return c; });
-  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => { const o = floorRibbon3D([[[0, 0, 0, 1, 0, 1], 0xffffff, 1, 1]]); made.push(o.material); return o; });
+  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()), () => { const o = floorRibbon3D([[[0, 0, 0, 1, 0, 1], 0xffffff, 1, 1]]); made.push(o.material); return o; });
   for (const f of list) {
     yield;
     const o = f(); o.frustumCulled = false; s.add(o);
@@ -921,9 +921,34 @@ const Fig = (function () {
   function edged(m) {
     all.push(m); m.envMap = env; m.envMapIntensity = envK;
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, rim); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      Object.assign(s.uniforms, rim);
+      // Big bodies (brutes, elites, bosses: told by their size) have a surface on HIGH: hide with folds and pores, or beaten and scratched metal. Darker towards the feet and in the joints
+      // (every limb hangs from the zero point of its bone), worn paler where it faces up. It fades out while a body is lit from inside, so the hit flash and the wind-up blink stay flat and bright
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBone; varying float vBig, vTall, vTop;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          { float k = length(modelMatrix[1].xyz); vBone = position; vBig = smoothstep(19.0, 25.0, k); vTall = (modelMatrix * vec4(position, 1.0)).y / max(k, 0.01); vTop = normalize(mat3(modelMatrix) * normal).y; }`);
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+          uniform vec3 uRim; varying vec3 vBone; varying float vBig, vTall, vTop;
+          float bHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+          float bNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0, 1);
+            return mix(mix(mix(bHash(i), bHash(i + o.yxx), f.x), mix(bHash(i + o.xyx), bHash(i + o.yyx), f.x), f.y), mix(mix(bHash(i + o.xxy), bHash(i + o.yxy), f.x), mix(bHash(i + o.xyy), bHash(i + o.yyy), f.x), f.y), f.z); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          #ifdef USE_ENVMAP
+          float bodyK = vBig * (1.0 - smoothstep(0.2, 0.4, dot(emissive, vec3(0.2126, 0.7152, 0.0722))));
+          if (bodyK > 0.01) {
+            vec3 q = vBone + 11.0; float steel = step(0.3, metalness), broad = bNoise(q * 3.1), fold = 1.0 - abs(2.0 * bNoise(q * vec3(5.0, 8.0, 5.0) + broad * 2.0) - 1.0), pore = bNoise(q * 23.0), cut = smoothstep(0.78, 0.95, bNoise(q * vec3(4.0, 46.0, 9.0)));
+            fold = smoothstep(0.55, 1.0, fold);
+            float worn = smoothstep(0.25, 0.95, vTop) * (0.35 + 0.65 * broad), deep = mix(0.5, 1.0, smoothstep(0.0, 1.5, vTall)) * mix(0.62, 1.0, smoothstep(0.08, 0.42, length(vBone)));
+            float shade = mix((0.85 + 0.55 * broad) * (1.0 - 0.45 * fold) * (0.88 + 0.24 * pore), (0.7 + 0.45 * broad) * (1.0 + 0.5 * cut), steel) * deep * (1.0 + 0.45 * worn);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * shade + vec3(0.03) * worn, bodyK); totalEmissiveRadiance *= mix(1.0, 0.45 + 0.55 * min(shade, 1.2), bodyK);
+            roughnessFactor = clamp(roughnessFactor + bodyK * mix(0.22 - 0.2 * worn, 0.25 * broad - 0.1 * cut, steel), 0.05, 1.0);
+            float hgt = bodyK * mix(-0.55 * fold + 0.1 * pore, 0.5 * broad - 0.3 * cut, steel), far = 1.0 - smoothstep(350.0, 800.0, length(vViewPosition));
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
+            normal = normalize(abs(dt) * normal - sign(dt) * far * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
+          }
+          #endif`)
         .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-          { float e = 1.0 - saturate(dot(normal, normalize(vViewPosition))); vec3 upV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; totalEmissiveRadiance += uRim * e * e * e * (0.45 + 0.55 * saturate(dot(normal, upV) + 0.35)); }`);
+          { float e = 1.0 - saturate(dot(geometryNormal, normalize(vViewPosition))); vec3 upV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; totalEmissiveRadiance += uRim * e * e * e * (0.45 + 0.55 * saturate(dot(geometryNormal, upV) + 0.35)); }`);
     };
     m.customProgramCacheKey = () => 'edged'; return m;
   }

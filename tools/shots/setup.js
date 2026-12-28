@@ -82,10 +82,15 @@
           if (shot === 'fight' || shot === 'wall') swing();
           if (shot === 'behind') { enemies.slice(4).forEach(e => { e.state = 'wind'; e.st = 0.3; e.cd = 0; }); run(3, still); }
           if (q.get('tele')) { const a = side(150, -60), b = side(60, 90), c = side(1, 0); telegraphs.push({ type:'circle', x:player.x + a[0], y:player.y + a[1], r:80, t:0.6, dur:1.2, color:'#ff5544' }, { type:'line', x:player.x + b[0], y:player.y + b[1], ax:c[0], ay:c[1], len:260, w:50, t:0.5, dur:1.2, color:'#ff8844' }); } // two warnings on the floor, half filled
+          if (shot === 'big') { // a brute close up: as=plain, flash (just struck), wind (the blink before a blow)
+            const def = GATE_DEFS.flatMap(d => d.enemies).find(d => d.kind === 'brute' || d.type === 'brute'), s = side(+(q.get('near') || 120), -20); dead(); const e = makeEnemy(def, player.x + s[0], player.y + s[1], { scale:1, elite:!!q.get('elite') }); e.spawnT = 0; e.cd = 9; e.facing = { x:-s[0] / 120, y:-s[1] / 120 }; enemies.push(e);
+            run(30, still); if (q.get('as') === 'flash') e.hitFlash = 0.1; if (q.get('as') === 'wind') { e.state = 'wind'; e.st = 0.5; clock = Math.PI / 90; }
+          }
           if (shot === 'awaken') { player.ult = 100; player.level = 60; castUlt(); slowT = 0; timeScale = 1; run(9, still); }
           if (shot === 'photo') { paused = true; enterPhoto(); }
           if (shot === 'pause') { paused = false; applySettings(); togglePause(); document.body.dataset.fit = JSON.stringify([...document.querySelectorAll('#pause-overlay .continue-btn')].filter(b => b.offsetParent).map(b => { const r = b.getBoundingClientRect(); return [b.textContent, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; })); }
         }
+        if (q.get('rage') && dungeon.bossRef) dungeon.bossRef.phase = 2;
         if (shot !== 'pause') paused = true;
       }
       window.requestAnimationFrame = () => 0; // the game's loop stops here: the held picture need not be painted a hundred times more

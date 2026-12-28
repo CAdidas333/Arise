@@ -35,7 +35,7 @@ const Post3D = (function () {
     };
   }
   function able() { const c = renderer.capabilities, e = renderer.extensions; return !!(c.isWebGL2 && (e.has('EXT_color_buffer_float') || e.has('EXT_color_buffer_half_float')) && c.maxTextureSize >= 4096); }
-  function free() { if (R) for (const k in R) R[k].dispose(); R = null; w0 = h0 = 0; }
+  function free() { if (R) for (const k in R) R[k].dispose(); R = null; w0 = h0 = 0; checked = false; } // new pictures are checked again
   function size(w, h) {
     if (R && w === w0 && h === h0) return;
     free(); w0 = w; h0 = h;
