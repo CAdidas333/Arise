@@ -260,7 +260,12 @@ const glowTex3D = () => torchGlowTex3D || (torchGlowTex3D = (() => { // a soft r
   gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.4, '#555555'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })());
-const floorMaterial = Stone3D.patch(new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.85 }), false);
+function contactTex3D() { // where a figure touches the floor: dark under the feet, gone at the rim
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.3, '#d8d8d8'); gr.addColorStop(0.65, '#4a4a4a'); gr.addColorStop(1, '#000000'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const floorMaterial = Stone3D.patch(new THREE.MeshStandardMaterial({ color: 0x111118, roughness: 0.85 }), 'floor');
 const wallMeshes = [], floorGroup = new THREE.Group();
 scene.add(floorGroup);
 let lastArenaW = 0, lastArenaH = 0, lastLine = '';
@@ -300,12 +305,12 @@ function* warmShaders3D() {
   const one = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; return o; };
   const many = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.InstancedMesh(G, m, 1); o.setMatrixAt(0, M); o.castShadow = o.receiveShadow = true; return o; };
   const B = THREE.MeshBasicMaterial, add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-  const list = [() => one(Stone3D.material(shaderGate3D, look, high, true)), () => many(Stone3D.material(shaderGate3D, look, high, false)), () => many(Stone3D.material(shaderGate3D, look, high, false, true)), () => one(floorMaterial, false),
+  const list = [() => one(Stone3D.material(shaderGate3D, look, high, 'wall')), () => many(Stone3D.material(shaderGate3D, look, high, 'column')), () => many(Stone3D.material(shaderGate3D, look, high, 'rubble')), () => one(floorMaterial, false),
     () => many(new THREE.MeshLambertMaterial()), () => many(Air3D.flameMat(look.torch)), () => many(Air3D.haloMat(look.torch, 1)), () => one(Air3D.gateMat(look.torch, 1)), () => many(new B({ transparent: true })), () => one(new B({ transparent: true })), () => many(new B()),
     () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
   if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
   for (const o of scene.children) if (o.material && o !== floorMesh) list.push(() => { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; return c; });
-  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()), () => { const o = floorRibbon3D([[[0, 0, 0, 1, 0, 1], 0xffffff, 1, 1]]); made.push(o.material); return o; });
+  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()), () => { const o = floorRibbon3D([0, 0, 0, 1, 0, 1], 0xffffff, 1, 1); made.push(o.material); return o; });
   try {
     for (const f of list) {
       yield;
@@ -349,12 +354,12 @@ function clearFloorAndWalls() {
   while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) retire3D(m.material); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
   shaftMat3D = null;
   ventGlowMat3D = null;
-  pilMesh3D = null; edgeTrim3D = null; pilSpots.length = 0; pilsOff = 0; wallRise = 0; Light3D.clear(); // new walls are built low, with every pilaster showing
+  pilMesh3D = null; shafts3D = null; pilSpots.length = 0; pilsOff = 0; wallRise = 0; Light3D.clear(); // new walls are built low, with every pilaster showing
 }
 
 // Seen from behind the hunter a 70 high wall reads as a garden fence, so the walls grow with the eased mix k: 70 in the high view, 170 in the shoulder view.
 // The open arena's glowing border has no nx and stays as it is
-let pilMesh3D = null, edgeTrim3D = null, wallRise = 0; // the pilasters, and the k the walls were last sized for
+let pilMesh3D = null, wallRise = 0; // the pilasters, and the k the walls were last sized for
 const pilSpots = []; // one entry per pilaster: where it stands, and its place in each instanced mesh (itself, and the bracket, flame and glow of its torch)
 let pilsOff = 0; // how many are hidden now
 function raiseWalls(k) {
@@ -363,7 +368,6 @@ function raiseWalls(k) {
   const h = lerp(70, 170, k);
   for (const wm of wallMeshes) if (wm.userData.nx !== undefined) { wm.scale.y = h / 70; wm.position.y = h / 2; wm.userData.top.position.y = h + 1; }
   if (pilMesh3D) pilMesh3D.scale.y = h / 70; // they stand on y = 0, so they grow upwards
-  if (edgeTrim3D) edgeTrim3D.position.y = h; // the line of light along the top of every wall
   Stone3D.U.uWallH.value = h;
 }
 
@@ -434,7 +438,7 @@ function rebuildFloorAndWalls(w, h, line) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), wallMat);
     m.position.set(px, py, pz); floorGroup.add(m); wallMeshes.push(m);
   }
-  buildStoneWalls(segs, line);
+  buildStoneWalls(segs);
   buildColumns(cols); buildShafts(roof);
 }
 
@@ -481,55 +485,63 @@ function planLights(cols, roof, dc) {
   }
 }
 
-// A wall: its blocks with a plinth on the floor, a coping that overhangs, and a thin line of the gate's colour along the inner edge of the top
-function buildStoneWalls(segs, line) {
-  const id = gateId3D(), look = Light3D.look, WH = WALL_H, trims = [];
+// A wall: its blocks with a plinth on the floor and a coping that overhangs. Seen from the floor its top fades into the dark (stone3d.js); seen from above the coping closes it
+function buildStoneWalls(segs) {
+  const id = gateId3D(), look = Light3D.look, WH = WALL_H;
   for (const s of segs) {
-    const { x, z, bw, bd, nx, nz } = s, along = nx ? bd : bw, n = Math.max(1, Math.ceil(along / 55)), sx = nx ? 1 : n, sz = nx ? n : 1;
-    const g = Stone3D.blocks([[0, -WH / 2, 0, bw, WH, bd, 0, 0, true], [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true]], sx, 3, sz);
+    const { x, z, bw, bd, nx, nz } = s, along = nx ? bd : bw, n = Math.max(1, Math.ceil(along / 55)), sx = nx ? 1 : n, sz = nx ? n : 1, way = nx ? 2 : 1;
+    const g = Stone3D.blocks([[0, -WH / 2, 0, bw, WH, bd, 0, 0, true], [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true, way], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true, way]], sx, 3, sz);
+    { const n = g.attributes.normal, l = g.attributes.aLedge; for (let i = 0; i < l.count; i++) if (!l.getX(i) && Math.abs(nx ? n.getZ(i) : n.getX(i)) > 0.9) l.setX(i, 3); } // the ends, seen beside a doorway: the wall's own picture is cut there and read as a black slot
     g.parameters = { width: bw, height: WH, depth: bd }; Light3D.bakeGeometry(g, x, WH / 2 + 8, z);
-    const mat = Stone3D.material(id, look, isHigh(), true), wm = new THREE.Mesh(g, mat);
+    const mat = Stone3D.material(id, look, isHigh(), 'wall'), wm = new THREE.Mesh(g, mat);
     wm.position.set(x, WH / 2, z); wm.receiveShadow = true;
     Object.assign(wm.userData, { nx, nz, face: s.face, hw: bw / 2, hd: bd / 2, off: false }); // face: where its inner side stands
     floorGroup.add(wm); wallMeshes.push(wm);
-    const cap = new THREE.Mesh(Light3D.bakeGeometry(Stone3D.blocks([[0, -9, 0, bw + 5, 3, bd + 5, -3, -3, true], [0, -6, 0, bw + 11, 7, bd + 11, 1.5, 1.5, true]], sx, 1, sz), x, WH, z), mat); // it fades with its wall
+    const cap = new THREE.Mesh(Light3D.bakeGeometry(Stone3D.blocks([[0, -9, 0, bw + 5, 3, bd + 5, -3, -3, true, way], [0, -6, 0, bw + 11, 7, bd + 11, 1.5, 1.5, true, way]], sx, 1, sz), x, WH, z), mat); // it fades with its wall
     cap.position.set(x, WH + 1, z); cap.receiveShadow = true; wm.userData.top = cap; floorGroup.add(cap); layoutMeshes.push(cap); s.mesh = wm;
-    trims.push([nx ? s.face + nx * -4 : x, nz ? s.face + nz * -4 : z, nx ? 1.6 : bw + 6, nz ? 1.6 : bd + 6]);
   }
-  const M = new THREE.Matrix4(), tm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1.6, 1), new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity: 0.75 }), trims.length);
-  trims.forEach((t, i) => { M.makeScale(t[2], 1, t[3]).setPosition(t[0], 2.4, t[1]); tm.setMatrixAt(i, M); });
-  tm.position.y = WH; tm.frustumCulled = false; floorGroup.add(tm); layoutMeshes.push(tm); edgeTrim3D = tm;
 }
 
 // The columns against the walls, each a base, a shaft and a head, and the torches on them: one mesh each for all columns, brackets, flames and halos
 const colGeo3D = Stone3D.blocks([[0, 0, 0, 1, 0.09, 1], [0, 0.09, 0, 1, 0.035, 1, 0.11, 0.11], [0, 0.125, 0, 0.78, 0.755, 0.78], [0, 0.88, 0, 0.78, 0.05, 0.78, -0.12, -0.12], [0, 0.93, 0, 1.02, 0.07, 1.02]]).translate(0, -0.5, 0);
+// A torch is a plain round bowl against the column with the flame standing in it: no arms, no stem, nothing that could draw a cross with the flame
+const torchBowl3D = new THREE.CylinderGeometry(6.6, 3.4, 7.5, 14).translate(0, 0.5, -1.5);
 function buildColumns(cols) {
   if (!cols.length) return;
   const A = LOOK3D.all, look = Light3D.look, H = WALL_H - 4, geo = colGeo3D.clone(), glow = new Float32Array(cols.length * 2), M = new THREE.Matrix4();
-  const pm = new THREE.InstancedMesh(geo, Stone3D.material(gateId3D(), look, isHigh(), false), cols.length);
+  const pm = new THREE.InstancedMesh(geo, Stone3D.material(gateId3D(), look, isHigh(), 'column'), cols.length);
   cols.forEach((c, i) => {
     const w = c.ix ? 11 : 20, d = c.ix ? 20 : 11, x = c.x + c.ix * 5, z = c.z + c.iz * 5;
     M.makeScale(w, H, d).setPosition(x, H / 2, z); pm.setMatrixAt(i, M);
     const b = Light3D.bake(x, 48, z, c.ix, 0, c.iz); glow[i * 2] = b[0]; glow[i * 2 + 1] = b[1];
   });
   geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(glow, 2));
-  pm.frustumCulled = false; pm.castShadow = pm.receiveShadow = true; pm.userData.base = pm.instanceMatrix.array.slice(); pilMesh3D = pm; floorGroup.add(pm); layoutMeshes.push(pm);
+  pm.frustumCulled = false; pm.receiveShadow = true; /* no shadow of its own: the walls cast none, so a column's lay on the floor as a black bar */ pm.userData.base = pm.instanceMatrix.array.slice(); pilMesh3D = pm; floorGroup.add(pm); layoutMeshes.push(pm);
   for (let i = 0; i < cols.length; i++) { const c = cols[i]; pilSpots.push(c.seg ? { x: c.x + c.ix * 4, y: c.z + c.iz * 4, hw: c.ix ? 10 : 15, hh: c.ix ? 15 : 10, wall: c.seg.mesh, off: false, meshes: [pm], at: [i] } : { x: c.x, y: c.z, off: false, meshes: [pm], at: [i] }); }
 
   const lit = cols.filter(c => c.torch); if (!lit.length) return;
-  const bkt = new THREE.InstancedMesh(Stone3D.blocks([[0, -9, -3, 3, 4, 8], [0, -7, 0, 3.4, 5, 3.4], [0, -2, 0, 4.4, 4, 4.4, -2.4, -2.4]]), new THREE.MeshLambertMaterial({ color: 0x3a3a46 }), lit.length), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+  const bkt = new THREE.InstancedMesh(torchBowl3D.clone(), new THREE.MeshLambertMaterial({ color: 0x4a443e, emissive: look.torch, emissiveIntensity: 0.05 }), lit.length), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
   const at = c => [c.x + c.ix * 16, c.z + c.iz * 16];
   lit.forEach((c, i) => { const [x, z] = at(c); bkt.setMatrixAt(i, M.compose(P.set(x, A.torchHigh - 6, z), Q.setFromAxisAngle(UP, Math.atan2(c.ix, c.iz)), S1)); });
   bkt.frustumCulled = false;
-  const flame = Air3D.cards(lit.map(c => { const [x, z] = at(c); return [x, A.torchHigh + 6, z, 15, 26]; }), Air3D.flameMat(look.torch));
+  const flame = Air3D.cards(lit.map(c => { const [x, z] = at(c); return [x, A.torchHigh + 9, z, 19, 27]; }), Air3D.flameMat(look.torch));
   const halo = Air3D.cards(lit.map(c => { const [x, z] = at(c); return [x, A.torchHigh + 5, z, 170, 170]; }), Air3D.haloMat(look.torch, A.halo)); halo.renderOrder = 4;
-  const lamps = isHigh() ? [bkt, flame, halo] : [flame, halo]; if (!isHigh()) { bkt.geometry.dispose(); bkt.material.dispose(); bkt.dispose(); } // LOW saves the bracket's draw call
+  const lamps = [bkt, flame, halo];
   for (const m of lamps) { m.userData.base = m.instanceMatrix.array.slice(); floorGroup.add(m); layoutMeshes.push(m); }
   for (let i = 0, j = 0; i < cols.length; i++) if (cols[i].torch) { pilSpots[i].meshes.push(...lamps); pilSpots[i].at.push(...lamps.map(() => j)); j++; } // the torches were built in the columns' order
 }
-function buildShafts(roof) {
+let shafts3D = null; // the shafts of light, and the chamber each one stands in (none in the boss's hall)
+function buildShafts(roof, rooms) {
   if (!roof.length || !isHigh()) return; // LOW keeps their light on the floor and leaves out the shafts: they cover half the screen, and on a phone every pixel costs
-  const m = Air3D.shafts(roof.map(([x, z, r]) => [x, z, r, 520]), Light3D.look.shaft); shaftMat3D = m.material; floorGroup.add(m); layoutMeshes.push(m);
+  const m = Air3D.shafts(roof.map(([x, z, r]) => [x, z, r, 520]), Light3D.look.shaft); shaftMat3D = m.material; floorGroup.add(m); layoutMeshes.push(m); shafts3D = { m, rooms };
+  if (rooms) stepShafts3D(9); // lit at once in a room that is built anew
+}
+
+// Only the chamber the hunter is in shows its shaft: one next door would be cut off by the wall between
+function stepShafts3D(dt) {
+  if (!shafts3D || !shafts3D.rooms || !player) return;
+  const a = shafts3D.m.geometry.attributes.aOn;
+  shafts3D.rooms.forEach((r, i) => { const on = player.x > r.x0 && player.x < r.x1 && player.y > r.y0 && player.y < r.y1 ? 1 : 0, v = a.array[i] + clamp(on - a.array[i], -1.6 * dt, 1.6 * dt); if (v !== a.array[i]) { a.array[i] = v; a.needsUpdate = true; } });
 }
 
 // Gate props (kinds are chosen in buildLayoutDecor): unit-size geometry made once, sized per instance. Every solid shape stands on y = 0.
@@ -600,16 +612,17 @@ function buildGateProps3D(dc, ember) {
   }
 }
 
-// Lines let into the floor: a flat strip for every pair of points. sets: [points, colour, width, opacity]; all of them become one mesh
-function floorRibbon3D(sets) {
-  const v = [], col = [], c = new THREE.Color();
-  for (const [pos, colour, w, op] of sets) { c.set(colour); for (let i = 0; i < pos.length; i += 6) {
-    const x0 = pos[i], z0 = pos[i + 2], x1 = pos[i + 3], z1 = pos[i + 5], l = Math.hypot(x1 - x0, z1 - z0) || 1, a = -(z1 - z0) / l * w / 2, b = (x1 - x0) / l * w / 2, y = 0.4;
-    v.push(x0 + a, y, z0 + b, x1 + a, y, z1 + b, x1 - a, y, z1 - b, x0 + a, y, z0 + b, x1 - a, y, z1 - b, x0 - a, y, z0 - b);
-    for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b, op);
-  } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+// Lines let into the floor: a flat strip for every pair of points, all of them one mesh. It multiplies the stone under it (the blend is floor x (1 + colour)), so grain, joints and shadow run on through the line;
+// full in the middle and nothing at both edges, so it neither glows nor crawls far off
+function floorRibbon3D(pos, colour, w, k) {
+  const v = [], col = [], c = new THREE.Color(colour).multiplyScalar(k), y = 0.4;
+  for (let i = 0; i < pos.length; i += 6) {
+    const x0 = pos[i], z0 = pos[i + 2], x1 = pos[i + 3], z1 = pos[i + 5], l = Math.hypot(x1 - x0, z1 - z0) || 1, a = -(z1 - z0) / l * w / 2, b = (x1 - x0) / l * w / 2;
+    for (const s of [1, -1]) { v.push(x0 + a * s, y, z0 + b * s, x1 + a * s, y, z1 + b * s, x1, y, z1, x0 + a * s, y, z0 + b * s, x1, y, z1, x0, y, z0); for (const q of [0, 0, 1, 0, 1, 1]) col.push(c.r * q, c.g * q, c.b * q); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, fog: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor }));
 }
 
 // Rooms and corridors: a floor piece per rectangle, a wall box per outline segment, a bar across each shut door, a slab of light at the exit
@@ -656,7 +669,7 @@ function rebuildLayout3D(line) {
     floorGroup.add(mesh); layoutMeshes.push(mesh);
   }
 
-  buildStoneWalls(segs, line);
+  buildStoneWalls(segs);
 
   const danger = (typeof COLORS !== 'undefined' && COLORS.danger) ? COLORS.danger : '#ff3344';
   const primary = (typeof COLORS !== 'undefined' && COLORS.primary) ? COLORS.primary : '#00d4ff';
@@ -664,20 +677,19 @@ function rebuildLayout3D(line) {
   for (const d of L.doors) {
     const shut = d.room === L.lock;
     if (!shut && d !== next) continue;
-    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 62 : 26, th = shut ? 3 : 2;
-    const g = new THREE.BoxGeometry(horiz ? len : th, 1, horiz ? th : len), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 1.15 : 1.0)); m.scale.y = hgt; m.renderOrder = 3;
+    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 78 : 34;
+    const g = new THREE.PlaneGeometry(len, 1), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 1.0 : 0.9)); if (!horiz) m.rotation.y = Math.PI / 2; m.scale.y = hgt; m.renderOrder = 3;
     m.position.set((d.x0 + d.x1) / 2, hgt / 2 + 0.5, (d.y0 + d.y1) / 2); floorGroup.add(m); layoutMeshes.push(m);
   }
 
   const open = dungeon.wave >= dungeon.maxWaves;
   const ember = (dungeon.gate && dungeon.gate.theme && dungeon.gate.theme.ember) ? dungeon.gate.theme.ember : '#ffcc66';
   const sd = L.doors[L.doors.length - 1], eastward = sd.x0 === sd.x1; // the stub's door is a north-south segment when the stub runs east
-  const em = new THREE.Mesh(new THREE.BoxGeometry(eastward ? 10 : 84, 1, eastward ? 84 : 10),
-    Air3D.gateMat(ember, open ? 1.4 : 0.8, open ? 1 : 0.3)); // the way to the boss: a tall curtain of light, faint until it opens
+  const em = new THREE.Mesh(new THREE.PlaneGeometry(84, 1), Air3D.gateMat(ember, open ? 1.3 : 0.8, open ? 1 : 0.3)); if (eastward) em.rotation.y = Math.PI / 2; // the way to the boss: a tall curtain of light, faint until it opens
   em.scale.y = 150; em.renderOrder = 3;
   em.position.set(L.exit.x, 75, L.exit.y); floorGroup.add(em); layoutMeshes.push(em);
 
-  buildColumns(cols); buildShafts(roof);
+  buildColumns(cols); buildShafts(roof, L.rooms);
 
   // Rubble
   let totalStones = 0;
@@ -686,7 +698,7 @@ function rebuildLayout3D(line) {
   }
   if (totalStones > 0) {
     const rubGeo = new THREE.BoxGeometry(1, 1, 1);
-    const rubMat = Stone3D.material(gateId3D(), Light3D.look, isHigh(), false, true);
+    const rubMat = Stone3D.material(gateId3D(), Light3D.look, isHigh(), 'rubble');
     const rubMesh = new THREE.InstancedMesh(rubGeo, rubMat, totalStones); rubMesh.frustumCulled = false;
     const dummy = new THREE.Object3D();
     let idx = 0; const rubGlow = new Float32Array(totalStones * 2);
@@ -719,17 +731,7 @@ function rebuildLayout3D(line) {
 
   buildGateProps3D(dc, ember);
 
-  // Cracks
-  const crackPos = [];
-  for (const rd of dc.rooms) {
-    if (!rd.cracks) continue;
-    for (const pts of rd.cracks) {
-      for (let j = 0; j < pts.length - 2; j += 2) {
-        crackPos.push(pts[j], 0.4, pts[j + 1], pts[j + 2], 0.4, pts[j + 3]);
-      }
-    }
-  }
-  // Inlays, in one mesh with the cracks and the lines down the corridors
+  // Inlays and the lines down the corridors, one mesh. The layout's cracks are not drawn here: the floor pictures have their own, and black strokes laid over them ignored the stone and crossed
   const inlayPos = [];
   for (const rd of dc.rooms) {
     if (!rd.inlay) continue;
@@ -742,7 +744,7 @@ function rebuildLayout3D(line) {
     }
   }
   if (dc.runners) for (const { s } of dc.runners) if (s && s.length >= 8) inlayPos.push(s[0], 0.4, s[1], s[2], 0.4, s[3], s[4], 0.4, s[5], s[6], 0.4, s[7]); // the two lines down each corridor
-  if (inlayPos.length + crackPos.length > 0) { const m = floorRibbon3D([[crackPos, 0x020204, 1.5, 0.5], [inlayPos, line, 2.4, 0.2]]); floorGroup.add(m); layoutMeshes.push(m); }
+  if (inlayPos.length) { const m = floorRibbon3D(inlayPos, line, 3.2, 0.55); floorGroup.add(m); layoutMeshes.push(m); }
 }
 
 const gateKey3D = k => Object.keys(LOOK3D).find(id => LOOK3D[id] === k);
@@ -752,7 +754,7 @@ function setLook3D(g) {
   Light3D.look = k;
   scene.fog.color.set(k.fog); scene.background.set(k.fog);
   dirLight.color.set(k.key); dirLight.intensity = k.keyPower * (high ? 1 : A.lowKey); ambientLight.color.set(k.ambient); ambientLight.intensity = k.ambientPower;
-  U.uHot.value = k.hot; Fig.rim.uRim.value.set(k.rim).multiplyScalar(A.rim);
+  U.uHot.value = k.hot; U.uSky.value.set(k.sky[0]); U.uLift.value.set(k.ambient).multiplyScalar(k.wallLift || 0); U.uGilt.value.set(k.gilt || 0); U.uGlint.value = k.glint || 0; U.uFoot.value = k.foot || 0.3; Fig.rim.uRim.value.set(k.rim).multiplyScalar(A.rim);
   Fig.mirror(high ? Air3D.hall(k, gateKey3D(k)) : null, A.mirror);
   renderer.toneMappingExposure = k.exposure;
   const s = Air3D.sky.material.uniforms; s.uLow.value.set(k.sky[0]); s.uTop.value.set(k.sky[1]); s.uFog.value.set(k.fog);
@@ -921,21 +923,21 @@ const Fig = (function () {
   // ---- Materials and palettes ----
   // flags: 'g' = ghostly (a little see-through, for shadow soldiers), 'd' = both faces drawn (wing skin)
   // A thin edge of the gate's light round every figure, so it stands clear of the dark behind it
-  const rim = { uRim: { value: new THREE.Color(0) } };
+  const rim = { uRim: { value: new THREE.Color(0) }, uFrom: { value: new THREE.Vector3(...LOOK3D.all.keyDir).setY(0.55).normalize() } };
   const all = []; let env = null, envK = 1;
   // What the figures mirror (null on LOW): called when the gate or the graphics level changes
-  function mirror(tex, k) { env = tex; envK = k; for (const m of all) { m.envMap = env; m.envMapIntensity = k; m.needsUpdate = true; } }
+  function mirror(tex, k) { env = tex; envK = k; for (const m of all) { m.envMap = env; m.envMapIntensity = m.userData.matt ? 0 : k; m.needsUpdate = true; } }
   function edged(m) {
-    all.push(m); m.envMap = env; m.envMapIntensity = envK;
+    all.push(m); m.envMap = env; m.envMapIntensity = m.userData.matt ? 0 : envK;
     m.onBeforeCompile = s => {
-      Object.assign(s.uniforms, rim);
+      Object.assign(s.uniforms, rim, { uRimK: { value: m.userData.matt ? 0 : 1 } });
       // Big bodies (brutes, elites, bosses: told by their size) have a surface on HIGH: hide with folds and pores, or beaten and scratched metal. Darker towards the feet and in the joints
       // (every limb hangs from the zero point of its bone), worn paler where it faces up. It fades out while a body is lit from inside, so the hit flash and the wind-up blink stay flat and bright
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBone; varying float vBig, vTall, vTop;')
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           { float k = length(modelMatrix[1].xyz); vBone = position; vBig = smoothstep(19.0, 25.0, k); vTall = (modelMatrix * vec4(position, 1.0)).y / max(k, 0.01); vTop = normalize(mat3(modelMatrix) * normal).y; }`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform vec3 uRim; varying vec3 vBone; varying float vBig, vTall, vTop;
+          uniform vec3 uRim, uFrom; uniform float uRimK; varying vec3 vBone; varying float vBig, vTall, vTop;
           float bHash(vec3 p) { p = fract(p * vec3(0.1031, 0.1130, 0.0973)); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
           float bNoise(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec2 o = vec2(0, 1);
             return mix(mix(mix(bHash(i), bHash(i + o.yxx), f.x), mix(bHash(i + o.xyx), bHash(i + o.yyx), f.x), f.y), mix(mix(bHash(i + o.xxy), bHash(i + o.yxy), f.x), mix(bHash(i + o.xyy), bHash(i + o.yyy), f.x), f.y), f.z); }`)
@@ -943,19 +945,18 @@ const Fig = (function () {
           #ifdef USE_ENVMAP
           float bodyK = vBig * (1.0 - smoothstep(0.2, 0.4, dot(emissive, vec3(0.2126, 0.7152, 0.0722))));
           if (bodyK > 0.01) {
-            vec3 q = vBone + 11.0; float steel = step(0.3, metalness), broad = bNoise(q * 3.1), fold = 1.0 - abs(2.0 * bNoise(q * vec3(5.0, 8.0, 5.0) + broad * 2.0) - 1.0), pore = bNoise(q * 23.0), cut = smoothstep(0.78, 0.95, bNoise(q * vec3(4.0, 46.0, 9.0)));
-            fold = smoothstep(0.55, 1.0, fold);
-            float worn = smoothstep(0.25, 0.95, vTop) * (0.35 + 0.65 * broad), deep = mix(0.5, 1.0, smoothstep(0.0, 1.5, vTall)) * mix(0.62, 1.0, smoothstep(0.08, 0.42, length(vBone)));
-            float shade = mix((0.85 + 0.55 * broad) * (1.0 - 0.45 * fold) * (0.88 + 0.24 * pore), (0.7 + 0.45 * broad) * (1.0 + 0.5 * cut), steel) * deep * (1.0 + 0.45 * worn);
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * shade + vec3(0.03) * worn, bodyK); if (max(emissive.r, max(emissive.g, emissive.b)) <= 0.3) totalEmissiveRadiance *= mix(1.0, 0.45 + 0.55 * min(shade, 1.2), bodyK); // an enraged glow is not dimmed
-            roughnessFactor = clamp(roughnessFactor + bodyK * mix(0.22 - 0.2 * worn, 0.25 * broad - 0.1 * cut, steel), 0.05, 1.0);
-            float hgt = bodyK * mix(-0.55 * fold + 0.1 * pore, 0.5 * broad - 0.3 * cut, steel), far = 1.0 - smoothstep(350.0, 800.0, length(vViewPosition));
+            vec3 q = vBone + 11.0; float steel = step(0.3, metalness), broad = bNoise(q * 2.2), fine = bNoise(q * 9.0) * 0.6 + bNoise(q * 21.0) * 0.4; // hide: broad patches of shade under a fine grain. Metal: shallow beaten dents. No lines, folds or scratches: at this size they read as noise
+            float worn = smoothstep(0.35, 0.95, vTop) * (0.4 + 0.6 * broad), deep = mix(0.55, 1.0, smoothstep(0.0, 1.5, vTall)) * mix(0.72, 1.0, smoothstep(0.08, 0.42, length(vBone)));
+            float shade = mix((0.7 + 0.55 * broad) * (0.8 + 0.42 * fine), 0.76 + 0.44 * broad, steel) * deep * (1.0 + 0.3 * worn);
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * shade + vec3(0.02) * worn, bodyK); if (max(emissive.r, max(emissive.g, emissive.b)) <= 0.3) totalEmissiveRadiance *= mix(1.0, 0.45 + 0.55 * min(shade, 1.2), bodyK); // an enraged glow is not dimmed
+            roughnessFactor = clamp(roughnessFactor + bodyK * mix(0.2 + 0.1 * fine, 0.12 + 0.14 * broad, steel), 0.05, 1.0);
+            float hgt = bodyK * mix(0.8 * fine, 0.55 * bNoise(q * 6.0), steel), far = 1.0 - smoothstep(350.0, 800.0, length(vViewPosition));
             vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
             normal = normalize(abs(dt) * normal - sign(dt) * far * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
           }
           #endif`)
         .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-          { float e = 1.0 - saturate(dot(geometryNormal, normalize(vViewPosition))); vec3 upV = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; totalEmissiveRadiance += uRim * e * e * e * (0.45 + 0.55 * saturate(dot(geometryNormal, upV) + 0.35)); }`);
+          { float e = 1.0 - saturate(dot(geometryNormal, normalize(vViewPosition))); float sideK = dot(geometryNormal, normalize((viewMatrix * vec4(uFrom, 0.0)).xyz)); totalEmissiveRadiance += uRim * uRimK * e * e * e * e * smoothstep(0.15, 0.75, sideK); } // the edge towards the light only, never a line all round each part`);
     };
     m.customProgramCacheKey = () => 'edged'; return m;
   }
@@ -1469,6 +1470,7 @@ const Fig = (function () {
   const HM = {}, HB = {};
   const CM = {}, CB = {};
   for (const k in HUE) HM[k] = new THREE.MeshStandardMaterial({ color: HUE[k], roughness: 0.7 });
+  HM.hair.roughness = 1; HM.hair.userData.matt = true;                             // hair mirrors nothing and has no rim of light
   HM.glow = new THREE.MeshBasicMaterial({ color: CYAN });                           // the zip line
   HM.eye = new THREE.MeshBasicMaterial({ color: 0xaaeeff });
   HM.blade = new THREE.MeshStandardMaterial({ color: 0xd4d6ea, roughness: 0.3, emissive: 0xaaddff, emissiveIntensity: 0.35 });
@@ -1507,9 +1509,10 @@ const Fig = (function () {
       P(shin, box(), 'boot', 3.3, 2.3, 6.6, 0, -8.25, 1.5); P(shin, box(), 'sole', 3.5, 0.6, 6.8, 0, -9.15, 1.5);
     }
     P(head, sph(), 'skin', 9.0, 9.4, 9.0, 0, 0, 0);
-    P(head, sph(), 'hair', 10.0, 8.6, 10.2, 0, 1.3, -0.9);                         // hair, and its spikes: [x, y, z, length, tilt forward, tilt sideways]
-    for (const [x, y, z, h, rx, rz] of [[0, 5.6, -0.6, 4.6, -0.25, 0], [-1.6, 4.9, 2.6, 3.8, 0.75, 0.25], [1.9, 4.8, 2.3, 3.4, 0.7, -0.35], [4.3, 3.4, -0.6, 3.8, -0.1, -1.0], [-4.3, 3.4, -0.6, 3.8, -0.1, 1.0],
-      [2.7, 4.6, -3.2, 4.2, -0.8, -0.5], [-2.7, 4.6, -3.2, 4.2, -0.8, 0.5], [0, 3.4, -4.9, 4.6, -1.2, 0], [0, 0.2, -5.3, 3.8, -1.75, 0]]) P(head, cone(6), 'hair', 2.6, h, 2.6, x, y, z, rx, 0, rz);
+    P(head, sph(), 'hair', 9.7, 7.8, 9.8, 0, 1.2, -0.9);                           // hair: a close cap, hidden under thick overlapping locks that lie back and out: [x, y, z, thickness, length, tilt forward, tilt sideways]
+    for (const [x, y, z, w, h, rx, rz] of [[0.3, 5.0, 0.6, 5.0, 6.6, -0.35, -0.1], [-2.4, 4.4, 1.6, 4.4, 6.0, 0.25, 0.5], [2.6, 4.2, 1.4, 4.4, 5.6, 0.2, -0.65], [-1.2, 4.2, 3.4, 3.6, 5.2, 1.15, 0.3], [1.5, 4.1, 3.3, 3.4, 4.8, 1.1, -0.35],
+      [4.2, 2.4, -0.8, 4.4, 6.0, -0.4, -1.35], [-4.2, 2.4, -0.8, 4.4, 6.0, -0.4, 1.35], [2.2, 4.4, -2.6, 4.8, 6.6, -0.9, -0.55], [-2.2, 4.4, -2.6, 4.8, 6.6, -0.95, 0.55], [0, 3.2, -4.4, 5.0, 6.8, -1.45, 0],
+      [3.2, 0.6, -3.4, 4.2, 5.8, -1.8, -0.7], [-3.2, 0.6, -3.4, 4.2, 5.8, -1.8, 0.7], [0, -0.6, -4.4, 4.6, 5.8, -2.2, 0]]) P(head, cone(5), 'hair', w, h, w, x, y, z, rx, 0, rz);
     bake(hunterGroup);
     hunterGroup.traverse(o => { if (o.isMesh) o.material = HM[o.userData.role]; });
     hunterGroup.scale.setScalar(1.25);
@@ -1636,7 +1639,8 @@ const seenFigures = new Set(); // the enemies, then the shadows, drawn this fram
 
 // 6. A soft dark disc on the floor under the hunter, every living enemy and every shadow soldier, so nobody floats
 const groundShadows3D = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: glowTex3D(), transparent: true, opacity: 0.45, depthWrite: false }), 160);
+  new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: contactTex3D(), transparent: true, opacity: 0.45, depthWrite: false }), 160);
+groundShadows3D.renderOrder = -1; hunterGlow3D.renderOrder = -2; // over his pool of light, under every warning
 groundShadows3D.frustumCulled = false;
 groundShadows3D.count = 0;
 groundShadows3D.userData.dummy = new THREE.Object3D();
@@ -1746,7 +1750,7 @@ function stepLight3D(dt, clk, w, h, dpr) {
   Air3D.T.value = clk;
   U.uTorch.value.set(k.torch).multiplyScalar(k.bake * wave * (high ? 1 : A.lowBake)); U.uShaft.value.set(k.shaft).multiplyScalar(A.roofBake);
   scene.fog.near = lerp(A.far.high[0], A.far.shoulder[0], m); scene.fog.far = lerp(A.far.high[1], A.far.shoulder[1], m);
-  if (shaftMat3D) shaftMat3D.uniforms.uK.value = lerp(0.55, 1, m);
+  if (shaftMat3D) { shaftMat3D.uniforms.uK.value = lerp(0.55, 1, m); stepShafts3D(dt); }
   Air3D.sky.position.copy(camera3D.position).setY(camera3D.position.y - 60);
   if (!high) return;
   Light3D.step(player.x, player.y, dt, clk);
@@ -1984,6 +1988,7 @@ function draw() {
   pruneMap(boxMeshes, activeBoxes);
 
   // Telegraphs
+  Stone3D.warn(telegraphs || []);
   const activeTele = new Set();
   for (const g of (telegraphs || [])) {
     activeTele.add(g);

@@ -28,6 +28,8 @@ sub(r"<head>\n", '<head>\n<base href="../">\n')
 sub(r'<script src="js/11-render-world\.js[^"]*"></script>\n', "")
 sub(r'<script src="js/12-render-fx\.js[^"]*"></script>\n',
     f'<script src="3d/vendor/three.min.js"></script>\n' + "".join(f'<script src="3d/{f}.js?v={stamp}"></script>\n' for f in PARTS))
+# The lit floors run under the text at the foot of the screen: a soft dark edge keeps it readable
+sub(r"</head>\n", "<style>.hud-hint, #hud-gate-name { color:rgba(214,232,244,0.82) !important; text-shadow:0 0 3px #000, 0 0 3px #000, 0 0 7px #000, 0 1px 12px #000; }</style>\n</head>\n")
 sub(r"MONARCH UPDATE &nbsp;·&nbsp; V17", "3D VIEW &nbsp;·&nbsp; EXPERIMENT")
 sub(r'href="3d/"', 'href="./"', count=2)
 sub(r"SWITCH TO 3D VIEW", "SWITCH TO 2D VIEW", count=2)

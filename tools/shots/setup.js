@@ -15,6 +15,7 @@
       const g = +(q.get('gate') || 2), lvl = +(q.get('lvl') || 45);
       player = createPlayer('Chris'); player.level = lvl; player.statPoints = 5*lvl; autoAssign(); player.skillPoints = 0; player.weapon = 2; player.story.opening = true; player.story.arose = true;
       GATE_DEFS.forEach(d => { player.story.gates[d.id] = true; }); recalcPlayer(player); player.hp = player.maxHp;
+      if (q.get('pitch')) view3D.pitch = +q.get('pitch'); if (q.get('dist')) view3D.dist = +q.get('dist'); // the high camera from straight above: view=high&pitch=1.57&dist=900
       settings.view = q.get('view') || 'shoulder'; settings.music = settings.sfx = 0;
       const genLayoutOnce = () => { const f = genLayout; genLayout = (n, sd) => f(n, sd === undefined ? +(q.get('seed') || 11) : sd); };
       const dead = () => { for (const e of enemies) e.alive = false; enemies = []; spawnQueue = []; };
@@ -93,6 +94,8 @@
         if (q.get('rage') && dungeon.bossRef) dungeon.bossRef.phase = 2;
         if (shot !== 'pause') paused = true;
       }
+      // burst=turn or walk: five pictures one sixtieth of a second apart, the camera turning or the hunter walking on, for a look at flicker. The caller draws them one by one: window.__burst[i]()
+      if (q.get('burst')) { const f = player.facing; view3D.handT = 0; window.__burst = [0, 1, 2, 3, 4].map(i => () => { if (i) { t += 1000 / 60; clock += 1 / 60; if (q.get('burst') === 'turn') view3D.yaw += 0.02; else { player.x += f.x * 3.7; player.y += f.y * 3.7; camera.x = player.x; camera.y = player.y; } } draw(); }); }
       window.requestAnimationFrame = () => 0; // the game's loop stops here: the held picture need not be painted a hundred times more
       draw();
       const inf = window.view3D && typeof Post3D !== 'undefined' && Gfx.level === 'high' ? { calls:Post3D.calls, tris:Post3D.triangles } : window.view3D ? { calls:renderer.info.render.calls, tris:renderer.info.render.triangles } : {};

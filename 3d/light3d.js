@@ -108,7 +108,7 @@ const Air3D = (function () {
       vec3 u = ${upright ? 'normalize((viewMatrix * vec4(0, 1, 0, 0)).xyz)' : 'vec3(0, 1, 0)'};
       c.xyz += vec3(1, 0, 0) * position.x * w + u * position.y * h; c.xyz += normalize(-c.xyz) * ${pull}.0 * step(0.001, w); gl_Position = projectionMatrix * c; }`;
   const OUT = '\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n';
-  const flameMat = colour => new THREE.ShaderMaterial({ ...noFog, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: LOOK3D.all.flame } }, vertexShader: CARD(true, 4), fragmentShader: `
+  const flameMat = colour => new THREE.ShaderMaterial({ ...noFog, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: isHigh() ? LOOK3D.all.flame : LOOK3D.all.lowFlame } }, vertexShader: CARD(true, 4), fragmentShader: `
     uniform float uT, uP; uniform vec3 uC; varying vec2 vP; varying float vPh;
     void main() { float y = vP.y * 0.5 + 0.5, t = uT * 6.0 + vPh * 7.0;
       float x = vP.x + (sin(y * 7.0 - t * 1.7) * 0.16 + sin(y * 13.0 - t * 2.9) * 0.08) * y;          // the tongue sways more towards the tip
@@ -118,14 +118,14 @@ const Air3D = (function () {
   const haloMat = (colour, k) => new THREE.ShaderMaterial({ ...noFog, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: k } }, vertexShader: CARD(false, 26), fragmentShader: `
     uniform float uT, uP; uniform vec3 uC; varying vec2 vP; varying float vPh;
     void main() { float r = length(vP), a = pow(max(0.0, 1.0 - r), 2.4) * (0.85 + 0.15 * sin(uT * 9.0 + vPh)); gl_FragColor = vec4(uC * a * uP, a); ${OUT} }` });
-  // A shaft from the roof: a cone that comes out of the dark above and is gone before the floor, soft at its sides, and faint when seen from above. One far off fades out, or a nearer wall would cut it off in a hard line
+  // A shaft from the roof: a cone that comes out of the dark above, is strongest low down and melts into the pool it paints on the floor, soft at its sides. aOn: 0 for a chamber he is not in, or the wall between would cut it off in a hard line
   const shaftGeo = new THREE.CylinderGeometry(0.42, 1, 1, 20, 1, true).translate(0, 0.5, 0);
   const shaftMat = colour => new THREE.ShaderMaterial({ ...noFog, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: LOOK3D.all.shaft }, uK: { value: 1 } }, vertexShader: `
-    varying float vY; varying vec3 vN, vV; varying vec3 vW;
-    void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
-    uniform float uT, uP, uK; uniform vec3 uC; varying float vY; varying vec3 vN, vV, vW;
+    attribute float aOn; varying float vY, vOn; varying vec3 vN, vV; varying vec3 vW;
+    void main() { vOn = aOn; vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
+    uniform float uT, uP, uK; uniform vec3 uC; varying float vY, vOn; varying vec3 vN, vV, vW;
     void main() { float f = abs(dot(normalize(vN), normalize(vV))), s = 0.72 + 0.28 * sin(vW.x * 0.11 + vW.z * 0.09 + uT * 0.35) * sin(vW.z * 0.17 - uT * 0.22);
-      float a = f * f * s * smoothstep(0.02, 0.45, vY) * (1.0 - smoothstep(0.4, 0.95, vY)) * smoothstep(60.0, 260.0, length(vV)) * (1.0 - smoothstep(480.0, 900.0, length(vV))); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
+      float a = f * f * s * smoothstep(0.0, 0.13, vY) * (1.0 - smoothstep(0.16, 0.8, vY)) * smoothstep(60.0, 260.0, length(vV)) * (1.0 - smoothstep(900.0, 1500.0, length(vV))) * vOn; gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
   const card = new THREE.PlaneGeometry(1, 1);
   // cards: [x, y, z, width, height] for each instance. The caller owns the mesh; clearFloorAndWalls frees it
   function cards(list, mat) {
@@ -135,7 +135,7 @@ const Air3D = (function () {
   }
   function shafts(list, colour) { // [x, z, radius, height]
     const m = new THREE.InstancedMesh(shaftGeo.clone(), shaftMat(colour), list.length), M = new THREE.Matrix4();
-    list.forEach((c, i) => { M.makeScale(c[2], c[3], c[2]).setPosition(c[0], 0, c[1]); m.setMatrixAt(i, M); }); m.frustumCulled = false; m.renderOrder = 6; return m;
+    list.forEach((c, i) => { M.makeScale(c[2], c[3], c[2]).setPosition(c[0], 0, c[1]); m.setMatrixAt(i, M); }); m.geometry.setAttribute('aOn', new THREE.InstancedBufferAttribute(new Float32Array(list.length).fill(1), 1)); m.frustumCulled = false; m.renderOrder = 6; return m;
   }
 
   // Dust: a box of points that wraps round the hunter, so it is everywhere and never made again. It catches the light of the torches that have one
@@ -166,12 +166,12 @@ const Air3D = (function () {
         gl_FragColor = vec4(c, 1.0); ${OUT} }` }));
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   }
-  // A shut door is a curtain of light: solid at the floor, thinning upwards, with slow bands rising through it. An open way is the same curtain, low and calm
+  // A shut door is a curtain of light: strongest at the floor and in the middle, gone before it meets a jamb, thinning upwards, with slow bands rising through it. An open way is the same curtain, low and calm
   const gateMat = (colour, power, thick = 1) => new THREE.ShaderMaterial({ ...noFog, blending: THREE.NormalBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: power }, uA: { value: thick } }, vertexShader: `
-    varying float vY; varying vec3 vW; void main() { vY = position.y + 0.5; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
-    uniform float uT, uP, uA; uniform vec3 uC; varying float vY; varying vec3 vW;
+    varying float vY, vX; varying vec3 vW; void main() { vY = position.y + 0.5; vX = uv.x * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
+    uniform float uT, uP, uA; uniform vec3 uC; varying float vY, vX; varying vec3 vW;
     void main() { float s = vW.x + vW.z, band = 0.5 + 0.5 * sin(vW.y * 0.42 - uT * 3.0), wisp = 0.5 + 0.5 * sin(s * 0.09 + sin(vW.y * 0.06 + uT * 0.8) * 2.0 + uT * 0.6);
-      float a = pow(1.0 - vY, 1.3) * (0.62 + 0.2 * band + 0.25 * wisp) + (1.0 - smoothstep(0.0, 0.05, vY)); gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.92) * uA); ${OUT} }` });
+      float side = 1.0 - smoothstep(0.35, 0.96, abs(vX)); float a = pow(1.0 - vY, 1.5) * (0.5 + 0.14 * band + 0.26 * wisp) * side; gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.8) * uA); ${OUT} }` });
   // What metal and wet cloth mirror: a small picture of a dark hall, a band of torches at eye height and a pale opening above. One a gate, kept; three.js blurs it for each roughness
   const halls = {};
   function hall(look, id) {

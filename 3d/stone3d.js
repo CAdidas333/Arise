@@ -5,6 +5,7 @@
 // Art rule: joints, chips, veins and cracks only. No signs, no crossing marks, no figures.
 
 const STONE_TILE = 256; // one wall texture covers this many world units each way
+const COLUMN_TILE = 100; // and one column texture: four blocks of 25. A shaft is 50 tall in the high view and 125 in the shoulder view, so whole blocks fit it in both
 
 const Stone3D = (function () {
   const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -66,32 +67,13 @@ const Stone3D = (function () {
     return { id, dist, meta };
   }
 
-  // Burning cracks for one wall texture: a few thin lines that climb, bend and branch, each fading out at both ends. 0 to 1 a pixel
-  function burning(n, r) {
-    const u = n / STONE_TILE, out = new Float32Array(n * n);
-    const run = (x, y, a, len, wide, from, depth) => { // from: 0 a line that fades in as well, 1 a branch that starts as strong as what it leaves
-      let turn = 0;
-      for (let s = 0; s < len; s += 0.8) {
-        const t = s / len, k = Math.sqrt(Math.min(1, (1 - t) * 2.2)) * (from ? 1 : Math.sqrt(Math.min(1, t * 3))), w = Math.max(0.3, wide * k), R = Math.ceil((w + 0.8) * u), cx = x * u, cy = y * u;
-        for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
-          const px = Math.floor(cx) + i, py = Math.floor(cy) + j, d = Math.hypot(px + 0.5 - cx, py + 0.5 - cy) / u, v = k * (1 - ss(w * 0.3, w + 0.5, d)), o = ((py % n + n) % n) * n + (px % n + n) % n; if (v > out[o]) out[o] = v;
-        }
-        if (r() < 0.16) turn = (r() - 0.5) * 1.7; // it bends at stones, not in curves
-        x += Math.cos(a + turn) * 0.8; y += Math.sin(a + turn) * 0.8;
-        if (depth < 2 && t > 0.15 && t < 0.7 && r() < 0.014) run(x, y, a + (r() < 0.5 ? -1 : 1) * (0.35 + r() * 0.75), len * (0.2 + 0.45 * r()), wide * k * 0.6, 1, depth + 1);
-      }
-    };
-    for (let i = 0; i < 2; i++) run((i + 0.2 + 0.6 * r()) * STONE_TILE / 2, 6 + r() * 25, Math.PI / 2 + (i ? -1 : 1) * (0.25 + r() * 0.35), 130 + r() * 50, 1.15, 0, 0);
-    return out;
-  }
-
   // The gold course of a_gate (the one 10 tall) lies at the foot of the wall, where the plinth is: at torch height it ran behind every column and read as a cross
   // The six stones. pale and deep: the two ends of the colour, 0 to 255. joint: colour between stones. bevel and gap in world units. chip: how ragged the edges are. bump: grain on the face
   const KINDS = {
     e_gate: { lay: (n, r) => rocks(n, 4, 5, r), pale: [134, 132, 126], deep: [72, 72, 70], joint: [20, 21, 19], gap: 1.0, bevel: 9, chip: 5, bump: 0.55, moss: [66, 86, 40], rough: 0.95 },
     d_gate: { lay: (n, r) => courses(n, [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16], [30, 42], r), pale: [150, 104, 74], deep: [82, 50, 38], joint: [34, 28, 26], gap: 1.1, bevel: 2.2, chip: 2.4, bump: 0.4, soot: 0.5, rough: 0.92 },
-    c_gate: { lay: (n, r) => courses(n, [32, 26, 38, 32, 26, 38, 32, 32], [44, 84], r), pale: [212, 201, 176], deep: [134, 125, 108], joint: [36, 32, 32], gap: 0.9, bevel: 3.6, chip: 3.2, bump: 0.34, crack: 0.55, rough: 0.85 },
-    b_gate: { lay: (n, r) => rocks(n, 8, 3, r), pale: [84, 74, 76], deep: [38, 33, 37], joint: [12, 8, 9], gap: 0.9, bevel: 5, chip: 2.6, bump: 0.5, lava: [255, 60, 10], rough: 0.8 },
+    c_gate: { lay: (n, r) => courses(n, [32, 26, 38, 32, 26, 38, 32, 32], [44, 84], r), pale: [212, 201, 176], deep: [134, 125, 108], joint: [36, 32, 32], gap: 0.9, bevel: 3.6, chip: 3.2, bump: 0.34, rough: 0.85 },
+    b_gate: { lay: (n, r) => rocks(n, 8, 3, r), pale: [84, 74, 76], deep: [38, 33, 37], joint: [12, 8, 9], gap: 0.9, bevel: 5, chip: 2.6, bump: 0.5, rough: 0.8 },
     a_gate: { lay: (n, r) => courses(n, [10, 44, 44, 30, 44, 54, 30], [58, 96], r), pale: [138, 108, 78], deep: [76, 56, 42], joint: [20, 14, 10], gap: 0.8, bevel: 3.4, chip: 1.8, bump: 0.3, gold: [236, 172, 58], rough: 0.72 },
     s_gate: { lay: (n, r) => courses(n, [64, 64, 64, 64], [84, 128], r), pale: [234, 235, 236], deep: [188, 192, 199], joint: [52, 62, 78], gap: 0.6, bevel: 2.4, chip: 0.8, bump: 0.08, vein: [112, 122, 140], rough: 0.4 },
   };
@@ -137,8 +119,20 @@ const Stone3D = (function () {
     delete jobs[key]; return true;
   }
   function* make(id, fine, key) {
-    const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), laid = K.lay(n, r), L = laid.next ? yield* laid : laid, u = n / STONE_TILE;
-    const big = yield* noise(n, 4, 5, 11), mid = yield* noise(n, 16, 5, 23), grain = yield* noise(n, 64, 4, 37), wob = yield* noise(n, 8, 5, 51), slow = K.vein || K.crack ? yield* noise(n, 4, 2, 61) : null, fire = K.lava ? burning(n, r) : null;
+    const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), laid = K.lay(n, r), wall = yield* weave(K, n, STONE_TILE, laid.next ? yield* laid : laid, fine);
+    // The columns' own stone: whole blocks as wide as the column, one on the other, so there are only level joints and they run on round the corner
+    const m = fine ? 384 : 192, col = yield* weave(Object.assign({}, K, { bevel: Math.min(K.bevel, 4), chip: Math.min(K.chip, 2.2), gold: null }), m, COLUMN_TILE, drums(m, r), fine);
+    return (cache[key] = { map: wall.map, normalMap: wall.normalMap, roughnessMap: wall.roughnessMap, colMap: col.map, colNormal: col.normalMap, colRough: col.roughnessMap });
+  }
+  function drums(n, r) {
+    const id = new Int32Array(n * n), dist = new Float32Array(n * n), tall = COLUMN_TILE / 4, meta = [0, 1, 2, 3].map(() => ({ tone: 0.3 + 0.5 * r(), h: r(), row: 0, tall }));
+    for (let i = 0; i < n; i++) { const y = (i + 0.5) * COLUMN_TILE / n, k = Math.floor(y / tall), d = Math.min(y - k * tall, (k + 1) * tall - y); for (let j = 0; j < n; j++) { id[i * n + j] = k; dist[i * n + j] = d; } }
+    return { id, dist, meta };
+  }
+  // Paints one laid stone: its colour and, on HIGH, its two depth maps
+  function* weave(K, n, tile, L, fine) {
+    const u = n / tile;
+    const big = yield* noise(n, 4, 5, 11), mid = yield* noise(n, 16, 5, 23), grain = yield* noise(n, 64, 4, 37), wob = yield* noise(n, 8, 5, 51), slow = K.vein ? yield* noise(n, 4, 2, 61) : null;
     const col = new Uint8Array(n * n * 4), h = new Float32Array(n * n), rough = fine ? new Uint8Array(n * n * 4) : null;
     for (let i = 0; i < n * n; i++) {
       if (i % (n * 32) === 0) yield;
@@ -149,20 +143,17 @@ const Stone3D = (function () {
       tone = Math.max(0, Math.min(1, tone));
       let R = K.deep[0] + (K.pale[0] - K.deep[0]) * tone, G = K.deep[1] + (K.pale[1] - K.deep[1]) * tone, B = K.deep[2] + (K.pale[2] - K.deep[2]) * tone;
       const edge = ss(0.15, 0.5, face) * (1 - ss(0.5, 1, face)), lit = 0.62 + 0.38 * face + edge * 0.16; R *= lit; G *= lit; B *= lit; // worn edges are paler, the foot of the bevel darker
-      if (K.crack) { const c = Math.abs(Math.sin(Math.PI * (((i % n) - Math.floor(i / n) * 2) / n + slow[i] * 1.4 + wob[i] * 0.45 + m.tone * 5))), k = (1 - ss(0.008, 0.035, c)) * ss(0.5, 0.62, big[i]) * K.crack * inn; // long slanting cracks, in patches
-        R *= 1 - k; G *= 1 - k; B *= 1 - k; high -= k * 2.2; }
-      if (K.vein) { const c = Math.abs(Math.sin(Math.PI * (((i % n) * 2 + Math.floor(i / n)) / n + slow[i] * 1.6 + mid[i] * 0.16 + m.tone * 3))), k = (1 - ss(0, 0.05 + 0.3 * mid[i] * big[i], c)) * (0.15 + 0.6 * big[i]) * inn; // soft slanting veins, each block cut from another part of the rock
+      if (K.vein) { const c = Math.abs(Math.sin(Math.PI * (((i % n) * 2 + Math.floor(i / n)) / n + slow[i] * 0.5 + mid[i] * 0.1 + m.tone * 3))), k = (1 - ss(0, 0.12 + 0.4 * mid[i] * big[i], c)) * (0.08 + 0.34 * big[i]) * inn; // broad soft slanting clouds, each block cut from another part of the rock. Never thin and dark: a thin one reads as writing
         R += (K.vein[0] - R) * k; G += (K.vein[1] - G) * k; B += (K.vein[2] - B) * k; }
       if (K.soot) { const k = ss(0.55, 0.85, big[i]) * K.soot; R *= 1 - k; G *= 1 - k; B *= 1 - k * 0.9; }
       if (K.gold && m.tall === 10) { const k = inn * (0.75 + 0.25 * grain[i]); R += (K.gold[0] * k - R) * inn; G += (K.gold[1] * k - G) * inn; B += (K.gold[2] * k - B) * inn; sh = 0.3; high += 2.4 * inn; }
       R += (K.joint[0] - R) * (1 - inn); G += (K.joint[1] - G) * (1 - inn); B += (K.joint[2] - B) * (1 - inn);
       if (K.moss) { const k = 0.85 * ss(0.58, 0.8, big[i] * 0.7 + mid[i] * 0.4 + (1 - face) * 0.12); const q = 0.55 + 0.7 * grain[i]; R += (K.moss[0] * q - R) * k; G += (K.moss[1] * q - G) * k; B += (K.moss[2] * q - B) * k; high += k * (1.2 + grain[i] * 2.2); sh = sh + (1 - sh) * k; }
-      if (K.lava) { const k = fire[i]; high -= k * 1.5; R += (K.lava[0] - R) * k; G += (K.lava[1] - G) * k; B += (K.lava[2] - B) * k; }
       const o = i * 4; col[o] = Math.min(255, R); col[o + 1] = Math.min(255, G); col[o + 2] = Math.min(255, B); col[o + 3] = 255; h[i] = high;
       if (rough) { rough[o] = 255; rough[o + 1] = Math.max(20, Math.min(255, (sh + (1 - inn) * 0.3) * 255)); rough[o + 2] = 0; rough[o + 3] = 255; }
     }
     yield; const bumps = fine ? normals(h, n, n, u * 0.32) : null; yield;
-    return (cache[key] = { map: texture(col, n, n, true), normalMap: fine ? texture(bumps, n, n) : null, roughnessMap: fine ? texture(rough, n, n) : null });
+    return { map: texture(col, n, n, true), normalMap: fine ? texture(bumps, n, n) : null, roughnessMap: fine ? texture(rough, n, n) : null };
   }
 
   // The painted floor's own depth: dark joints lie low, and patches worn smooth or wet shine. Made from its picture and kept while in use (trim); null when the picture cannot be read (a page opened from disk)
@@ -195,70 +186,102 @@ const Stone3D = (function () {
   }
 
   // ---- The material ----
+  const WARNS = 6; // so many warnings on the floor at once dim the embers round them
+  // Tells the floor where the warnings lie. list: the game's telegraphs. Only the floor's own embers change, never a warning
+  function warn(list) {
+    let n = 0; if (U.uHot.value > 0) for (const g of list) {
+      if (n >= WARNS) break; const a = U.uWarnA.value[n], b = U.uWarnB.value[n], d = Math.hypot(g.ax, g.ay) || 1; n++;
+      if (g.type === 'circle') { a.set(g.x, g.y, 1, 0); b.set(0, g.r || 50); } else { a.set(g.x, g.y, g.ax / d, g.ay / d); b.set(g.len || 100, (g.w || 20) / 2); }
+    }
+    U.uWarnN.value = n;
+  }
   // Shared by every stone surface, so a gate's colours change by writing here and never by touching a material
-  const U = { uTorch: { value: new THREE.Color(0) }, uShaft: { value: new THREE.Color(0) }, uHot: { value: 0 }, uWallH: { value: 70 }, uShine: { value: LOOK3D.all.shine } };
-  // box: lay the texture by world position, one flat side at a time, so no wall stretches however long or tall it is. Without it the mesh's own uvs are used (the floor).
-  // aGlow (x torch, y roof light) is worked out per corner when a room is built: it costs nothing to draw, and it reaches the torches that have no real light.
-  function patch(mat, box) {
+  const U = { uTorch: { value: new THREE.Color(0) }, uShaft: { value: new THREE.Color(0) }, uHot: { value: 0 }, uWallH: { value: 70 }, uShine: { value: LOOK3D.all.shine },
+    uSky: { value: new THREE.Color(0) }, uLift: { value: new THREE.Color(0) }, uGilt: { value: new THREE.Color(0) }, uGlint: { value: 0 }, uFoot: { value: 0.3 },
+    uWarnN: { value: 0 }, uWarnA: { value: Array.from({ length: WARNS }, () => new THREE.Vector4()) }, uWarnB: { value: Array.from({ length: WARNS }, () => new THREE.Vector2()) } };
+  // kind: 'wall' lays the texture by world position, one flat side at a time, so no wall stretches however long or tall it is. 'column' and 'rubble' (both instanced) use the columns' own stone:
+  // whole blocks, joints level all the way round, each piece cut from another block. 'floor' uses the mesh's own uvs.
+  // aGlow (x torch, y roof light) is worked out per corner when a room is built: it costs nothing to draw, and it reaches the torches that have no real light. aLedge marks plinths, copings (1 along x, 2 along z) and the ends of walls at a doorway (3): plain dressed slabs
+  function patch(mat, kind) {
+    const wall = kind === 'wall', col = kind === 'column', stone = kind !== 'floor';
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGlow; varying vec2 vGlow; varying vec3 vStone; varying float vUp, vFire;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
+          attribute vec2 aGlow; ${wall ? 'attribute float aLedge;' : ''} varying vec2 vGlow; varying vec3 vStone; varying float vUp, vLedge; uniform float uWallH;`)
         .replace('#include <uv_vertex>', `
           vec4 wst = vec4(position, 1.0); vec3 wsn = normal;
           #ifdef USE_INSTANCING
             wst = instanceMatrix * wst; wsn = mat3(instanceMatrix) * wsn;
           #endif
-          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow; vUp = normal.y; vFire = 1.0;
-          #ifdef USE_INSTANCING
-            vFire = 0.0; // no fire in columns and rubble
-          #endif
+          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow; vUp = normal.y; vLedge = ${wall ? 'aLedge' : '0.0'};
           #ifdef USE_UV
-            ${box ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;
+            ${wall ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;` : !stone ? 'vUv = (uvTransform * vec3(uv, 1)).xy;' : `
             #ifdef USE_INSTANCING
-              vUv = vUv * 1.7 + vec2(0.37, 0.0); // a column is cut from smaller blocks than the wall behind it, or it would vanish into it. No shift upwards: the wall's foot course (gold in a_gate) stays at the column's foot and comes round again only in its head, never across the shaft
-            #endif` : 'vUv = (uvTransform * vec3(uv, 1)).xy;'}
+              vec3 wa = abs(normal), at = instanceMatrix[3].xyz; float pick = floor(fract(at.x * 0.137 + at.z * 0.219) * 4.0) * 0.25;
+              vec2 across = position.xz * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz));
+              vUv = wa.y > 0.9 ? vec2(across.x, 12.5 + clamp(across.y, -9.0, 9.0)) : vec2(wa.x > wa.z ? across.y + 37.0 : across.x, ${col ? 'wst.y - uWallH * 0.11786' : 'wst.y + 3.0'}); // a column's joints are counted from the foot of its shaft
+              vUv = vUv / ${COLUMN_TILE}.0 + vec2(pick * 1.7, pick);
+            #endif`}
           #endif`);
+      // A torch lights away the shadow the main light casts inside its pool
+      const lights = THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^?]*\)(?= : 1\.0)/, m => 'mix( ' + m + ', 1.0, clamp( vGlow.x * 1.5, 0.0, 0.9 ) )');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec2 vGlow; varying vec3 vStone; varying float vUp, vFire; uniform vec3 uTorch, uShaft; uniform float uHot, uWallH, uShine;
+          varying vec2 vGlow; varying vec3 vStone; varying float vUp, vLedge; uniform vec3 uTorch, uShaft, uSky, uLift, uGilt; uniform float uHot, uWallH, uShine, uGlint, uFoot; uniform int uWarnN; uniform vec4 uWarnA[${WARNS}]; uniform vec2 uWarnB[${WARNS}];
           float sHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
           float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sHash(i), sHash(i + vec2(1, 0)), f.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), f.x), f.y); }`)
-        .replace('#include <map_fragment>', `#include <map_fragment>
-          float hotR = uHot > 0.0 ? diffuseColor.r - 2.2 * max(diffuseColor.g, diffuseColor.b) : 0.0, hotK = smoothstep(0.03, 0.4, hotR); // embers: deep red, a thin hotter core. They stay darker than any warning on the floor
-          vec3 hotC = (vec3(0.30, 0.022, 0.004) * hotK + vec3(0.34, 0.075, 0.008) * smoothstep(0.45, 1.1, hotR)) * uHot; diffuseColor.rgb *= 1.0 - 0.85 * hotK;
-          float big = sNoise(${box ? 'vec2(vStone.x + vStone.z, vStone.y * 1.4) / 150.0' : 'vStone.xz / 170.0'}); ${box ? 'hotC *= vFire * 1.3 * smoothstep(0.42, 0.85, sNoise(vec2((vStone.x - vStone.z) / 230.0, 0.0) + 7.3)) * smoothstep(8.0, 34.0, vStone.y) * (1.0 - smoothstep(0.6, 0.92, vStone.y / uWallH));' : ''} diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
-          ${box ? 'diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.2, 0.6, vUp) * step(vStone.y, 60.0); diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(-6.0, 34.0, vStone.y)) * mix(1.0, 0.55, smoothstep(0.45, 1.0, vStone.y / max(uWallH, 71.0)) * step(80.0, uWallH));' : ''}`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * (0.6 + 0.6 * big);')
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += (uTorch * vGlow.x + uShaft * vGlow.y) * 3.14159;')
+        .replace('#include <map_fragment>', stone ? `
+          float led = min(vLedge, 1.0); vec4 sampledDiffuseColor = texture2D(map, vUv, led * 4.5); diffuseColor *= sampledDiffuseColor;
+          if (led > 0.5) { // dressed slabs 46 long, 25 tall up a jamb: a hairline joint between them, a tone of their own and fine grain
+            float t = vLedge > 2.5 ? vStone.y / 25.0 : (vLedge > 1.5 ? vStone.z : vStone.x) / 46.0, f = abs(fract(t) - 0.5) * 2.0, w = fwidth(t) * 2.0, line = vLedge > 2.5 ? 0.94 : 0.965;
+            diffuseColor.rgb *= (0.84 + 0.3 * sHash(vec2(floor(t), 3.0))) * (0.8 + 0.4 * sNoise(vStone.xz * 0.35 + vStone.y * 0.31)) * (0.86 + 0.28 * sNoise((vStone.xz + vStone.y * 0.7) * 1.3)) * (1.0 - 0.7 * smoothstep(line - w, line + w, f)); }
+          float big = sNoise(vec2(vStone.x + vStone.z, vStone.y * 1.4) / 150.0), gilt = 0.0; diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
+          diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.2, 0.6, vUp) * step(vStone.y, 60.0); diffuseColor.rgb *= mix(uFoot, 1.0, smoothstep(-6.0, 34.0, vStone.y));
+          ${wall || col ? `if (uGilt.r > 0.0 && abs(vUp) < 0.2) { gilt = 1.0 - smoothstep(6.0, 6.8, vStone.y); diffuseColor.rgb = mix(diffuseColor.rgb, uGilt * (0.7 + 0.45 * sNoise(vec2((vStone.x + vStone.z) * 0.3, vStone.y * 0.8))), gilt); }` : ''}` : `#include <map_fragment>
+          float bright = max(diffuseColor.r, diffuseColor.g), over = max(0.0, bright - 0.16); diffuseColor.rgb *= 1.0 - uGlint * over / max(bright, 0.001); // painted specks are held back, or they look like hit sparks
+          float hotR = uHot > 0.0 ? diffuseColor.r - 2.2 * max(diffuseColor.g, diffuseColor.b) : 0.0, hotK = smoothstep(0.03, 0.4, hotR), calm = 1.0; // embers: deep red, a thin hotter core. They stay darker than any warning on the floor
+          if (hotK > 0.0) for (int i = 0; i < ${WARNS}; i++) { // under a warning and round it they go nearly out
+            if (i >= uWarnN) break; vec4 a = uWarnA[i]; vec2 d = vStone.xz - a.xy; float t = clamp(dot(d, a.zw), 0.0, uWarnB[i].x); calm = min(calm, smoothstep(6.0, 70.0, length(d - a.zw * t) - uWarnB[i].y)); }
+          vec3 hotC = (vec3(0.30, 0.022, 0.004) * hotK + vec3(0.34, 0.075, 0.008) * smoothstep(0.45, 1.1, hotR)) * uHot * mix(0.06, 1.0, calm); diffuseColor.rgb *= 1.0 - 0.9 * hotK;
+          float big = sNoise(vStone.xz / 170.0), near = 1.0 - smoothstep(140.0, 420.0, length(vViewPosition)); diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
+          if (near > 0.0) diffuseColor.rgb *= 1.0 + near * (0.34 * (sNoise(vStone.xz * 1.9) - 0.5) + 0.26 * (sNoise(vStone.xz * 4.7 + 9.0) - 0.5)); // close to the camera the picture is stretched: grain of its own keeps it crisp`)
+        .replace('#include <normal_fragment_maps>', stone ? '#ifdef TANGENTSPACE_NORMALMAP\n vec3 mapN = texture2D(normalMap, vUv, min(vLedge, 1.0) * 4.0).xyz * 2.0 - 1.0; mapN.xy *= normalScale; normal = perturbNormal2Arb(-vViewPosition, normal, mapN, faceDirection);\n#endif' : '#include <normal_fragment_maps>')
+        .replace('#include <roughnessmap_fragment>', stone ? '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, gilt);' : '#include <roughnessmap_fragment>')
+        .replace('#include <emissivemap_fragment>', stone ? '#include <emissivemap_fragment>' : '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * (0.6 + 0.6 * big);')
+        .replace('#include <lights_fragment_begin>', lights)
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n irradiance += (uTorch * vGlow.x + uShaft * vGlow.y${stone ? ' + uLift' : ''}) * 3.14159;`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-          ${box ? '' : 'reflectedLight.directSpecular *= 1.0 / (1.0 + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / uShine);'} // a wet stone shines, it never burns out to a white blotch`);
+          ${stone ? '' : 'reflectedLight.directSpecular *= 1.0 / (1.0 + max(reflectedLight.directSpecular.r, max(reflectedLight.directSpecular.g, reflectedLight.directSpecular.b)) / uShine);'} // a wet stone shines, it never burns out to a white blotch`)
+        .replace('#include <output_fragment>', stone ? `
+          { float m = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)), o = max(0.0, m - 0.3); outgoingLight *= (m - o + o / (1.0 + 1.5 * o)) / max(m, 0.001); } // beside a torch the stone still shows its joints: the brightest light is bent down, not cut
+          outgoingLight = mix(outgoingLight, uSky, smoothstep(0.66, 0.985, vStone.y / uWallH) * step(80.0, uWallH)); // seen from the floor the walls go up into the dark: no edge at the top
+          #include <output_fragment>` : '#include <output_fragment>');
     };
-    mat.customProgramCacheKey = () => 'stone' + (box ? 'B' : 'F');
+    mat.customProgramCacheKey = () => 'stone' + kind;
     return mat;
   }
-  // One stone material for a gate's walls, columns and copings. A wall needs its own, because walls fade one by one
-  // plain: the colour picture alone, enough for small stones
-  function material(id, look, high, see, plain) {
-    const t = walls(id, high), o = { map: t.map, color: new THREE.Color(look.stone).multiplyScalar(look.stoneGain), dithering: !high };
-    if (see) { o.transparent = true; o.opacity = 0.95; }
-    if (!high || plain) return patch(new THREE.MeshLambertMaterial(o), true);
-    return patch(new THREE.MeshStandardMaterial(Object.assign(o, { normalMap: t.normalMap, normalScale: new THREE.Vector2(look.relief[0], look.relief[0]), roughnessMap: t.roughnessMap, roughness: look.rough[0] })), true);
+  // One stone material for a gate's walls, columns or rubble. A wall needs its own, because walls fade one by one. Rubble takes the colour picture alone, enough for small stones
+  function material(id, look, high, kind) {
+    const t = walls(id, high), own = kind !== 'wall', o = { map: own ? t.colMap : t.map, color: new THREE.Color(look.stone).multiplyScalar(look.stoneGain), dithering: !high };
+    if (!own) { o.transparent = true; o.opacity = 0.95; }
+    if (!high || kind === 'rubble') return patch(new THREE.MeshLambertMaterial(o), kind);
+    return patch(new THREE.MeshStandardMaterial(Object.assign(o, { normalMap: own ? t.colNormal : t.normalMap, normalScale: new THREE.Vector2(look.relief[0], look.relief[0]), roughnessMap: own ? t.colRough : t.roughnessMap, roughness: look.rough[0] })), kind);
   }
 
   // ---- Shapes ----
-  // Joins boxes, or boxes that taper upwards, into one shape. list: [x, y, z, w, h, d, taper x, taper z] with y the foot; taper is how much narrower the top is
+  // Joins boxes, or boxes that taper upwards, into one shape. list: [x, y, z, w, h, d, taper x, taper z] with y the foot; taper is how much narrower the top is; sub: cut finely for the painted-in light; plain: dressed slabs, 1 laid along x, 2 along z
   function blocks(list, nx, ny, nz) {
-    const pos = [], nor = [];
-    for (const [x, y, z, w, h, d, tx, tz, sub] of list) {
+    const pos = [], nor = [], ledge = [];
+    for (const [x, y, z, w, h, d, tx, tz, sub, plain] of list) {
       const g = (sub ? new THREE.BoxGeometry(w, h, d, nx || 1, ny || 1, nz || 1) : new THREE.BoxGeometry(w, h, d)), p = g.attributes.position;
       if (tx || tz) for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) { p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * (tx || 0)); p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * (tz || 0)); }
       const q = g.toNonIndexed(); if (tx || tz) q.computeVertexNormals();
       const a = q.attributes.position.array, b = q.attributes.normal.array;
-      for (let i = 0; i < a.length; i += 3) { pos.push(a[i] + x, a[i + 1] + y + h / 2, a[i + 2] + z); nor.push(b[i], b[i + 1], b[i + 2]); }
+      for (let i = 0; i < a.length; i += 3) { pos.push(a[i] + x, a[i + 1] + y + h / 2, a[i + 2] + z); nor.push(b[i], b[i + 1], b[i + 2]); ledge.push(plain || 0); }
       g.dispose(); q.dispose();
     }
     const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('aLedge', new THREE.Float32BufferAttribute(ledge, 1));
     return out;
   }
-  return { walls, some, floor, trim, patch, material, blocks, rng, U, KINDS };
+  return { walls, some, floor, trim, patch, material, blocks, warn, rng, U, KINDS };
 })();
