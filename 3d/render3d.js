@@ -291,16 +291,16 @@ function freeRetired3D() {
 
 // Made ahead of time, while the hub is on screen: the stone of the gate he is likely to enter and every shader a room needs, one small piece a frame. Without this the page stood still when a gate opened.
 // The gate is the one under the pointer or, until he points at one, the highest he may enter.
-const warmed3D = new Set(); let warm3DJob = null, warm3DGate = null, shadersWarm3D = '', shaderRun3D = null; // shaderRun3D: the shader warm-up under way, carried on by whichever gate's job comes next
+const warmed3D = new Set(); let warm3DJob = null, warm3DGate = null, shadersWarm3D = '', shaderRun3D = null, shaderGate3D = ''; // shaderRun3D: the shader warm-up under way, carried on by whichever gate's job comes next, with that gate's stone (shaderGate3D): an older gate's may have been freed
 for (const type of ['pointerover', 'pointerdown', 'focusin']) document.addEventListener(type, e => { const el = e.target && e.target.closest && e.target.closest('[data-act="gate"]'), g = el && GATE_DEFS.find(x => x.id === el.dataset.v); if (g) warm3DGate = g; });
-function* warmShaders3D(id) {
+function* warmShaders3D() {
   const s = new THREE.Scene(), made = [], look = Light3D.look, high = isHigh(), G = new THREE.PlaneGeometry(1, 1), M = new THREE.Matrix4();
   s.fog = scene.fog; s.background = scene.background;
   scene.traverse(o => { if (o.isLight && o.visible) { const l = o.clone(); if (l.shadow && l.castShadow) { l.shadow.mapSize.set(16, 16); s.add(l.target); } s.add(l); } }); // the same number of lights, or the shaders would be others
   const one = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.Mesh(G, m); o.castShadow = o.receiveShadow = true; return o; };
   const many = (m, mine = true) => { if (mine) made.push(m); const o = new THREE.InstancedMesh(G, m, 1); o.setMatrixAt(0, M); o.castShadow = o.receiveShadow = true; return o; };
   const B = THREE.MeshBasicMaterial, add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-  const list = [() => one(Stone3D.material(id, look, high, true)), () => many(Stone3D.material(id, look, high, false)), () => many(Stone3D.material(id, look, high, false, true)), () => one(floorMaterial, false),
+  const list = [() => one(Stone3D.material(shaderGate3D, look, high, true)), () => many(Stone3D.material(shaderGate3D, look, high, false)), () => many(Stone3D.material(shaderGate3D, look, high, false, true)), () => one(floorMaterial, false),
     () => many(new THREE.MeshLambertMaterial()), () => many(Air3D.flameMat(look.torch)), () => many(Air3D.haloMat(look.torch, 1)), () => one(Air3D.gateMat(look.torch, 1)), () => many(new B({ transparent: true })), () => one(new B({ transparent: true })), () => many(new B()),
     () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
   if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
@@ -327,7 +327,7 @@ function* warmGate3D(g) {
   yield; buildFloor(g); // the floor's own depth, and the gate's light for the shaders below
   for (const k of ['map', 'normalMap', 'roughnessMap']) if (floorMaterial[k]) { yield; renderer.initTexture(floorMaterial[k]); }
   if (shadersWarm3D !== Gfx.level) {
-    if (!shaderRun3D) shaderRun3D = warmShaders3D(id);
+    shaderGate3D = id; if (!shaderRun3D) shaderRun3D = warmShaders3D();
     while (shaderRun3D && !shaderRun3D.next().done) yield;
     shaderRun3D = null; shadersWarm3D = Gfx.level; // only now: a job dropped part-way leaves it to the next one
   }
