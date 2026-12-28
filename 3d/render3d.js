@@ -448,12 +448,12 @@ function buildColumns(cols) {
   bkt.frustumCulled = false;
   const flame = Air3D.cards(lit.map(c => { const [x, z] = at(c); return [x, A.torchHigh + 6, z, 15, 26]; }), Air3D.flameMat(look.torch));
   const halo = Air3D.cards(lit.map(c => { const [x, z] = at(c); return [x, A.torchHigh + 5, z, 170, 170]; }), Air3D.haloMat(look.torch, A.halo)); halo.renderOrder = 4;
-  const lamps = [bkt, flame, halo];
+  const lamps = isHigh() ? [bkt, flame, halo] : [flame, halo]; if (!isHigh()) { bkt.geometry.dispose(); bkt.material.dispose(); bkt.dispose(); } // LOW saves the bracket's draw call
   for (const m of lamps) { m.userData.base = m.instanceMatrix.array.slice(); floorGroup.add(m); layoutMeshes.push(m); }
-  for (let i = 0, j = 0; i < cols.length; i++) if (cols[i].torch) { pilSpots[i].meshes.push(...lamps); pilSpots[i].at.push(j, j, j); j++; } // the torches were built in the columns' order
+  for (let i = 0, j = 0; i < cols.length; i++) if (cols[i].torch) { pilSpots[i].meshes.push(...lamps); pilSpots[i].at.push(...lamps.map(() => j)); j++; } // the torches were built in the columns' order
 }
 function buildShafts(roof) {
-  if (!roof.length) return;
+  if (!roof.length || !isHigh()) return; // LOW keeps their light on the floor and leaves out the shafts: they cover half the screen, and on a phone every pixel costs
   const m = Air3D.shafts(roof.map(([x, z, r]) => [x, z, r, 520]), Light3D.look.shaft); shaftMat3D = m.material; floorGroup.add(m); layoutMeshes.push(m);
 }
 
@@ -525,15 +525,16 @@ function buildGateProps3D(dc, ember) {
   }
 }
 
-// Straight inlays let into the floor: a flat strip of the gate's colour for every pair of points in pos, in one mesh
-function floorRibbon3D(pos, line, w, opacity) {
-  const v = [];
-  for (let i = 0; i < pos.length; i += 6) {
+// Lines let into the floor: a flat strip for every pair of points. sets: [points, colour, width, opacity]; all of them become one mesh
+function floorRibbon3D(sets) {
+  const v = [], col = [], c = new THREE.Color();
+  for (const [pos, colour, w, op] of sets) { c.set(colour); for (let i = 0; i < pos.length; i += 6) {
     const x0 = pos[i], z0 = pos[i + 2], x1 = pos[i + 3], z1 = pos[i + 5], l = Math.hypot(x1 - x0, z1 - z0) || 1, a = -(z1 - z0) / l * w / 2, b = (x1 - x0) / l * w / 2, y = 0.4;
     v.push(x0 + a, y, z0 + b, x1 + a, y, z1 + b, x1 - a, y, z1 - b, x0 + a, y, z0 + b, x1 - a, y, z1 - b, x0 - a, y, z0 - b);
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: line, transparent: true, opacity, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b, op);
+  } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 }
 
 // Rooms and corridors: a floor piece per rectangle, a wall box per outline segment, a bar across each shut door, a slab of light at the exit
@@ -571,35 +572,12 @@ function rebuildLayout3D(line) {
 
   laidFloor();
 
-  // 2. Corridors and rooms not yet reached lie a little darker, so the way on reads as unknown
-  const dummy = new THREE.Object3D();
-  if (hallRects.length) {
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    const mesh = new THREE.InstancedMesh(g, mat, hallRects.length); mesh.frustumCulled = false;
-    for (let i = 0; i < hallRects.length; i++) {
-      const [x0, y0, x1, y1] = hallRects[i];
-      dummy.position.set((x0 + x1) / 2, 0.2, (y0 + y1) / 2);
-      dummy.scale.set(x1 - x0, 1, y1 - y0);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.count = hallRects.length; mesh.instanceMatrix.needsUpdate = true;
-    floorGroup.add(mesh); layoutMeshes.push(mesh);
-  }
-  const darkRooms = [].concat(...L.rooms.filter(r => r.i > L.cleared && r.i !== L.lock).map(r => r.parts)); // every part of each chamber not yet reached
-  if (darkRooms.length) {
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    const mesh = new THREE.InstancedMesh(g, mat, darkRooms.length); mesh.frustumCulled = false;
-    for (let i = 0; i < darkRooms.length; i++) {
-      const r = darkRooms[i];
-      dummy.position.set((r.x0 + r.x1) / 2, 0.2, (r.y0 + r.y1) / 2);
-      dummy.scale.set(r.x1 - r.x0, 1, r.y1 - r.y0);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.count = darkRooms.length; mesh.instanceMatrix.needsUpdate = true;
+  // 2. Corridors and rooms not yet reached lie a little darker, so the way on reads as unknown: one mesh for all of them
+  const dummy = new THREE.Object3D(), dim = hallRects.map(h => ({ x0: h[0], y0: h[1], x1: h[2], y1: h[3] })).concat(...L.rooms.filter(r => r.i > L.cleared && r.i !== L.lock).map(r => r.parts));
+  if (dim.length) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, dim.length); mesh.frustumCulled = false;
+    dim.forEach((r, i) => { dummy.position.set((r.x0 + r.x1) / 2, 0.2, (r.y0 + r.y1) / 2); dummy.scale.set(r.x1 - r.x0, 1, r.y1 - r.y0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
     floorGroup.add(mesh); layoutMeshes.push(mesh);
   }
 
@@ -619,8 +597,9 @@ function rebuildLayout3D(line) {
   const open = dungeon.wave >= dungeon.maxWaves;
   const ember = (dungeon.gate && dungeon.gate.theme && dungeon.gate.theme.ember) ? dungeon.gate.theme.ember : '#ffcc66';
   const sd = L.doors[L.doors.length - 1], eastward = sd.x0 === sd.x1; // the stub's door is a north-south segment when the stub runs east
-  const em = new THREE.Mesh(new THREE.BoxGeometry(eastward ? 10 : 84, 150, eastward ? 84 : 10),
-    new THREE.MeshBasicMaterial({ color: ember, transparent: true, opacity: open ? 0.5 : 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const em = new THREE.Mesh(new THREE.BoxGeometry(eastward ? 10 : 84, 1, eastward ? 84 : 10),
+    Air3D.gateMat(ember, open ? 1.4 : 0.8, open ? 1 : 0.3)); // the way to the boss: a tall curtain of light, faint until it opens
+  em.scale.y = 150; em.renderOrder = 3;
   em.position.set(L.exit.x, 75, L.exit.y); floorGroup.add(em); layoutMeshes.push(em);
 
   buildColumns(cols); buildShafts(roof);
@@ -675,16 +654,7 @@ function rebuildLayout3D(line) {
       }
     }
   }
-  if (crackPos.length > 0) {
-    const crackGeo = new THREE.BufferGeometry();
-    crackGeo.setAttribute('position', new THREE.Float32BufferAttribute(crackPos, 3));
-    const crackMat = new THREE.LineBasicMaterial({ color: 0x050508, transparent: true, opacity: 0.4 });
-    const crackMesh = new THREE.LineSegments(crackGeo, crackMat);
-    floorGroup.add(crackMesh);
-    layoutMeshes.push(crackMesh);
-  }
-
-  // Inlays, in one mesh with the lines down the corridors
+  // Inlays, in one mesh with the cracks and the lines down the corridors
   const inlayPos = [];
   for (const rd of dc.rooms) {
     if (!rd.inlay) continue;
@@ -697,7 +667,7 @@ function rebuildLayout3D(line) {
     }
   }
   if (dc.runners) for (const { s } of dc.runners) if (s && s.length >= 8) inlayPos.push(s[0], 0.4, s[1], s[2], 0.4, s[3], s[4], 0.4, s[5], s[6], 0.4, s[7]); // the two lines down each corridor
-  if (inlayPos.length > 0) { const m = floorRibbon3D(inlayPos, line, 2.4, 0.2); floorGroup.add(m); layoutMeshes.push(m); }
+  if (inlayPos.length + crackPos.length > 0) { const m = floorRibbon3D([[crackPos, 0x020204, 1.5, 0.5], [inlayPos, line, 2.4, 0.2]]); floorGroup.add(m); layoutMeshes.push(m); }
 }
 
 const gateKey3D = k => Object.keys(LOOK3D).find(id => LOOK3D[id] === k);

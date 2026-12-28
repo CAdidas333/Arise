@@ -32,6 +32,7 @@ const LOOK3D = {
     dust: 0.55,            // brightness of the drifting dust (HIGH)
     dustCount: 420,
     rim: 0.85,             // the light that edges every figure
+    pixels: 4.4e6,         // HIGH draws at most this many pixels a frame and enlarges the rest (a 2x laptop screen is over 5 million)
     mirror: 0.9,           // how strongly steel, gold and cloth mirror the hall round them (HIGH)
     edge: 2.4,             // the line of light down each of the hunter's blades (over bloomAt, so it glows)
     hunterGlow: 1.7,       // the lit seam of his vest

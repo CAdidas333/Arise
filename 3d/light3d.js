@@ -125,7 +125,7 @@ const Air3D = (function () {
     void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
     uniform float uT, uP, uK; uniform vec3 uC; varying float vY; varying vec3 vN, vV, vW;
     void main() { float f = abs(dot(normalize(vN), normalize(vV))), s = 0.72 + 0.28 * sin(vW.x * 0.11 + vW.z * 0.09 + uT * 0.35) * sin(vW.z * 0.17 - uT * 0.22);
-      float a = f * f * s * smoothstep(0.0, 0.3, vY) * (0.35 + 0.65 * vY) * smoothstep(60.0, 260.0, length(vV)); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
+      float a = f * f * s * smoothstep(0.0, 0.3, vY) * (0.35 + 0.65 * vY) * (1.0 - smoothstep(0.55, 0.98, vY)) * smoothstep(60.0, 260.0, length(vV)); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
   const card = new THREE.PlaneGeometry(1, 1);
   // cards: [x, y, z, width, height] for each instance. The caller owns the mesh; clearFloorAndWalls frees it
   function cards(list, mat) {
@@ -163,7 +163,7 @@ const Air3D = (function () {
       uniform vec3 uLow, uTop, uFog; varying vec3 vP;
       float h1(float x) { return fract(sin(x * 91.7) * 437.5); }
       float row(float a, float y, float n, float seed) { float s = a * n, i = floor(s), f = fract(s) - 0.5, r = h1(i + seed), w = 0.1 + 0.13 * r, top = 0.06 + 0.3 * r;   // one broken pillar a cell: a wide foot, a shaft, a snapped top
-        float side = abs(f + (r - 0.5) * 0.4), snap = top + 0.012 * sin(f * 31.0 + r * 9.0) + 0.22 * (r - 0.6) * f; if (r < 0.25) return 0.0;
+        float side = abs(f + (r - 0.5) * 0.4), snap = top + 0.35 * (r - 0.6) * f; if (r < 0.25) return 0.0;
         return (1.0 - smoothstep(w, w + 0.02, side - 0.06 * smoothstep(0.08, 0.0, y))) * (1.0 - smoothstep(snap, snap + 0.012, y)); }
       void main() { float a = atan(vP.z, vP.x) / 6.28318 + 0.5, y = clamp(vP.y / 2600.0, -1.0, 1.0);
         vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.75, y)); c = mix(uFog, c, smoothstep(-0.12, 0.04, y));
@@ -172,11 +172,11 @@ const Air3D = (function () {
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   }
   // A shut door is a curtain of light: solid at the floor, thinning upwards, with slow bands rising through it. An open way is the same curtain, low and calm
-  const gateMat = (colour, power) => new THREE.ShaderMaterial({ ...noFog, blending: THREE.NormalBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: power } }, vertexShader: `
+  const gateMat = (colour, power, thick = 1) => new THREE.ShaderMaterial({ ...noFog, blending: THREE.NormalBlending, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: power }, uA: { value: thick } }, vertexShader: `
     varying float vY; varying vec3 vW; void main() { vY = position.y + 0.5; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
-    uniform float uT, uP; uniform vec3 uC; varying float vY; varying vec3 vW;
+    uniform float uT, uP, uA; uniform vec3 uC; varying float vY; varying vec3 vW;
     void main() { float s = vW.x + vW.z, band = 0.5 + 0.5 * sin(vW.y * 0.42 - uT * 3.0), wisp = 0.5 + 0.5 * sin(s * 0.09 + sin(vW.y * 0.06 + uT * 0.8) * 2.0 + uT * 0.6);
-      float a = pow(1.0 - vY, 1.3) * (0.62 + 0.2 * band + 0.25 * wisp) + (1.0 - smoothstep(0.0, 0.05, vY)); gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.92)); ${OUT} }` });
+      float a = pow(1.0 - vY, 1.3) * (0.62 + 0.2 * band + 0.25 * wisp) + (1.0 - smoothstep(0.0, 0.05, vY)); gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.92) * uA); ${OUT} }` });
   // What metal and wet cloth mirror: a small picture of a dark hall, a band of torches at eye height and a pale opening above. One a gate, kept; three.js blurs it for each roughness
   const halls = {};
   function hall(look, id) {

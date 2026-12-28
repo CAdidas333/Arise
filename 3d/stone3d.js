@@ -100,7 +100,7 @@ const Stone3D = (function () {
     const key = id + (fine ? '+' : '-');
     if (cache[key]) return cache[key];
     const K = KINDS[id], n = fine ? LOOK3D.all.stone : LOOK3D.all.stone / 2, r = rng(id.charCodeAt(0) * 977 + 5), L = K.lay(n, r), u = n / STONE_TILE;
-    const big = noise(n, 4, 5, 11), mid = noise(n, 16, 5, 23), grain = noise(n, 64, 4, 37), wob = noise(n, 8, 5, 51), slow = K.vein ? noise(n, 4, 2, 61) : null;
+    const big = noise(n, 4, 5, 11), mid = noise(n, 16, 5, 23), grain = noise(n, 64, 4, 37), wob = noise(n, 8, 5, 51), slow = K.vein || K.crack ? noise(n, 4, 2, 61) : null;
     const col = new Uint8Array(n * n * 4), h = new Float32Array(n * n), rough = fine ? new Uint8Array(n * n * 4) : null;
     for (let i = 0; i < n * n; i++) {
       const m = L.meta[L.id[i]], ragged = (mid[i] - 0.35) * K.chip, d = L.dist[i] - K.gap - Math.max(0, ragged);
@@ -110,7 +110,8 @@ const Stone3D = (function () {
       tone = Math.max(0, Math.min(1, tone));
       let R = K.deep[0] + (K.pale[0] - K.deep[0]) * tone, G = K.deep[1] + (K.pale[1] - K.deep[1]) * tone, B = K.deep[2] + (K.pale[2] - K.deep[2]) * tone;
       const edge = ss(0.15, 0.5, face) * (1 - ss(0.5, 1, face)), lit = 0.62 + 0.38 * face + edge * 0.16; R *= lit; G *= lit; B *= lit; // worn edges are paler, the foot of the bevel darker
-      if (K.crack) { const c = Math.abs(wob[i] - 0.5) + (big[i] > 0.52 ? 0 : 0.05), k = (1 - ss(0.002, 0.012, c)) * K.crack * inn; R *= 1 - k; G *= 1 - k; B *= 1 - k; high -= k * 2.2; }
+      if (K.crack) { const c = Math.abs(Math.sin(Math.PI * (((i % n) - Math.floor(i / n) * 2) / n + slow[i] * 1.4 + wob[i] * 0.45 + m.tone * 5))), k = (1 - ss(0.008, 0.035, c)) * ss(0.5, 0.62, big[i]) * K.crack * inn; // long slanting cracks, in patches
+        R *= 1 - k; G *= 1 - k; B *= 1 - k; high -= k * 2.2; }
       if (K.vein) { const c = Math.abs(Math.sin(Math.PI * (((i % n) * 2 + Math.floor(i / n)) / n + slow[i] * 1.6 + mid[i] * 0.16 + m.tone * 3))), k = (1 - ss(0, 0.05 + 0.3 * mid[i] * big[i], c)) * (0.15 + 0.6 * big[i]) * inn; // soft slanting veins, each block cut from another part of the rock
         R += (K.vein[0] - R) * k; G += (K.vein[1] - G) * k; B += (K.vein[2] - B) * k; }
       if (K.soot) { const k = ss(0.55, 0.85, big[i]) * K.soot; R *= 1 - k; G *= 1 - k; B *= 1 - k * 0.9; }
@@ -160,24 +161,27 @@ const Stone3D = (function () {
   function patch(mat, box) {
     mat.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGlow; varying vec2 vGlow; varying vec3 vStone;')
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aGlow; varying vec2 vGlow; varying vec3 vStone; varying float vUp;')
         .replace('#include <uv_vertex>', `
           vec4 wst = vec4(position, 1.0); vec3 wsn = normal;
           #ifdef USE_INSTANCING
             wst = instanceMatrix * wst; wsn = mat3(instanceMatrix) * wsn;
           #endif
-          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow;
+          wst = modelMatrix * wst; vStone = wst.xyz; vGlow = aGlow; vUp = normal.y;
           #ifdef USE_UV
-            ${box ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;` : 'vUv = (uvTransform * vec3(uv, 1)).xy;'}
+            ${box ? `vec3 wa = abs(wsn); vUv = (wa.y > wa.x && wa.y > wa.z ? wst.xz : wa.x > wa.z ? vec2(wst.z + 71.0, wst.y) : wst.xy) / ${STONE_TILE}.0;
+            #ifdef USE_INSTANCING
+              vUv = vUv * 1.7 + vec2(0.37, 0.21); // a column is cut from smaller blocks than the wall behind it, or it would vanish into it
+            #endif` : 'vUv = (uvTransform * vec3(uv, 1)).xy;'}
           #endif`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          varying vec2 vGlow; varying vec3 vStone; uniform vec3 uTorch, uShaft; uniform float uHot, uWallH;
+          varying vec2 vGlow; varying vec3 vStone; varying float vUp; uniform vec3 uTorch, uShaft; uniform float uHot, uWallH;
           float sHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
           float sNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(sHash(i), sHash(i + vec2(1, 0)), f.x), mix(sHash(i + vec2(0, 1)), sHash(i + vec2(1, 1)), f.x), f.y); }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
           float hotK = uHot > 0.0 ? smoothstep(0.03, 0.25, diffuseColor.r - 2.2 * max(diffuseColor.g, diffuseColor.b)) : 0.0; vec3 hotC = vec3(1.0, 0.2, 0.035) * hotK * uHot;
           float big = sNoise(${box ? 'vec2(vStone.x + vStone.z, vStone.y * 1.4) / 150.0' : 'vStone.xz / 170.0'}); ${box ? 'hotC *= smoothstep(0.42, 0.78, sNoise(vec2(vStone.x - vStone.z, vStone.y * 0.6) / 210.0 + 7.3)) * 0.8;' : ''} diffuseColor.rgb *= 0.72 + 0.56 * big; // broad stains, so the repeat does not show
-          ${box ? 'diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(-6.0, 34.0, vStone.y)) * mix(1.0, 0.55, smoothstep(0.45, 1.0, vStone.y / max(uWallH, 71.0)) * step(80.0, uWallH));' : ''}`)
+          ${box ? 'diffuseColor.rgb *= 1.0 - 0.6 * smoothstep(0.2, 0.6, vUp) * step(vStone.y, 60.0); diffuseColor.rgb *= mix(0.3, 1.0, smoothstep(-6.0, 34.0, vStone.y)) * mix(1.0, 0.55, smoothstep(0.45, 1.0, vStone.y / max(uWallH, 71.0)) * step(80.0, uWallH));' : ''}`)
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += hotC * (0.6 + 0.6 * big);')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n irradiance += (uTorch * vGlow.x + uShaft * vGlow.y) * 3.14159;');
     };

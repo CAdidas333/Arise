@@ -30,14 +30,20 @@
       if (q.get('flashes')) settings.flashes = q.get('flashes');
       if (q.get('shake')) settings.shake = q.get('shake');
       if (shot === 'controls') { menuTab = 'controls'; gameState = 'HUB'; show('system-menu'); renderSystemMenu(); const el = document.querySelector('[data-act="view"]'); if (el) el.scrollIntoView({ block:'center' }); }
+      else if (shot === 'tour') { // what the graphics card holds after each of twenty-four gates, rooms and boss hall both, then HIGH to LOW and back: the numbers must settle
+        const log = [], one = g => { startDungeon(GATE_DEFS[g % 6]); toast = () => {}; draw(); layout.lock = 1; draw(); dungeon.wave = dungeon.maxWaves; enterBossArena(); dead(); draw(); const m = renderer.info.memory; log.push(m.geometries + '/' + m.textures + '/' + renderer.info.programs.length); };
+        for (let i = 0; i < 24; i++) one(i);
+        settings.graphics = 'low'; one(0); settings.graphics = 'high'; one(0); one(1); console.log('TOUR ' + Gfx.level + Gfx.broken + ' geometries/textures/programs ' + log.join(' ')); paused = true;
+      }
       else {
-        genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {};
+        genLayoutOnce(); if (shot === 'rift') { startDungeon(RIFT); run(60, still); } else startDungeon(GATE_DEFS[g]); toast = () => {};
         const aim = { n:[0,-1], s:[0,1], e:[1,0], w:[-1,0] }[q.get('dir') || 'n'];
         if (shot === 'start') run(+(q.get('n') || 90), still);
+        else if (shot === 'exit') { const i = layout.rooms.length - 1; inRoom(i); dungeon.wave = dungeon.maxWaves; dead(); spawnWave = () => {}; const dx = layout.exit.x - player.x, dy = layout.exit.y - player.y, l = Math.hypot(dx, dy); player.x = layout.exit.x - dx/l*230; player.y = layout.exit.y - dy/l*230; face(dx, dy); if (window.view3D) view3D.yaw = Math.atan2(-dx, -dy); run(75, still); }
         else if (shot === 'swoop') run(30, still);
         else if (shot === 'hall') { const h = layout.halls[1]; player.x = (h.x0+h.x1)/2; player.y = (h.y0+h.y1)/2; const d = layout.doors[3], dx = (d.x0+d.x1)/2 - player.x, dy = (d.y0+d.y1)/2 - player.y; face(dx, dy); if (window.view3D) view3D.yaw = Math.atan2(-dx, -dy); run(90, still); }
         else if (shot === 'boss' || shot === 'arena') { dungeon.wave = dungeon.maxWaves; enterBossArena(); run(200, still); const b = dungeon.bossRef; player.x = b.x - 210*aim[0]; player.y = b.y - 210*aim[1]; camera.x = player.x; camera.y = player.y; face(aim[0], aim[1]); b.cd = 0.1; if (window.view3D) view3D.yaw = Math.atan2(-aim[0], -aim[1]); run(+(q.get('n') || 84), still); if (q.get('swing')) { player.x = b.x - (b.size + 62)*aim[0]; player.y = b.y - (b.size + 62)*aim[1]; camera.x = player.x; camera.y = player.y; swing(); } }
-        else {
+        else if (shot !== 'rift') {
           inRoom(1); const r = layout.rooms[1], m = 22;
           if (shot === 'wall') { if (aim[1]) player.y = aim[1] < 0 ? r.y1 - m : r.y0 + m; else player.x = aim[0] > 0 ? r.x0 + m : r.x1 - m; const p = keepIn(player.x, player.y, 20); player.x = p.x; player.y = p.y; }
           if (shot === 'corner') { player.x = r.x0 + m; player.y = r.y1 - m; const p = keepIn(player.x, player.y, 20); player.x = p.x; player.y = p.y; }

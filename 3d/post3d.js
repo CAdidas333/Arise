@@ -49,6 +49,7 @@ const Post3D = (function () {
   function render(scene, camera, look, calm, w, h) {
     try {
       if (!M) M = materials();
+      const fit = Math.min(1, Math.sqrt(LOOK3D.all.pixels / (w * h))); w = Math.round(w * fit); h = Math.round(h * fit);
       size(w, h);
       renderer.setRenderTarget(R.main);
       if (!checked) { const gl = renderer.getContext(); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('no half-float picture'); }
