@@ -85,13 +85,14 @@ const Stone3D = (function () {
     return out;
   }
 
+  // The gold course of a_gate (the one 10 tall) lies at the foot of the wall, where the plinth is: at torch height it ran behind every column and read as a cross
   // The six stones. pale and deep: the two ends of the colour, 0 to 255. joint: colour between stones. bevel and gap in world units. chip: how ragged the edges are. bump: grain on the face
   const KINDS = {
     e_gate: { lay: (n, r) => rocks(n, 4, 5, r), pale: [134, 132, 126], deep: [72, 72, 70], joint: [20, 21, 19], gap: 1.0, bevel: 9, chip: 5, bump: 0.55, moss: [66, 86, 40], rough: 0.95 },
     d_gate: { lay: (n, r) => courses(n, [16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16], [30, 42], r), pale: [150, 104, 74], deep: [82, 50, 38], joint: [34, 28, 26], gap: 1.1, bevel: 2.2, chip: 2.4, bump: 0.4, soot: 0.5, rough: 0.92 },
     c_gate: { lay: (n, r) => courses(n, [32, 26, 38, 32, 26, 38, 32, 32], [44, 84], r), pale: [212, 201, 176], deep: [134, 125, 108], joint: [36, 32, 32], gap: 0.9, bevel: 3.6, chip: 3.2, bump: 0.34, crack: 0.55, rough: 0.85 },
     b_gate: { lay: (n, r) => rocks(n, 8, 3, r), pale: [84, 74, 76], deep: [38, 33, 37], joint: [12, 8, 9], gap: 0.9, bevel: 5, chip: 2.6, bump: 0.5, lava: [255, 60, 10], rough: 0.8 },
-    a_gate: { lay: (n, r) => courses(n, [44, 10, 44, 30, 44, 10, 44, 30], [58, 96], r), pale: [138, 108, 78], deep: [76, 56, 42], joint: [20, 14, 10], gap: 0.8, bevel: 3.4, chip: 1.8, bump: 0.3, gold: [236, 172, 58], rough: 0.72 },
+    a_gate: { lay: (n, r) => courses(n, [10, 44, 44, 30, 44, 54, 30], [58, 96], r), pale: [138, 108, 78], deep: [76, 56, 42], joint: [20, 14, 10], gap: 0.8, bevel: 3.4, chip: 1.8, bump: 0.3, gold: [236, 172, 58], rough: 0.72 },
     s_gate: { lay: (n, r) => courses(n, [64, 64, 64, 64], [84, 128], r), pale: [234, 235, 236], deep: [188, 192, 199], joint: [52, 62, 78], gap: 0.6, bevel: 2.4, chip: 0.8, bump: 0.08, vein: [112, 122, 140], rough: 0.4 },
   };
 
