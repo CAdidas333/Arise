@@ -95,6 +95,8 @@ test('the end screens ignore a thumb still fighting as they appear', (p, ok) => 
   p.hunter(30, 0); p.at('dungeon.state = "cleared"; showVictory()'); p.fire('victory-share', 'click'); p.fire('victory-btn', 'click');
   ok(p.at('__cards') === 0 && p.api.gameState === 'DUNGEON', 'GATE CLEARED took a tap the moment it appeared');
   p.tick(700); p.fire('victory-share', 'click'); p.el('victory-btn').click(); ok(p.at('__cards') === 1 && p.api.gameState === 'HUB', 'GATE CLEARED took no tap after 0.7 s');
+  p.hunter(30, 0); p.at('player.rift = true; startDungeon(RIFT)'); ok(p.at('!!dungeon.rift'), 'the rift did not open'); p.tick(700); p.at('showRiftEnd()'); p.fire('victory-btn', 'click'); ok(p.api.gameState === 'DUNGEON', 'RIFT CLOSED took a tap the moment it appeared');
+  p.tick(700); p.fire('victory-btn', 'click'); ok(p.api.gameState === 'HUB', 'RIFT CLOSED took no tap after 0.7 s');
   p.hunter(30, 0); p.at('showDeath()'); for (let i = 0; i < 300 && p.el('death-overlay').style.display !== 'flex'; i++) p.play(1/60);
   p.fire('death-btn', 'click'); p.fire('death-share', 'click'); ok(p.api.gameState === 'DUNGEON' && p.at('__cards') === 1, 'YOU DIED took a tap the moment it appeared');
   p.tick(700); p.fire('death-btn', 'click'); ok(p.api.gameState === 'HUB', 'YOU DIED took no tap after 0.7 s');
@@ -210,6 +212,18 @@ test('a controller can enter a gate and learn a skill', (p, ok) => {
 test('any controller button leaves photo mode and does nothing else', (p, ok) => {
   p.hunter(30, 0); const press = padOn(p), potions = p.api.player.potions; p.at('togglePause()');
   for (let i = 0; i < 17; i++) { p.at('enterPhoto()'); press(i); ok(p.at('!photoMode && paused') && p.api.gameState === 'DUNGEON' && p.api.player.potions === potions, `button ${i} did not go back to the pause menu alone`); }
+});
+
+test('the 0.6 s wait counts from when the finger lands, not from when it lifts', (p, ok) => {
+  const hold = (screen, b, before) => { const target = { closest: () => b }, t = { identifier:4, clientX:60, clientY:600, target }; p.tick(before); p.fire(screen, 'touchstart', { target, changedTouches:[t], touches:[t] }); p.tick(800); return p.fire(screen, 'touchend', { target, changedTouches:[t], touches:[] }); };
+  const c = { click() { p.fire('boon-cards', 'click', card()); } }, screens = [['GATE CLEARED', 'victory', 'dungeon.state = "cleared"; showVictory()'], ['RIFT CLOSED', 'victory', 'showRiftEnd()'], ['YOU DIED', 'death', 'showDeath()']];
+  reward(p); const e = hold('boon-overlay', c, 200); ok(p.at('dungeon.state') === 'boon', 'a thumb that landed 0.2 s after the reward cards took one by lifting'); ok(e.prevented, 'the browser may still add the press the game refused');
+  hold('boon-overlay', c, 0); ok(p.at('dungeon.state') === 'fight', 'a thumb that landed after the wait took no reward');
+  for (const [name, id, up] of screens) {
+    p.hunter(30, 0); if (name[0] === 'R') p.at('player.rift = true; startDungeon(RIFT)'); p.tick(700); p.at(up); for (let i = 0; i < 300 && p.el(id + '-overlay').style.display !== 'flex'; i++) p.play(1/60);
+    hold(id + '-overlay', p.el(id + '-btn'), 100); ok(p.api.gameState === 'DUNGEON', `a thumb that landed as ${name} came up left it by lifting`);
+    hold(id + '-overlay', p.el(id + '-btn'), 0); ok(p.api.gameState === 'HUB', `a thumb that landed after the wait did not leave ${name}`); p.el(id + '-overlay').style.display = 'none';
+  }
 });
 
 /* more cases above this line */
