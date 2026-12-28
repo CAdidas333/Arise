@@ -269,9 +269,11 @@ const floorMaterial = Stone3D.patch(new THREE.MeshStandardMaterial({ color: 0x11
 const wallMeshes = [], floorGroup = new THREE.Group();
 scene.add(floorGroup);
 let lastArenaW = 0, lastArenaH = 0, lastLine = '';
-let lastFloorKey = '', lastLayoutRef = null;
+let lastStructKey = '', lastStateKey = '', lastLayoutRef = null, waitKey3D = '', waitStart3D = 0;
 let vignette3D = 0.15; // the dark at the screen edge in 3D, eased like the 2D view
-const layoutMeshes = []; // floor pieces, door bars and the exit light of a layout
+const layoutMeshes = []; // floor pieces, columns, props and rubble of a layout
+const doorMeshes = []; // dim overlay, door bars and exit curtain (rebuilt on lock/wave/clear without touching stone)
+let hallRects3D = [];
 
 // A shader program dies with the last material that uses it, and making it again stops the page for a moment. So a material that is done with waits here until the next picture is drawn
 // (the new room's materials have taken over its programs by then) and is freed after that, except the last user of a program: that one is kept, without its textures, until another material uses the program again.
@@ -347,11 +349,16 @@ function warm3D(g) {
   return true;
 }
 
+function clearDoors3D() {
+  while (doorMeshes.length) { const m = doorMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); retire3D(m.material); if (m.isInstancedMesh) m.dispose(); }
+}
+
 function clearFloorAndWalls() {
   trim3D = true;
   if (floorMesh) { floorGroup.remove(floorMesh); floorMesh.geometry.dispose(); floorMesh = null; }
   while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); retire3D(wm.material); }
-  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) retire3D(m.material); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
+  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) retire3D(m.material); if (m.isInstancedMesh) m.dispose(); }
+  clearDoors3D(); hallRects3D = [];
   shaftMat3D = null;
   ventGlowMat3D = null;
   pilMesh3D = null; shafts3D = null; pilSpots.length = 0; pilsOff = 0; wallRise = 0; Light3D.clear(); // new walls are built low, with every pilaster showing
@@ -622,6 +629,36 @@ function buildGateProps3D(dc, ember) {
   }
 }
 
+// State-dependent layout meshes: the dim overlay over unreached rooms, door bars and the exit curtain
+function buildDoors3D() {
+  const L = layout;
+  const dummy = new THREE.Object3D(), dim = hallRects3D.map(h => ({ x0: h[0], y0: h[1], x1: h[2], y1: h[3] })).concat(...L.rooms.filter(r => r.i > L.cleared && r.i !== L.lock).map(r => r.parts));
+  if (dim.length) {
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, dim.length); mesh.frustumCulled = false;
+    dim.forEach((r, i) => { dummy.position.set((r.x0 + r.x1) / 2, 0.2, (r.y0 + r.y1) / 2); dummy.scale.set(r.x1 - r.x0, 1, r.y1 - r.y0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
+    floorGroup.add(mesh); doorMeshes.push(mesh);
+  }
+
+  const danger = (typeof COLORS !== 'undefined' && COLORS.danger) ? COLORS.danger : '#ff3344';
+  const primary = (typeof COLORS !== 'undefined' && COLORS.primary) ? COLORS.primary : '#00d4ff';
+  const next = L.lock < 0 ? L.doors[2 * (dungeon.wave - 1)] : null; // the door the hunter should go through next
+  for (const d of L.doors) {
+    const shut = d.room === L.lock;
+    if (!shut && d !== next) continue;
+    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 78 : 34;
+    const g = new THREE.PlaneGeometry(len, 1), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 0.72 : 0.7)); if (!horiz) m.rotation.y = Math.PI / 2; m.scale.y = hgt; m.renderOrder = 3;
+    m.position.set((d.x0 + d.x1) / 2, hgt / 2 + 0.5, (d.y0 + d.y1) / 2); floorGroup.add(m); doorMeshes.push(m);
+  }
+
+  const open = dungeon.wave >= dungeon.maxWaves;
+  const ember = (dungeon.gate && dungeon.gate.theme && dungeon.gate.theme.ember) ? dungeon.gate.theme.ember : '#ffcc66';
+  const sd = L.doors[L.doors.length - 1], eastward = sd.x0 === sd.x1; // the stub's door is a north-south segment when the stub runs east
+  const em = new THREE.Mesh(new THREE.PlaneGeometry(84, 1), Air3D.gateMat(ember, open ? 1.3 : 0.8, open ? 1 : 0.3)); if (eastward) em.rotation.y = Math.PI / 2; // the way to the boss: a tall curtain of light, faint until it opens
+  em.scale.y = 150; em.renderOrder = 3;
+  em.position.set(L.exit.x, 75, L.exit.y); floorGroup.add(em); doorMeshes.push(em);
+}
+
 // Rooms and corridors: a floor piece per rectangle, a wall box per outline segment, a bar across each shut door, a slab of light at the exit
 function rebuildLayout3D(line) {
   clearFloorAndWalls();
@@ -656,35 +693,11 @@ function rebuildLayout3D(line) {
   }
 
   laidFloor();
-
-  // 2. Corridors and rooms not yet reached lie a little darker, so the way on reads as unknown: one mesh for all of them
-  const dummy = new THREE.Object3D(), dim = hallRects.map(h => ({ x0: h[0], y0: h[1], x1: h[2], y1: h[3] })).concat(...L.rooms.filter(r => r.i > L.cleared && r.i !== L.lock).map(r => r.parts));
-  if (dim.length) {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-    const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, dim.length); mesh.frustumCulled = false;
-    dim.forEach((r, i) => { dummy.position.set((r.x0 + r.x1) / 2, 0.2, (r.y0 + r.y1) / 2); dummy.scale.set(r.x1 - r.x0, 1, r.y1 - r.y0); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
-    floorGroup.add(mesh); layoutMeshes.push(mesh);
-  }
-
+  hallRects3D = hallRects;
+  buildDoors3D();
   buildStoneWalls(segs);
 
-  const danger = (typeof COLORS !== 'undefined' && COLORS.danger) ? COLORS.danger : '#ff3344';
-  const primary = (typeof COLORS !== 'undefined' && COLORS.primary) ? COLORS.primary : '#00d4ff';
-  const next = L.lock < 0 ? L.doors[2 * (dungeon.wave - 1)] : null; // the door the hunter should go through next
-  for (const d of L.doors) {
-    const shut = d.room === L.lock;
-    if (!shut && d !== next) continue;
-    const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 78 : 34;
-    const g = new THREE.PlaneGeometry(len, 1), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 0.72 : 0.7)); if (!horiz) m.rotation.y = Math.PI / 2; m.scale.y = hgt; m.renderOrder = 3;
-    m.position.set((d.x0 + d.x1) / 2, hgt / 2 + 0.5, (d.y0 + d.y1) / 2); floorGroup.add(m); layoutMeshes.push(m);
-  }
-
-  const open = dungeon.wave >= dungeon.maxWaves;
   const ember = (dungeon.gate && dungeon.gate.theme && dungeon.gate.theme.ember) ? dungeon.gate.theme.ember : '#ffcc66';
-  const sd = L.doors[L.doors.length - 1], eastward = sd.x0 === sd.x1; // the stub's door is a north-south segment when the stub runs east
-  const em = new THREE.Mesh(new THREE.PlaneGeometry(84, 1), Air3D.gateMat(ember, open ? 1.3 : 0.8, open ? 1 : 0.3)); if (eastward) em.rotation.y = Math.PI / 2; // the way to the boss: a tall curtain of light, faint until it opens
-  em.scale.y = 150; em.renderOrder = 3;
-  em.position.set(L.exit.x, 75, L.exit.y); floorGroup.add(em); layoutMeshes.push(em);
 
   buildColumns(cols); buildShafts(roof, L.rooms);
 
@@ -757,7 +770,7 @@ function setGraphics3D(level) {
   if (!high) Post3D.free();
   scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); // the film curve is part of every shader
   if (currentGate) buildFloor(currentGate);
-  retireAll3D = true; lastFloorKey = ''; // the walls are built again with or without their depth maps
+  retireAll3D = true; lastStructKey = ''; lastStateKey = ''; // the walls are built again with or without their depth maps
 }
 
 const floorTexCache = {};
@@ -1770,8 +1783,15 @@ function draw() {
     risePools3D.count = 0;
     const emptySet = new Set();
     [enemyMeshes, shadowMeshes, projectileMeshes, orbMeshes, remnantMeshes, boxMeshes, telegraphMeshes, zoneMeshes].forEach(m => pruneMap(m, emptySet));
-    if (retireAll3D) { clearFloorAndWalls(); lastFloorKey = ''; freeRetired3D(); } // the graphics level was changed here: free the last room and its textures now
-    if (gameState === 'HUB' && player) { const g = warm3DGate && player.level >= warm3DGate.reqLevel ? warm3DGate : GATE_DEFS.filter(d => player.level >= d.reqLevel).pop(), a = performance.now(); if (g) for (let i = 0; i < 40 && performance.now() - a < 6 && warm3D(g); i++); }
+    waitKey3D = '';
+    if (retireAll3D) { clearFloorAndWalls(); lastStructKey = ''; lastStateKey = ''; freeRetired3D(); } // the graphics level was changed here: free the last room and its textures now
+    if (gameState === 'HUB' && player) {
+      const open = GATE_DEFS.filter(d => player.level >= d.reqLevel), picks = [];
+      if (warm3DGate && player.level >= warm3DGate.reqLevel) picks.push(warm3DGate);
+      for (let i = open.length - 1; i >= 0 && picks.length < 2; i--) if (!picks.includes(open[i])) picks.push(open[i]);
+      const a = performance.now();
+      for (let i = 0, g = 0; g < picks.length && i < 80 && performance.now() - a < 10; i++) if (!warm3D(picks[g])) g++;
+    }
     renderer.render(noRoom3D, camera3D); // the hub is an opaque picture on the canvas above: the last room, its shadows and its lights are not drawn behind it
     drawFx3D();
     return;
@@ -1794,14 +1814,27 @@ function draw() {
     ? dungeon.gate.theme.line
     : ((typeof COLORS !== 'undefined' && COLORS.primary) ? COLORS.primary : '#00d4ff');
   const L3 = (typeof layout !== 'undefined') ? layout : null;
-  const floorKey = L3 ? 'L' + L3.seed + '|' + L3.lock + '|' + dungeon.wave + '|' + curLine + '|' + L3.cleared : 'A' + curArenaW + 'x' + curArenaH + '|' + curLine;
-  if (floorKey !== lastFloorKey || L3 !== lastLayoutRef || (!L3 && !floorMesh)) {
-    lastFloorKey = floorKey; lastLayoutRef = L3;
+  const structKey = (L3 ? 'L' + L3.seed + '|' + curLine : 'A' + curArenaW + 'x' + curArenaH + '|' + curLine) + '|' + gateId3D() + '|' + Gfx.level;
+  const stateKey = L3 ? L3.lock + '|' + dungeon.wave + '|' + dungeon.maxWaves + '|' + L3.cleared : '';
+  if (structKey !== lastStructKey || L3 !== lastLayoutRef || (!L3 && !floorMesh)) {
+    if (!retireAll3D) { // wait for cold stone in slices rather than stalling a frame, unless graphics level just changed
+      if (waitKey3D !== structKey) { waitKey3D = structKey; waitStart3D = Date.now(); }
+      const id = gateId3D(), fine = isHigh(), t0 = performance.now();
+      let ready = Stone3D.some(id, fine);
+      while (!ready && performance.now() - t0 < 12) ready = Stone3D.some(id, fine);
+      if (!ready && Date.now() - waitStart3D < 1000) { renderer.render(noRoom3D, camera3D); drawFx3D(); freeRetired3D(); return; }
+    }
+    waitKey3D = '';
+    lastStructKey = structKey; lastStateKey = stateKey; lastLayoutRef = L3;
     if (L3) rebuildLayout3D(curLine); else rebuildFloorAndWalls(curArenaW, curArenaH, curLine);
     raiseWalls(smooth01(view3D.mix)); // new walls start low and solid: in the shoulder view they stand right from the first frame
     if (view3D.mix > 0.5) fadeWalls3D(1);
     sortWalls3D();
     if (isHigh()) Light3D.settle(player.x, player.y, clk);
+  } else if (L3 && stateKey !== lastStateKey) {
+    lastStateKey = stateKey;
+    clearDoors3D();
+    buildDoors3D();
   }
   stepLight3D(dt, clk, curW, curH, curDPR);
 
