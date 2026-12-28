@@ -1790,7 +1790,10 @@ function draw() {
       if (warm3DGate && player.level >= warm3DGate.reqLevel) picks.push(warm3DGate);
       for (let i = open.length - 1; i >= 0 && picks.length < 2; i--) if (!picks.includes(open[i])) picks.push(open[i]);
       const a = performance.now();
-      for (let i = 0, g = 0; g < picks.length && i < 80 && performance.now() - a < 10; i++) if (!warm3D(picks[g])) g++;
+      for (let i = 0, g = 0; g < picks.length && i < 80 && performance.now() - a < 10; i++) {
+        const k = picks[g].id + Gfx.level;
+        if (warmed3D.has(k) || !warm3D(picks[g])) g++;
+      }
     }
     renderer.render(noRoom3D, camera3D); // the hub is an opaque picture on the canvas above: the last room, its shadows and its lights are not drawn behind it
     drawFx3D();
@@ -1817,12 +1820,20 @@ function draw() {
   const structKey = (L3 ? 'L' + L3.seed + '|' + curLine : 'A' + curArenaW + 'x' + curArenaH + '|' + curLine) + '|' + gateId3D() + '|' + Gfx.level;
   const stateKey = L3 ? L3.lock + '|' + dungeon.wave + '|' + dungeon.maxWaves + '|' + L3.cleared : '';
   if (structKey !== lastStructKey || L3 !== lastLayoutRef || (!L3 && !floorMesh)) {
-    if (!retireAll3D) { // wait for cold stone in slices rather than stalling a frame, unless graphics level just changed
+    if (!retireAll3D) { // wait for cold stone and shaders in slices rather than stalling a frame, unless graphics level just changed
       if (waitKey3D !== structKey) { waitKey3D = structKey; waitStart3D = Date.now(); }
       const id = gateId3D(), fine = isHigh(), t0 = performance.now();
       let ready = Stone3D.some(id, fine);
       while (!ready && performance.now() - t0 < 12) ready = Stone3D.some(id, fine);
-      if (!ready && Date.now() - waitStart3D < 1000) { renderer.render(noRoom3D, camera3D); drawFx3D(); freeRetired3D(); return; }
+      if (ready && shadersWarm3D !== Gfx.level && !Gfx.broken) {
+        shaderGate3D = id; if (!shaderRun3D) shaderRun3D = warmShaders3D();
+        while (shaderRun3D && performance.now() - t0 < 12) {
+          if (shaderRun3D.next().done) { shaderRun3D = null; if (!Gfx.broken) shadersWarm3D = Gfx.level; break; }
+          if (Gfx.broken) { shaderRun3D.return(); shaderRun3D = null; break; }
+        }
+      }
+      if ((!ready || shadersWarm3D !== Gfx.level) && !Gfx.broken && Date.now() - waitStart3D < 1000) { renderer.render(noRoom3D, camera3D); drawFx3D(); freeRetired3D(); return; }
+      if (shaderRun3D) { shaderRun3D.return(); shaderRun3D = null; }
     }
     waitKey3D = '';
     lastStructKey = structKey; lastStateKey = stateKey; lastLayoutRef = L3;
