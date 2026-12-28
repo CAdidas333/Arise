@@ -172,5 +172,9 @@ try {
     ok(tall <= s[1], `the pause screen is about ${Math.round(tall)} high at ${name(s)}`); ok(one >= 40, `a pause button is under 40 high at ${name(s)}`);
   }
 
+  // 15. an iPhone held sideways gives the page the strip beside its notch too: the fight buttons and the joystick stay out of it
+  for (const s of [PHONE_SIDE, SMALL_SIDE, [844, 390], TABLET_SIDE]) for (const [c, side] of [['.touch-btn-zone', 'right'], ['.touch-joystick-zone', 'left']])
+    ok(css([c], side, s).includes(`env(safe-area-inset-${side}`), `${c} lies in the notch strip at ${name(s)}`);
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

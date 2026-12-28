@@ -323,12 +323,12 @@
     #title-screen .prompt, #title-screen .title-continue { font-size: 11px !important; }
     .title-high-scores { display: none !important; }
   }
-  /* Landscape mobile: compact everything */
+  /* Landscape mobile: compact everything (the thumbs' controls stay out of the strip beside an iPhone's notch) */
   @media (max-height: 500px) and (orientation: landscape) {
-    .touch-joystick-zone { bottom: 10px; left: 10px; width: 120px; height: 120px; }
+    .touch-joystick-zone { bottom: 10px; left: calc(10px + env(safe-area-inset-left, 0px)); width: 120px; height: 120px; }
     .touch-joystick-base { width: 90px; height: 90px; bottom: 15px; left: 15px; }
     .touch-joystick-thumb { width: 38px; height: 38px; bottom: 40px; left: 40px; }
-    .touch-btn-zone { bottom: 10px; right: 10px; gap: 6px; }
+    .touch-btn-zone { bottom: 10px; right: calc(10px + env(safe-area-inset-right, 0px)); gap: 6px; }
     .touch-btn { width: 44px; height: 44px; font-size: 16px; }
     .touch-btn.attack { width: 56px; height: 56px; font-size: 22px; }
     .touch-btn-sm { width: 42px; height: 42px; font-size: 15px; }
@@ -730,22 +730,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261228000721"></script>
-<script src="js/02-audio.js?v=20261228000721"></script>
-<script src="js/03-state.js?v=20261228000721"></script>
-<script src="js/03a-layout.js?v=20261228000721"></script>
-<script src="js/04-player-fx.js?v=20261228000721"></script>
-<script src="js/05-enemies.js?v=20261228000721"></script>
-<script src="js/06-combat.js?v=20261228000721"></script>
-<script src="js/07-skills-shadows.js?v=20261228000721"></script>
-<script src="js/08-dungeon.js?v=20261228000721"></script>
-<script src="js/09-ui.js?v=20261228000721"></script>
-<script src="js/10-actions.js?v=20261228000721"></script>
-<script src="js/10b-figures.js?v=20261228000721"></script>
+<script src="js/01-data.js?v=20261228000723"></script>
+<script src="js/02-audio.js?v=20261228000723"></script>
+<script src="js/03-state.js?v=20261228000723"></script>
+<script src="js/03a-layout.js?v=20261228000723"></script>
+<script src="js/04-player-fx.js?v=20261228000723"></script>
+<script src="js/05-enemies.js?v=20261228000723"></script>
+<script src="js/06-combat.js?v=20261228000723"></script>
+<script src="js/07-skills-shadows.js?v=20261228000723"></script>
+<script src="js/08-dungeon.js?v=20261228000723"></script>
+<script src="js/09-ui.js?v=20261228000723"></script>
+<script src="js/10-actions.js?v=20261228000723"></script>
+<script src="js/10b-figures.js?v=20261228000723"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261228000721"></script>
-<script src="js/12b-overlay.js?v=20261228000721"></script>
-<script src="js/12a-card.js?v=20261228000721"></script>
-<script src="js/13-loop.js?v=20261228000721"></script>
+<script src="3d/render3d.js?v=20261228000723"></script>
+<script src="js/12b-overlay.js?v=20261228000723"></script>
+<script src="js/12a-card.js?v=20261228000723"></script>
+<script src="js/13-loop.js?v=20261228000723"></script>
 </body>
 </html>
