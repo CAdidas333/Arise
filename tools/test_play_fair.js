@@ -103,6 +103,17 @@ const checks = {
     ok(!!api.nearRemnant(), 'the shadow beside the hunter is out of his reach after the floor shrank');
     ok(at('remnants[2].x') === 100 && at('remnants[2].y') === 50, 'a shadow that was inside already was moved');
   },
+  // Gold still flying in from the last chamber when the gate is cleared is counted on the end screen and kept, once
+  'gold still in the air at the end of a gate'() {
+    for (const wait of [0, 60]) { // RETURN at once, or a second later
+      enter(20, 'd_gate'); empty(); at('clearGate(makeEnemy(dungeon.gate.boss, 0, 0, { boss:true })); pendingExtraction = null');
+      at(`orbs = [100, 250, 400].map((val, i) => ({ type:'gold', val, x:7000 + i, y:0, vx:0, vy:0, t:0 }))`);
+      const gold = api.player.gold; at('showVictory()');
+      ok(at('run.gold') === 750 && at('orbs.length') === 0, `the end screen counts ${at('run.gold')} gold of the 750 still flying in`);
+      frames(wait); const bonus = at('run.bonus'); at('returnToHub()');
+      ok(api.player.gold === gold + 750 + bonus, `the hunter came home with ${api.player.gold - gold - bonus} of the 750 gold still flying in`);
+    }
+  },
   // XP Earned counts what the hunter was really given, with the chain bonus the fight shows
   'XP Earned on the end screen'() {
     enter(1, 'e_gate'); empty();

@@ -234,6 +234,11 @@ function endExtraction(delay) {
 
 // Recent runs: the newest result goes to the front of the STATUS list; one row per run, the last 10 kept
 function logRun(r) { if (!run || run.logged) return; run.logged = true; player.runs.unshift(r); player.runs.length = Math.min(player.runs.length, 10); }
+// Every gold orb still on the floor or in the air is collected at once
+function sweepGold() {
+  for (const o of orbs) if (o.type === 'gold') { player.gold += o.val; run.gold += o.val; }
+  orbs = orbs.filter(o => o.type !== 'gold');
+}
 function showVictory() {
   say('gate_cleared');
   const g = dungeon.gate, par = g.waves*26;
@@ -245,7 +250,7 @@ function showVictory() {
   player.gold += bonus;
   const ge = $('victory-grade'); ge.textContent = grade; ge.style.color = { S:'#bb66ff', A:'#ffcc00', B:'#00d4ff', C:'#8899aa' }[grade];
   const mm = Math.floor(run.time/60), ss = String(Math.floor(run.time%60)).padStart(2, '0');
-  sweepGear(); // loot still on the floor is picked up before the count
+  sweepGear(); sweepGold(); // loot still on the floor, and gold still flying in from the last chamber, is picked up before the count
   const loot = run.loot, best = loot.reduce((m, it) => Math.max(m, it.rarity), 0);
   $('victory-stats').innerHTML = `
     <div>Enemies Defeated: <span>${run.kills}</span> &nbsp; Best Combo: <span>${run.bestCombo}x</span></div>
@@ -286,8 +291,7 @@ function endRift() {
     e.alive = false; spawnBurst(e.x, e.y, RIFT.theme.line, 16, 300); ring(e.x, e.y, RIFT.theme.ember, e.size*0.5, e.size*3, 0.4, 3);
   }
   if (all) dropGear(player.x, player.y, 2); // all eight caught: one more item, Rare or better
-  for (const o of orbs) if (o.type === 'gold') { player.gold += o.val; run.gold += o.val; } // every gold orb still on the floor is collected at once
-  orbs = orbs.filter(o => o.type === 'gear'); // the items are picked up by showRiftEnd
+  sweepGold(); orbs = orbs.filter(o => o.type === 'gear'); // the items are picked up by showRiftEnd
   spawnBurst(player.x, player.y - 12, '#ffd866', 30, 340); flash(RIFT.theme.line, 0.25); playSfx('pickup');
   toast(all ? 'EVERY GOBLIN CAUGHT' : 'THE RIFT CLOSES', 'gold', 2000);
   saveGame(); after(0.9, showRiftEnd, true); // a moment for the sparkle before the end screen
