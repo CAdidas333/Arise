@@ -4,7 +4,8 @@
 //  1. The edge arrow and its distance never sit under the touch buttons, the joystick or the minimap: eight screen sizes, all 360 directions,
 //     after a turn of the phone too, and on a computer nothing has moved.
 //  2. The minimap never sits under the touch buttons, the pause button or the boss's health bar, nor the warning below it under a button.
-//  3. Each glowing wall in the 2D view is its own stroke, so the blur never has to cover the whole screen, and no wall is left out.
+//  3. On a phone held sideways the standing-still warning beside the map stays above the boss's name.
+//  4. Each glowing wall in the 2D view is its own stroke, so the blur never has to cover the whole screen, and no wall is left out.
 
 const vm = require('vm');
 const { createGame } = require('./lib/headless.js');
@@ -59,6 +60,16 @@ for (let d = 0; d < 360; d++) { // with a mouse: only the old nudge from the min
   const [x0, y0, x, y] = way(desk, d), b = desk.run('minimapBox()'), out = x0 < b.x0-34 || x0 > b.x1 || y0 < b.y0 || y0 > b.y1+34;
   if (d === 0) check(b.x0 === 1130 && b.y0 === 60 && b.x1 === 1260, 'on a computer the minimap moved');
   if (x !== (out ? x0 : Math.min(x0, 1210)) || y !== (out ? y0 : b.y1+40)) { check(false, 'on a computer the arrow moved, at ' + d + ' degrees'); break; }
+}
+
+// The real drawMinimap() with a pen that notes where the standing-still warning goes: its letters reach 10px up from that line
+const warnAt = k => { touch.turn(k); return touch.run(`(() => { let at = null; lastMoveTime = gameTime - 5; dungeon.state = 'fight'; enemies = [{ alive:true, x:0, y:0 }];
+  const pen = new Proxy({}, { get: (t, k) => k === 'fillText' ? (s, x, y) => { if (/MOVE/.test(s)) at = [x, y]; } : () => {}, set: () => true });
+  (new Function('ctx', 'dot2', 'return ' + drawMinimap))(pen, () => {})(); return at; })()`); };
+for (const k of Object.keys(SCREENS)) {
+  const at = warnAt(k), s = now; check(!!at, `${k}: no standing-still warning was drawn`); if (!at) continue;
+  if (s.bar) check(at[1] <= s.bar[1] - 8 && at[1] >= 40 && at[0] < s.btns[0] && at[0] < s.pause[0], `${k}: the standing-still warning, at ${at.map(Math.round)}, is on the boss's name or under a button`);
+  else check(at[1] > s.pause[3] && at[1] < s.btns[1], `${k}: the standing-still warning is not under the map`);
 }
 
 // The real drawLayout() with a pen that writes down every glowing stroke in the walls' colour
