@@ -1,5 +1,5 @@
 # Report: V19 round 3, a picky second pass (2026-12-27)
-Branch `cloud/v19-3d-look`. Every item was judged from real frames (software WebGL). Pictures: `docs/previews/v19r3/`, round 2 left, now right. 15 items done, item 3 cut; items 9 and 15 are the weakest.
+Every item was judged from real frames (software WebGL). Pictures: `docs/previews/v19r3/`, round 2 left, now right. 15 items done, item 3 cut; items 9 and 15 are the weakest.
 1. **Torch brackets: done.** A plain round bowl under every flame. No arms, no stem.
 2. **Wall marks: done by removing them.** One wall picture repeats, so any crack would be seen twice. The temple's veins are now broad, pale clouds.
 3. **Floor lines: cut.** Redrawn thin and set into the stone, they still read as a fault in the picture. The room outlines, corridor lines and black zigzags are gone from the 3D page. The floor pictures keep their own cracks.
@@ -17,9 +17,7 @@ Branch `cloud/v19-3d-look`. Every item was judged from real frames (software Web
 15. **LOW: done, but its floor is still plain.** Contact shadow, coloured flame in a bowl, clean ledge. The pool of torchlight on the floor is faint.
 16. **Text: done** in the 3D page's own style (`tools/sync3d.py`).
 ## The fresh critic (a sub-agent that saw only the frames)
-Fixed after it: an accidental cross in the crypt's mortar (each course is now cut so upright joints stay clear of the course below), floor lines, glaring doors, flat gold strip, over-bright crypt walls, floor specks. The frames were not given to it a second time; I checked the fixes myself.
-Not changed: the yellow dragon's body and the brutes' shapes (not named in the brief), and moss smearing on a wall seen edge-on close up.
-**Motion:** bursts of five frames in gates E, B and A, turning and walking. No pops or crawling edges seen. Pixels that jump and jump back fell in all four bursts measured on both versions (9 to 14 percent before, 6 to 8 now).
+Fixed after it: an accidental cross in the crypt's mortar (each course is now cut so upright joints stay clear of the course below), floor lines, glaring doors, flat gold strip, over-bright crypt walls, floor specks. The frames were not given to it a second time; I checked the fixes myself. Not changed: the yellow dragon's body and the brutes' shapes (not named in the brief), and moss smearing on a wall seen edge-on close up. **Motion:** bursts of five frames in gates E, B and A, turning and walking. No pops or crawling edges seen. Pixels that jump and jump back fell in all four bursts measured on both versions (9 to 14 percent before, 6 to 8 now).
 ## Fight hashes: all 12 equal to `5b144a5`, both sides run today
 | Gate | 2D | 3D high | 3D shoulder |
 |---|---|---|---|
@@ -40,14 +38,13 @@ No cell of 192 is lower (margin 0.005; the closest are level). On LOW, no cell o
 | ffaa33 | 3.8 7.6 3.8 5.0 → 3.9 7.9 4.0 5.2 | 3.7 7.4 3.8 4.8 → 3.8 7.6 3.9 5.0 | 3.9 7.7 3.2 4.0 → 4.0 8.0 3.5 4.4 | 4.2 8.5 4.5 5.7 → 4.2 8.6 4.7 6.1 | 3.8 7.6 3.9 4.8 → 4.0 7.8 4.2 5.2 | 3.4 6.7 2.8 3.4 → 3.5 6.8 2.8 3.4 |
 | ffcc55 | 4.8 8.9 4.8 6.0 → 5.0 9.3 5.0 6.3 | 4.6 8.6 4.7 5.7 → 4.7 8.8 4.8 5.9 | 4.9 9.0 4.0 4.8 → 5.0 9.3 4.3 5.3 | 5.2 9.9 5.5 6.8 → 5.3 10.0 5.8 7.4 | 4.8 8.8 4.8 5.8 → 4.9 9.2 5.2 6.3 | 4.3 7.9 3.4 4.1 → 4.3 8.0 3.4 4.1 |
 ## Longest single frame, ms: start / room locks / next wave
-Software WebGL at 1280x800, one run a gate, both versions run in turn, so compare columns only. Round 2's own table came from a smaller picture.
+Software WebGL at 1280x800, both versions in turn; compare columns only (round 2's own table came from a smaller picture). One run a gate; E and D are the middle of three, because their first run showed +15% (E, start) and +11% (D, next wave). The same scene varies by up to 15% between runs. **One cell is over the 10% limit: gate D, next wave, +11%** (63 ms at software speed); its room lock is at the limit.
 | Gate | Round 2 | Now | Change |
 |---|---|---|---|
-| E | 727 / 614 / 609 | 836 / 633 / 612 | +15% / +3% / +0% |
-| D | 816 / 637 / 571 | 832 / 632 / 634 | +2% / -1% / +11% |
+| E | 828 / 629 / 615 | 836 / 633 / 617 | +1% / +1% / +0% |
+| D | 816 / 635 / 571 | 832 / 700 / 634 | +2% / +10% / +11% |
 | C | 803 / 630 / 638 | 838 / 614 / 630 | +4% / -3% / -1% |
 | B | 876 / 719 / 706 | 852 / 635 / 607 | -3% / -12% / -14% |
 | A | 935 / 741 / 748 | 910 / 696 / 706 | -3% / -6% / -6% |
 | S | 862 / 701 / 648 | 896 / 731 / 659 | +4% / +4% / +2% |
-`fight`, gate C: 180 draw calls on HIGH in the whole frame (183 in round 2), 103 on LOW (104). `sh tools/test_all.sh`: ALL PASS, 30 files. `tools/test_look3d.js` was changed: a gate now has six fine textures, not three, so its counts doubled.
-**Not checked:** real graphics cards and phones, Safari, Firefox, longer motion than five frames. More texture memory on HIGH: about 2.4 MB a gate. `tools/stamp.sh` was not run, as told.
+`fight`, gate C: 180 draw calls on HIGH in the whole frame (183 in round 2), 103 on LOW (104). `sh tools/test_all.sh`: ALL PASS, 30 files. `tools/test_look3d.js` was changed: a gate now has six fine textures, not three, so its counts doubled. **Not checked:** real graphics cards and phones, Safari, Firefox, longer motion than five frames. More texture memory on HIGH: about 2.4 MB a gate. `tools/stamp.sh` was not run, as told.
