@@ -1,18 +1,23 @@
 # Next Session Handoff
-_Updated: 2026-12-25 08:30 (Friday) by Session 13, still running, for Chris Whitney. Supersedes earlier versions._
+_Written: 2026-12-27 20:50 (Sunday) by Session 13 at the wrap, for Chris Whitney. Supersedes earlier versions._
 
 ## Where we left off
-**Live** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261225081555, main 5b144a5 (08:20, Houston's go D-0598; rollback 8e85c7b). New: stronger sword hits (Kevin's K1b, F39).
-Live since 04:06 the same day: the optional over-the-shoulder camera (F37), Studio Mac S6's fixes (H1), the sideways pause menu (U18), walls that stay put (G11).
-`v18-world` is ahead of `main` by docs and tools only. Nothing in flight: no sub-agent, no worktree, no server, no open pull request.
+**Built, not merged, not live: V19, the big 3D look,** on branch `cloud/v19-3d-look`. Chris asked for it on 12-27 at 19:15 ("push this into a cloud session and drastically improve the game in some sort of
+capacity"), saw three round-one before and after pictures, and typed at 20:40: **"Looks good. Wrap and renew, then continue."** So carry it to live without asking him again. Houston's go on a card is still needed.
+- Round 1 (5a5bc5b, brief `docs/briefs/v19-3d-look.md`, report `v19-3d-look-report.md` on the branch): torchlight, shadows, six stones, stone boss halls, glow, fog, `Graphics: AUTO / HIGH / LOW`.
+- Round 2 (brief `docs/briefs/v19-3d-look-round2.md`, 12 fixes; routine `trig_01Wh9gps4QPA5XFREDtuNM3J`, told to stop by 20:57): all 12 pushed by 20:40 (63b686a). At 20:44 its pictures (`docs/previews/v19r2/`) and its
+  report (`docs/briefs/v19-3d-look-round2-report.md`) were still to come.
+
+**Live, unchanged,** at https://cadidas333.github.io/Arise/ and `/3d/`: stamp 20261225081555, main 5b144a5 (rollback 8e85c7b): the shoulder camera (F37) and stronger sword hits (F39), Kevin's two ideas.
+`v18-world` is ahead of `main` by docs and tools only. No worktree, no server, no open pull request.
 Walkthrough: https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1 (private to Chris; source `docs/walkthroughs/arise/`; republish it with every ship, slug
 8f276789-0628-4665-a87f-58127647eef6, from copies in the scratch folder because Google Drive hard-links files in ~/Projects).
 
-**Rules in force:** usage burn through Sunday 12-27 21:00, Opus 5.6 at Extra, Ultracode off, no new workflows, at most 2 sub-agents, one short test run at a time on
-this Mac (Houston, broadcast 12-25 02:02 and 02:58). A Chrome frame run needs a word from Houston. Nothing to `main` without Houston's go: card with `decide.py add --from arise --to houston`.
-Chris's pace limit on the AAA look (11-14) holds during a burn: one modest, finished piece at a time.
+**Rules in force:** Opus 5.6 at Extra, Ultracode off, no workflows, at most 2 sub-agents. The MacBook was overloaded on 12-27 (Houston 19:33: no tests, builds, workers or browsers): **ask Houston for a slot before any test run or
+Chrome**, and run the suite and Chrome one after the other, never together (Houston, D-0598). Nothing to `main` without Houston's go: card with `decide.py add --from arise --to houston`. One GitHub run at the ship, no others (minutes are short until January 1).
+Chris's pace limit on the AAA look (11-14) stands for whatever comes after V19; V19 was his own exception.
 
-**The ship pattern that works:** brief, build (sub-agent in its own worktree), read every line, `sh tools/test_all.sh`, frames with `tools/shots/`, fix what the frames show, `tools/stamp.sh`,
+**The ship pattern that works:** brief, build (sub-agent in its own worktree, or a cloud run), read every line, `sh tools/test_all.sh`, frames with `tools/shots/`, fix what the frames show, `tools/stamp.sh`,
 card Houston with the frames, then `git branch -f main v18-world && git push origin main`, `gh run watch`, the stamp on both public pages, the walkthrough, a LIVE line in the night log, docs.
 
 ### Try this first (for Chris, plain words)
@@ -46,7 +51,18 @@ card Houston with the frames, then `git branch -f main v18-world && git push ori
 22. **(New 12-25) Hit something.** The sword cut is a broad blade of light and the enemy rocks back. Too much or not enough? Say so. CONTROLS, Screen flashes, LOW or OFF makes the cut calmer.
 
 ## Ranked next actions
-0. **In flight: the big 3D look (V19), a cloud run started 2026-12-27 about 19:30 on Chris's typed word.** Brief `docs/briefs/v19-3d-look.md`, branch `cloud/v19-3d-look`, told to stop by 20:50. When it reports: a sub-agent reads the diff, the Mac runs the suite, both fight traces and frames in every gate, tune `LOOK3D`, then a card to Houston. Nothing merged yet. F38 and F40 (how the camera and the sword hits feel, frame rate on a real phone) wait for a person to play.
+0. **Finish V19 and ship it**, in this order:
+   a. **Round 2 in.** Wait for its report on the branch. Nothing by 21:10: `RemoteTrigger` `list_runs`, then `get_run_log`. A finished run cannot be messaged; more work is a new one-time run on the same branch with a numbered brief
+      (body shape: `/schedule` skill; `env_01URWNcYcvZ1WjNyVgsEXqqf`, `claude-opus-5-6`, `clear_mcp_connections: true`; say which branch to start from, the clone starts on `main`; give a stop time in UTC).
+   b. **Judge every picture** in `docs/previews/v19r2/` against the 12 items. Then show Chris two or three pairs: he has only seen round one.
+      **Art rule, must fix:** in the Dragon's Lair (gate A) the lit gold band runs straight through each column, and from afar that reads as a cross. Stop the band short of the columns or lower it to the plinth. Look for the same in the other gates.
+   c. **Code review** of `5a5bc5b..origin/cloud/v19-3d-look` by a sub-agent, read only, against the round 2 brief: above all item 8 (no shader program lost when a room locks) and item 7 (stone made in pieces on the hub).
+   d. **On the Mac, in a slot from Houston,** on unpacked copies in the scratch folder: `sh tools/test_all.sh` on the branch; the BRANCH's `tools/fight_trace.js` on a copy of `5b144a5` and on the new code, plain and with `--3d`
+      (old copies have no such tool, and hashes from the older tool in Session 13 do not compare); then about 20 frames with the Mac's own graphics, since the cloud's software picture can differ in colour.
+   e. **Real speed, the biggest unknown.** Never measured: average and longest frame on HIGH and LOW in a fight, at a gate's first entry and when a room locks. Time `draw()` followed by a one-pixel `gl.readPixels`, which waits for the graphics card;
+      `tools/shots/` runs on pretend time and cannot tell. If HIGH is slow on this Mac, lower `LOOK3D` or the step-down limit before shipping. Phones start on LOW; nobody has tried one.
+   f. **Merge and ship:** merge the branch into `v18-world` (it edits the `3d/` line of MASTER_CONTEXT's File Structure), suite again, `tools/stamp.sh` (a must: the new scripts carry the old stamp), the card with before and after pictures,
+      then the ship pattern above. Add V19 to "Try this first", and tell KevinNotary for Kevin, in the daytime.
 1. **When Chris has played, tune from what he says** (F12 boss fights, F11 square-up and counter, E1 too easy, E2 first boss,
    E4 rooms per gate, E5 gear drops). Do not make enemies hit harder before he has (his word, 2026-10-12). Levers when he asks:
    `shadowDmg`, boss health, enemy damage.
@@ -61,7 +77,7 @@ card Houston with the frames, then `git branch -f main v18-world && git push ori
 4. Parked: shared leaderboard and co-op (F1, Chris's word to start).
 
 ### Checks after every merge (all must pass before `tools/stamp.sh`)
-`sh tools/test_all.sh` → `ALL PASS (29 test files)`. It takes about 20 seconds on a quiet Mac, a few minutes when it is loaded, so run it in the background and read its last line. The bot (`node tools/balance_bot.js`)
+`sh tools/test_all.sh` → `ALL PASS (29 test files)` (30 on the V19 branch). It takes about 20 seconds on a quiet Mac, a few minutes when it is loaded, so run it in the background and read its last line. The bot (`node tools/balance_bot.js`)
 when balance or levelling changes.
 
 ## Tell Chris when he plays (plain words; his list, none of it blocks the work)
@@ -123,6 +139,8 @@ when balance or levelling changes.
   ours to commit or delete.
 
 ## What DID NOT get done
+- V19: no test, frame or speed check on the Mac, no phone, no Safari; the pictures so far are stills from software graphics. No status report (Houston asked for no browsers on the overloaded Mac).
+- Kevin was told about the camera and the sword hits on 12-25 at noon; no answer had come when KevinNotary S5 last looked. It passes on whatever he says.
 - No human play-through, no real-phone test, no listening to the music: all still Chris's (F12, E1 to E5, E3, U6).
 - Difficulty untouched on purpose (still too easy by the bot) until Chris has played.
 - The U13 3D extras left out on purpose (plain vignette, darkened corridors, the classic hunter look in 3D).
