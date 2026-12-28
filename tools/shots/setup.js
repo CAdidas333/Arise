@@ -35,6 +35,25 @@
         for (let i = 0; i < 24; i++) one(i);
         settings.graphics = 'low'; one(0); settings.graphics = 'high'; one(0); one(1); console.log('TOUR ' + Gfx.level + Gfx.broken + ' geometries/textures/programs ' + log.join(' ')); paused = true;
       }
+      else if (shot === 'programs') { // the shader programs before and after a room locks, clears and starts the next wave: none may be lost, or the page stops to make it again
+        genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {}; draw(); const id = () => renderer.info.programs.map(p => p.id); layout.lock = 1; draw(); let had = id(); const log = [had.length];
+        for (const [what, f] of [['clear', () => { layout.lock = -1; layout.cleared = 1; }], ['wave', () => { dungeon.wave++; }], ['lock', () => { layout.lock = 2; }], ['clear', () => { layout.lock = -1; layout.cleared = 2; }]]) { f(); draw(); const now = id(); log.push(what + ' lost ' + had.filter(i => !now.includes(i)).length + ' new ' + now.filter(i => !had.includes(i)).length); had = now; }
+        console.log('PROG ' + log.join(', ')); paused = true;
+      }
+      else if (shot === 'measure') { // every warning colour as a circle and a lane, half filled: contrast (as WCAG counts it) of fill and edge against the floor beside it, read from the drawn picture
+        genLayoutOnce(); startDungeon(GATE_DEFS[g]); toast = () => {}; inRoom(1); layout.lock = 1; dungeon.wait = 99; dead(); player.facing = { x:0, y:-1 }; if (window.view3D) view3D.yaw = 0; run(75, still); paused = true;
+        const gl = renderer.getContext(), cw = gl.drawingBufferWidth, ch = gl.drawingBufferHeight, px = new Uint8Array(cw * ch * 4), V = new THREE.Vector3(), lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4), out = {};
+        const at = (x, y) => { V.set(x, 1.3, y).project(camera3D); const i = (Math.round((V.y + 1) / 2 * ch) * cw + Math.round((V.x + 1) / 2 * cw)) * 4; return Math.abs(V.x) < 0.98 && Math.abs(V.y) < 0.98 ? 0.2126 * lin(px[i]) + 0.7152 * lin(px[i + 1]) + 0.0722 * lin(px[i + 2]) : -1; };
+        const mean = pts => { const l = pts.map(p => at(...p)).filter(v => v >= 0); return l.reduce((a, b) => a + b, 0) / l.length; }, ratio = (a, b) => ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2) + (a < b ? '-' : '');
+        for (const color of (q.get('cols') || 'ff5544,bb66ff,ff3333,ff7733,cc77cc,ff6622,ffaa33,ffcc55').split(',')) {
+          const o = { x:player.x + 95, y:player.y - 130, r:80 }, l = { x:player.x - 130, y:player.y - 30, len:200, w:50 }; telegraphs.length = 0; draw();
+          telegraphs.push({ type:'circle', ...o, t:0.6, dur:1.2, color:'#' + color }, { type:'line', ...l, ax:0, ay:-1, t:0.6, dur:1.2, color:'#' + color }); t += 16; draw(); gl.readPixels(0, 0, cw, ch, gl.RGBA, gl.UNSIGNED_BYTE, px);
+          const ring = k => Array.from({ length:90 }, (_, i) => [o.x + Math.cos(i * 0.0698) * o.r * k, o.y + Math.sin(i * 0.0698) * o.r * k]), lane = k => Array.from({ length:80 }, (_, i) => [l.x + (i % 2 ? k : -k) * l.w / 2, l.y - 10 - i * 2.2]);
+          const cf = mean(ring(0.5).concat(ring(0.75), ring(0.88))), ce = mean(ring(0.982)), cb = mean(ring(1.12).concat(ring(1.2))), lf = mean(lane(0.3).concat(lane(0.6), lane(0.8))), le = mean(lane(1)), lb = mean(lane(1.25).concat(lane(1.45)));
+          out[color] = [ratio(cf, cb), ratio(ce, cb), ratio(lf, lb), ratio(le, lb), cb.toFixed(3)];
+        }
+        console.log('MEAS ' + GATE_DEFS[g].id + ' ' + JSON.stringify(out));
+      }
       else {
         genLayoutOnce(); if (shot === 'rift') { startDungeon(RIFT); run(60, still); } else startDungeon(GATE_DEFS[g]); toast = () => {};
         const aim = { n:[0,-1], s:[0,1], e:[1,0], w:[-1,0] }[q.get('dir') || 'n'];

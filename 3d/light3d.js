@@ -1,6 +1,6 @@
 'use strict';
 
-// light3d.js — the light of the 3D page: which graphics level is on, the pool of torch lights, real shadows, flames, shafts of light, dust and the far dark behind
+// light3d.js — the light of the 3D page: which graphics level is on, the pool of torch lights, real shadows, flames, shafts of light, dust and the fog behind
 // the walls. Nothing here is random during play: flicker and drift come from the clock.
 
 // ---------------------------------------------------------------- Graphics level
@@ -118,14 +118,14 @@ const Air3D = (function () {
   const haloMat = (colour, k) => new THREE.ShaderMaterial({ ...noFog, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: k } }, vertexShader: CARD(false, 26), fragmentShader: `
     uniform float uT, uP; uniform vec3 uC; varying vec2 vP; varying float vPh;
     void main() { float r = length(vP), a = pow(max(0.0, 1.0 - r), 2.4) * (0.85 + 0.15 * sin(uT * 9.0 + vPh)); gl_FragColor = vec4(uC * a * uP, a); ${OUT} }` });
-  // A shaft from the roof: a cone that is bright at the top and gone before the floor, softer at its sides, and faint when seen from above
+  // A shaft from the roof: a cone that comes out of the dark above and is gone before the floor, soft at its sides, and faint when seen from above. One far off fades out, or a nearer wall would cut it off in a hard line
   const shaftGeo = new THREE.CylinderGeometry(0.42, 1, 1, 20, 1, true).translate(0, 0.5, 0);
   const shaftMat = colour => new THREE.ShaderMaterial({ ...noFog, side: THREE.DoubleSide, forceSinglePass: true, uniforms: { uT: T, uC: { value: new THREE.Color(colour) }, uP: { value: LOOK3D.all.shaft }, uK: { value: 1 } }, vertexShader: `
     varying float vY; varying vec3 vN, vV; varying vec3 vW;
     void main() { vec4 w = instanceMatrix * vec4(position, 1.0); vW = w.xyz; vY = position.y; vec4 v = viewMatrix * w; vV = -v.xyz; vN = normalize((viewMatrix * vec4(normalize(vec3(normal.x, 0.0, normal.z)), 0.0)).xyz); gl_Position = projectionMatrix * v; }`, fragmentShader: `
     uniform float uT, uP, uK; uniform vec3 uC; varying float vY; varying vec3 vN, vV, vW;
     void main() { float f = abs(dot(normalize(vN), normalize(vV))), s = 0.72 + 0.28 * sin(vW.x * 0.11 + vW.z * 0.09 + uT * 0.35) * sin(vW.z * 0.17 - uT * 0.22);
-      float a = f * f * s * smoothstep(0.0, 0.3, vY) * (0.35 + 0.65 * vY) * (1.0 - smoothstep(0.55, 0.98, vY)) * smoothstep(60.0, 260.0, length(vV)); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
+      float a = f * f * s * smoothstep(0.02, 0.45, vY) * (1.0 - smoothstep(0.4, 0.95, vY)) * 1.3 * smoothstep(60.0, 260.0, length(vV)) * (1.0 - smoothstep(480.0, 900.0, length(vV))); gl_FragColor = vec4(uC * a * uP * uK, a); ${OUT} }` });
   const card = new THREE.PlaneGeometry(1, 1);
   // cards: [x, y, z, width, height] for each instance. The caller owns the mesh; clearFloorAndWalls frees it
   function cards(list, mat) {
@@ -155,19 +155,14 @@ const Air3D = (function () {
     dust.frustumCulled = false; dust.renderOrder = 7; dust.visible = false; scene.add(dust);
   }
 
-  // Behind the walls: a dome of dark haze with the shapes of huge pillars and broken arches standing in it, so the picture goes on past the room
+  // Above and behind the walls: fog in the gate's colour, darkest at the top, and nothing else
   let sky = null;
   function makeSky(scene) {
     sky = new THREE.Mesh(new THREE.CylinderGeometry(3000, 3000, 5200, 40, 1, true), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uLow: { value: new THREE.Color() }, uTop: { value: new THREE.Color() }, uFog: { value: new THREE.Color() } }, vertexShader: `
       varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `
       uniform vec3 uLow, uTop, uFog; varying vec3 vP;
-      float h1(float x) { return fract(sin(x * 91.7) * 437.5); }
-      float row(float a, float y, float n, float seed) { float s = a * n, i = floor(s), f = fract(s) - 0.5, r = h1(i + seed), w = 0.1 + 0.13 * r, top = 0.06 + 0.3 * r;   // one broken pillar a cell: a wide foot, a shaft, a snapped top
-        float side = abs(f + (r - 0.5) * 0.4), snap = top + 0.35 * (r - 0.6) * f; if (r < 0.25) return 0.0;
-        return (1.0 - smoothstep(w, w + 0.02, side - 0.06 * smoothstep(0.08, 0.0, y))) * (1.0 - smoothstep(snap, snap + 0.012, y)); }
-      void main() { float a = atan(vP.z, vP.x) / 6.28318 + 0.5, y = clamp(vP.y / 2600.0, -1.0, 1.0);
-        vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.75, y)); c = mix(uFog, c, smoothstep(-0.12, 0.04, y));
-        c = mix(c, mix(uFog, uTop, 0.35), row(a, y, 34.0, 3.0) * 0.45 * smoothstep(-0.1, 0.1, y)); c = mix(c, uTop * 0.7, row(a, y, 17.0, 11.0) * 0.8 * smoothstep(-0.1, 0.12, y));
+      void main() { float y = clamp(vP.y / 2600.0, -1.0, 1.0);
+        vec3 c = mix(uLow, uTop, smoothstep(0.0, 0.6, y)); c = mix(uFog, c, smoothstep(-0.12, 0.04, y));
         gl_FragColor = vec4(c, 1.0); ${OUT} }` }));
     sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
   }

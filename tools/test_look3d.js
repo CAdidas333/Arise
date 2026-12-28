@@ -2,7 +2,7 @@
 
 // Checks the look of the 3D page: the Graphics setting (default, save, bad value, cycling, the CONTROLS row, AUTO stepping down once), a light count that never changes
 // while torches come and go, nothing left behind after ten gates, a failed glow falling back to LOW, and no Math.random spent on light, stone or dust.
-// Run: node tools/test_look3d.js   (prints PASS <number of cases checked>). The seven cases run side by side; node tools/test_look3d.js 4 runs one
+// Run: node tools/test_look3d.js   (prints PASS <number of cases checked>). The eight cases run side by side; node tools/test_look3d.js 4 runs one
 
 const vm = require('vm'), { spawn } = require('child_process');
 const { createGame } = require('./lib/headless.js');
@@ -20,7 +20,7 @@ const COUNT = `(() => { let lights = 0, nodes = 0; const geo = new Set(), mat = 
 
 const only = +process.argv[2];
 if (!only) {
-  const kids = [1, 2, 3, 4, 5, 6, 7], jobs = [], next = () => { const k = kids.shift(); if (!k) return Promise.resolve(); return new Promise(done => { let t = ''; const p = spawn(process.execPath, [__filename, k]); p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', c => { const m = /PASS (\d+)/.exec(t); if (c || !m) { console.error(t.trim()); process.exitCode = 1; } else checked += +m[1]; done(); }); }).then(next); };
+  const kids = [1, 2, 3, 4, 5, 6, 7, 8], jobs = [], next = () => { const k = kids.shift(); if (!k) return Promise.resolve(); return new Promise(done => { let t = ''; const p = spawn(process.execPath, [__filename, k]); p.stdout.on('data', d => t += d); p.stderr.on('data', d => t += d); p.on('close', c => { const m = /PASS (\d+)/.exec(t); if (c || !m) { console.error(t.trim()); process.exitCode = 1; } else checked += +m[1]; done(); }); }).then(next); };
   for (let i = 0; i < 3; i++) jobs.push(next());
   Promise.all(jobs).then(() => { if (!process.exitCode) console.log('PASS ' + checked); });
 } else try {
@@ -102,6 +102,18 @@ if (!only) {
   if (only === 7) {
     const spent = level => { const p = page(); p.at(`settings.graphics = '${level}'; draw(); settings.shake = 'off'; startDungeon(GATE_DEFS[3]); globalThis.dice = 0; { const r = Math.random; Math.random = () => { if (!/three[.]min[.]js/.test(new Error().stack.split(String.fromCharCode(10))[2])) dice++; return r(); }; }`); p.frames(40, 16); const a = p.at('dice'); p.at('layout.lock = 0'); p.frames(5, 16); p.at('lastFloorKey = ""'); p.frames(5, 16); return [a, p.at('dice')]; };
     ok(spent('high').join() === '0,0', `7. HIGH threw the dice ${spent('high')} times`); ok(spent('low').join() === '0,0', `7. LOW threw the dice ${spent('low')} times`);
+  }
+
+  // 8. No shader program is lost, and so none is made twice, when a room locks, clears and the next wave starts, on HIGH and on LOW; a gate later the materials waiting to be freed are still few
+  if (only === 8) for (const level of ['high', 'low']) {
+    const p = page(); p.at(`settings.graphics = '${level}'; genLayout = (f => n => f(n, 11))(genLayout); startDungeon(GATE_DEFS[2])`); p.frames(3, 16);
+    const ids = () => p.at('renderer.info.programs.map(q => q.id)'), lost = (a, b) => a.filter(i => !b.includes(i));
+    p.at('layout.lock = 1'); p.frames(2, 16); let had = ids(); ok(had.length > 8, '8. the stand-in counts no programs'); // by now the shut door has been seen once
+    for (const [what, code] of [['the room cleared', 'layout.lock = -1; layout.cleared = 1'], ['the next wave started', 'dungeon.wave++'], ['a room locked', 'layout.lock = 2'], ['it cleared', 'layout.lock = -1; layout.cleared = 2']]) {
+      p.at(code); p.frames(1, 16); const now = ids(); ok(!lost(had, now).length, `8. ${level}: ${lost(had, now).length} programs were lost when ${what}`); if (what[0] === 'a') ok(!lost(now, had).length, `8. ${level}: programs were made again when ${what}`); had = now;
+    }
+    for (let g = 0; g < 6; g++) { p.at(`startDungeon(GATE_DEFS[${g}])`); p.frames(2, 16); p.at('dungeon.wave = dungeon.maxWaves; enterBossArena()'); p.frames(2, 16); }
+    ok(p.at('retired3D.size') <= p.at('renderer.info.programs.length'), `8. ${level}: ${p.at('retired3D.size')} materials wait to be freed`); ok(!p.errors.length, '8. the page reported: ' + p.errors[0]);
   }
   console.log('PASS ' + checked);
 } catch (err) { console.error('FAIL ' + err.message); process.exit(1); }

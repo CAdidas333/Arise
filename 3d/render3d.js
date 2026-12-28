@@ -268,10 +268,28 @@ let lastFloorKey = '', lastLayoutRef = null;
 let vignette3D = 0.15; // the dark at the screen edge in 3D, eased like the 2D view
 const layoutMeshes = []; // floor pieces, door bars and the exit light of a layout
 
+// A shader program dies with the last material that uses it, and making it again stops the page for a moment. So a material that is done with waits here until the next picture is drawn
+// (the new room's materials have taken over its programs by then) and is freed after that, except the last user of a program: that one is kept, without its textures, until another material uses the program again.
+const retired3D = new Set();
+const retire3D = m => { retired3D.add(m); };
+let retireAll3D = false; // after a change of graphics level every old program is of no more use
+function freeRetired3D() {
+  const all = retireAll3D; retireAll3D = false;
+  if (!retired3D.size) return;
+  const used = new Map(), of = m => { const p = renderer.properties.get(m).programs; return p ? [...p.values()] : []; };
+  for (const m of retired3D) for (const p of of(m)) used.set(p, (used.get(p) || p.usedTimes));
+  for (const m of retired3D) {
+    const ps = of(m);
+    if (!all && ps.some(p => used.get(p) < 2)) { if (m.map) m.map = null; if (m.normalMap) m.normalMap = m.roughnessMap = null; continue; }
+    for (const p of ps) used.set(p, used.get(p) - 1);
+    retired3D.delete(m); m.dispose();
+  }
+}
+
 function clearFloorAndWalls() {
   if (floorMesh) { floorGroup.remove(floorMesh); floorMesh.geometry.dispose(); floorMesh = null; }
-  while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); wm.material.dispose(); }
-  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) m.material.dispose(); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
+  while (wallMeshes.length) { const wm = wallMeshes.pop(); floorGroup.remove(wm); wm.geometry.dispose(); retire3D(wm.material); }
+  while (layoutMeshes.length) { const m = layoutMeshes.pop(); floorGroup.remove(m); m.geometry.dispose(); if (m.material !== floorMaterial) retire3D(m.material); if (m.isInstancedMesh) m.dispose(); } // the dressing is rebuilt with every door and wave, so free its instance buffers too
   shaftMat3D = null;
   ventGlowMat3D = null;
   pilMesh3D = null; edgeTrim3D = null; pilSpots.length = 0; pilsOff = 0; wallRise = 0; Light3D.clear(); // new walls are built low, with every pilaster showing
@@ -696,7 +714,7 @@ function setGraphics3D(level) {
   if (!high) Post3D.free();
   scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); }); // the film curve is part of every shader
   if (currentGate) buildFloor(currentGate);
-  lastFloorKey = ''; // the walls are built again with or without their depth maps
+  retireAll3D = true; lastFloorKey = ''; // the walls are built again with or without their depth maps
 }
 
 const floorTexCache = {};
@@ -1555,10 +1573,10 @@ function disposeNode(node) {
   const free = n => {
     if (n.geometry && n.userData?.disposeGeom) n.geometry.dispose();
     if (n.material && !n.material.userData?.shared) {
-      (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => m.dispose());
+      (Array.isArray(n.material) ? n.material : [n.material]).forEach(retire3D);
     }
-    if (n.userData?.mat && n.userData.mat !== n.material) n.userData.mat.dispose();
-    if (n.userData?.ringMat) n.userData.ringMat.dispose();
+    if (n.userData?.mat && n.userData.mat !== n.material) retire3D(n.userData.mat);
+    if (n.userData?.ringMat) retire3D(n.userData.ringMat);
     if (n.children) for (const c of n.children) free(c);
   };
   free(node);
@@ -1634,10 +1652,10 @@ function stepCamera3D(dt) {
 function present3D(w, h, dpr) {
   if (isHigh()) {
     const fl = FLASH_SCALE[settings.flashes] ?? 1, calm = LOOK3D.all.bloomCalm + (1 - LOOK3D.all.bloomCalm) * fl;
-    if (Post3D.render(scene, camera3D, Light3D.look, calm, Math.round(w * dpr), Math.round(h * dpr))) return;
+    if (Post3D.render(scene, camera3D, Light3D.look, calm, Math.round(w * dpr), Math.round(h * dpr))) { freeRetired3D(); return; }
     Gfx.broken = 'glow'; setGraphics3D('low');
   }
-  renderer.render(scene, camera3D);
+  renderer.render(scene, camera3D); freeRetired3D();
 }
 
 // The light of one frame: the lights near the hunter, his shadow box, the fog for the camera in use, and the clocks of flame, dust and shaft
