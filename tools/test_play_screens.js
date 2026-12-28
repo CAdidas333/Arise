@@ -146,5 +146,12 @@ try {
     ok(px(['#toast-container'], 'z-index', s) === 30 && css(['#toast-container'], 'pointer-events', s) === 'none', `a pop-up is out of place in a gate, or takes taps, at ${name(s)}`);
   }
 
+  // 11. on a phone the line with the rank and the shown title ends before what is beside it: the combo number sideways, the boss's name upright ('Ancient Dragon' is 118 wide, 52 from the edge)
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE]) {
+    const m = css(['.hud-rank'], 'max-width', s), wide = /100vw/.test(m) ? s[0] - parseFloat(m.split('-')[1]) : parseFloat(m), side = s[0] > s[1];
+    ok(css(['.hud-rank'], 'overflow', s) === 'hidden' && css(['.hud-rank'], 'white-space', s) === 'nowrap', `a long title spills out of the rank line at ${name(s)}`);
+    ok(side ? 20 + wide*0.8 <= calc(['.hud-combo'], 'left', s) : 20 + wide <= s[0] - 52 - 118, `the rank line runs under the ${side ? 'combo number' : "boss's name"} at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }

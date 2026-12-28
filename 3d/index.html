@@ -335,7 +335,7 @@
     .touch-btn-row { gap: 6px; }
     .hud-top-left { transform: scale(0.8); transform-origin: top left; }
     .hud-rank, .hud-bar-text, .hud-row, .hud-level, .boon-chip b { font-size: 14px !important; } /* drawn at 0.8, so 14 comes out as 11 */
-    .hud-row { white-space: nowrap; } .hud-rank { margin-bottom: 6px; }
+    .hud-row { white-space: nowrap; } .hud-rank { margin-bottom: 6px; max-width: 203px; } /* drawn at 0.8: a long title ends before the combo number beside it */
     .hud-skills { display: none !important; }
     .boss-bar-wrap { width: 300px !important; bottom: 70px !important; }
   }
@@ -541,6 +541,7 @@
     .sys-tab { padding:8px 9px; font-size:11px; letter-spacing:0.5px; } .rank-badge { width:56px; height:56px; font-size:28px; } .hud-hint { display:none; }
     .boon-card { width:150px; padding:14px 10px; } #victory-grade { font-size:64px; }
   }
+  @media (max-height: 500px) and (orientation: landscape), (orientation: portrait) and (max-width: 520px) { .hud-rank { letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } } /* a phone: the rank and shown title keep to one line, and what does not fit ends in dots */
   /* Phones: keep the boss bar and wave counter clear of the stat bars */
   @media (max-height: 500px) and (orientation: landscape) { .boss-bar-wrap { bottom:auto !important; top:calc(60px + env(safe-area-inset-top,0px)); width:300px !important; } .boss-bar-title { display:none; } #tbtn-arise { bottom:calc(120px + env(safe-area-inset-bottom,0px)); } } /* the bar is at the top here, so the button can stay low */
   @media (orientation: portrait) and (max-width: 520px) {
@@ -548,6 +549,7 @@
     .boss-bar-wrap { bottom:auto !important; top:calc(3px + env(safe-area-inset-top,0px)); left:calc(10px + env(safe-area-inset-left,0px)); right:calc(10px + env(safe-area-inset-right,0px)); transform:none; width:auto !important; }
     .boss-bar { height:7px; } .boss-bar-title { display:none; }
     .boss-bar-name { position:absolute; top:44px; right:52px; margin:0; font-size:11px; letter-spacing:1px; white-space:nowrap; }
+    .hud-rank { max-width:calc(100vw - 194px); } /* a long title ends before the boss's name on the right */
     .hud-wave { left:auto; right:calc(62px + env(safe-area-inset-right,0px)); transform:none; font-size:11px; letter-spacing:2px; top:calc(14px + env(safe-area-inset-top,0px)); }
     .hud-enemies { left:auto; right:calc(62px + env(safe-area-inset-right,0px)); transform:none; font-size:11px; top:calc(32px + env(safe-area-inset-top,0px)); }
     .hud-combo { top:calc(64px + env(safe-area-inset-top,0px)); left:calc(210px + env(safe-area-inset-left,0px)); } /* beside the stat bars, above the pop-ups, so a wide pop-up never covers the number */
@@ -556,7 +558,7 @@
     #sys-pop { top:28%; min-width:0; padding:10px 16px 9px; } #sys-pop .sp-big { font-size:22px; letter-spacing:2px; } #sys-pop .sp-sub { font-size:10px; letter-spacing:1px; }
     .toast { white-space:normal; line-height:1.35; text-wrap:balance; max-width:94vw; text-align:center; font-size:11px; letter-spacing:1px; padding:5px 12px; } .toast.streak { font-size:12px; letter-spacing:2px; padding:6px 14px; }
   }
-  @media (max-height: 500px) and (orientation: landscape) { .hud-combo { top:calc(5px + env(safe-area-inset-top,0px)); left:calc(178px + env(safe-area-inset-left,0px)); } .combo-count { font-size:26px; } .combo-label { font-size:9px; letter-spacing:2px; } .combo-multi { font-size:11px; margin-top:1px; } } /* sideways the joystick is right under the icons: the number goes beside the stat bars, above the boss bar */
+  @media (max-height: 500px) and (orientation: landscape) { .hud-combo { top:calc(5px + env(safe-area-inset-top,0px)); left:calc(184px + env(safe-area-inset-left,0px)); } .combo-count { font-size:26px; } .combo-label { font-size:9px; letter-spacing:2px; } .combo-multi { font-size:11px; margin-top:1px; } } /* sideways the joystick is right under the icons: the number goes beside the stat bars, above the boss bar */
   @media (max-height: 500px) and (orientation: landscape) { .hud-hint { display:none; } .boon-card { width:170px; padding:10px; } .boon-card .b-ico { font-size:26px; } #boon-overlay p { margin-bottom:10px; font-size:14px; } }
   /* Touch screens (body.touch, set with isMobile): tap targets of 40 pixels or more, sliders a thumb can hold, the name box inside a
      phone's width, no gate label under the attack button, and on upright phones the ARISE button above the joystick's touch area */
@@ -721,22 +723,22 @@
 </div>
 
 <!-- Classic scripts sharing one scope, loaded in order. tools/stamp.sh refreshes ?v= so browsers never mix old and new files. -->
-<script src="js/01-data.js?v=20261228000715"></script>
-<script src="js/02-audio.js?v=20261228000715"></script>
-<script src="js/03-state.js?v=20261228000715"></script>
-<script src="js/03a-layout.js?v=20261228000715"></script>
-<script src="js/04-player-fx.js?v=20261228000715"></script>
-<script src="js/05-enemies.js?v=20261228000715"></script>
-<script src="js/06-combat.js?v=20261228000715"></script>
-<script src="js/07-skills-shadows.js?v=20261228000715"></script>
-<script src="js/08-dungeon.js?v=20261228000715"></script>
-<script src="js/09-ui.js?v=20261228000715"></script>
-<script src="js/10-actions.js?v=20261228000715"></script>
-<script src="js/10b-figures.js?v=20261228000715"></script>
+<script src="js/01-data.js?v=20261228000716"></script>
+<script src="js/02-audio.js?v=20261228000716"></script>
+<script src="js/03-state.js?v=20261228000716"></script>
+<script src="js/03a-layout.js?v=20261228000716"></script>
+<script src="js/04-player-fx.js?v=20261228000716"></script>
+<script src="js/05-enemies.js?v=20261228000716"></script>
+<script src="js/06-combat.js?v=20261228000716"></script>
+<script src="js/07-skills-shadows.js?v=20261228000716"></script>
+<script src="js/08-dungeon.js?v=20261228000716"></script>
+<script src="js/09-ui.js?v=20261228000716"></script>
+<script src="js/10-actions.js?v=20261228000716"></script>
+<script src="js/10b-figures.js?v=20261228000716"></script>
 <script src="3d/vendor/three.min.js"></script>
-<script src="3d/render3d.js?v=20261228000715"></script>
-<script src="js/12b-overlay.js?v=20261228000715"></script>
-<script src="js/12a-card.js?v=20261228000715"></script>
-<script src="js/13-loop.js?v=20261228000715"></script>
+<script src="3d/render3d.js?v=20261228000716"></script>
+<script src="js/12b-overlay.js?v=20261228000716"></script>
+<script src="js/12a-card.js?v=20261228000716"></script>
+<script src="js/13-loop.js?v=20261228000716"></script>
 </body>
 </html>
