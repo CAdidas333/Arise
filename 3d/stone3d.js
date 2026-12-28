@@ -233,7 +233,8 @@ const Stone3D = (function () {
             #endif`}
           #endif`);
       // A torch lights away the shadow the main light casts inside its pool
-      const lights = THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^?]*\)(?= : 1\.0)/, m => 'mix( ' + m + ', 1.0, clamp( vGlow.x * 1.5, 0.0, 0.9 ) )');
+      const lights = THREE.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \][^?]*\)(?= : 1\.0)/, m => 'mix( ' + m + ', 1.0, clamp( vGlow.x * 1.5, 0.0, 0.9 ) )')
+        .replace('getDirectionalLightInfo( directionalLight, geometry, directLight );', m => m + (stone ? ' directLight.color *= 0.3;' : '')); // on walls and columns the main light is only a breath: at full strength it drew a pale line down every narrow side and edge that no torch reaches
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
           varying vec2 vGlow; varying vec3 vStone; varying float vUp, vLedge; uniform vec3 uTorch, uShaft, uSky, uLift, uGilt, uPlain; uniform float uHot, uWallH, uShine, uGlint, uFoot; uniform int uWarnN; uniform vec4 uWarnA[${WARNS}]; uniform vec2 uWarnB[${WARNS}];
           float sHash(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
