@@ -153,5 +153,10 @@ try {
     ok(side ? 20 + wide*0.8 <= calc(['.hud-combo'], 'left', s) : 20 + wide <= s[0] - 52 - 118, `the rank line runs under the ${side ? 'combo number' : "boss's name"} at ${name(s)}`);
   }
 
+  // 12. a shadow's name of sixteen wide letters is wider than its row on a phone, so it may break
+  ok(/class="shadow-name"/.test(at('tabShadows()')), 'the shadow rows have no .shadow-name');
+  for (const s of [PHONE, SMALL]) ok(css(['.shadow-name'], 'overflow-wrap', s) === 'anywhere', `a long shadow name pushes its rank under the NAME button at ${name(s)}`);
+  ok(css(['.shadow-name .grade'], 'display', PHONE) === 'inline-block', "a shadow's rank breaks in the middle of the word");
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
