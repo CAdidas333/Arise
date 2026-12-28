@@ -11,8 +11,8 @@ function setC(id, cls, on) { const k = id+':c:'+cls; if (hudCache[k] !== on) { h
 
 // The System's own window for a level-up / rank-up. Plays again from the start if it is already up.
 let sysPopTimer = null;
-// The ARISE question and YOU DIED have their heading where the window opens, so it moves up out of the way while one of them is up
-function popPlace() { const el = $('sys-pop'); if (el) el.classList.toggle('high', gameState === 'DUNGEON' && !!dungeon && (!!pendingExtraction || dungeon.state === 'dead')); }
+// The ARISE question, YOU DIED, the reward cards and the end screens have their words where the window opens, so it moves up out of the way while one of them is up
+function popPlace() { const el = $('sys-pop'); if (el) el.classList.toggle('high', gameState === 'DUNGEON' && !!dungeon && (!!pendingExtraction || ['dead', 'boon', 'cleared'].includes(dungeon.state))); }
 function systemPop(head, big, sub, tone) {
   const el = $('sys-pop');
   if (!el) return; // the Node test harness has no DOM

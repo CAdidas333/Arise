@@ -108,9 +108,19 @@ try {
   at("dungeon.state = 'cleared'; pendingExtraction = { def:GATE_DEFS[2].boss, x:0, y:0 }; showExtraction()");
   ok(pop.has('high'), 'a System window that is already open covers the ARISE heading');
   pop.clear(); at("systemPop('TITLE ACQUIRED', 'UNTOUCHABLE', '')"); ok(pop.has('high'), 'a new title covers the ARISE heading');
-  at("pendingExtraction = null; systemPop('TITLE ACQUIRED', 'UNTOUCHABLE', '')"); ok(!pop.has('high'), 'the System window does not go back after the question');
+  at("pendingExtraction = null; dungeon.state = 'fight'; systemPop('TITLE ACQUIRED', 'UNTOUCHABLE', '')"); ok(!pop.has('high'), 'the System window does not go back after the question');
   pop.clear(); at("timers = []; showDeath(); timers.forEach(t => t.fn())"); ok(pop.has('high'), 'a System window that is already open covers YOU DIED');
   pop.clear(); at("systemPop('LEVEL UP', 'LV. 9', '')"); ok(pop.has('high'), 'a level-up covers YOU DIED');
+  // the reward cards and the end screens: a level-up opens with the last kill, titles come 2.4 s apart; showing the screen moves an open window, and a later one opens high
+  for (const [screen, open] of [['the reward cards', "dungeon.state = 'fight'; showBoons()"], ['GATE CLEARED', "dungeon.state = 'cleared'; showVictory()"], ['RIFT CLOSED', "startRift(); dungeon.state = 'cleared'; showRiftEnd()"]]) {
+    at("startDungeon(GATE_DEFS[2]); pendingExtraction = null"); pop.clear(); at(open); ok(pop.has('high'), `a System window that is already open covers ${screen}`);
+    pop.clear(); at("systemPop('LEVEL UP', 'LV. 9', '')"); ok(pop.has('high'), `a new System window covers ${screen}`);
+  }
+  for (const s of [SMALL, [375, 600]]) { // the window's three lines and frame end above the title, whose screen starts below them
+    const hi = ['#sys-pop', '#sys-pop.high'], pad = parseFloat(css(hi, 'padding', s)), tall = calc(hi, 'top', s) + 2*pad + 2 + ['head', 'big', 'sub'].reduce((n, l) => n + px(['.sp-' + l, `#sys-pop .sp-${l}`, `#sys-pop.high .sp-${l}`], 'line-height', s), 0);
+    ok(css(hi, 'width', s) === 'max-content' && tall > 40 && tall <= calc(['#victory-overlay'], 'padding-top', s), `the System window covers GATE CLEARED at ${name(s)}`);
+  }
+  ok(320 - 'GATE CLEARED'.length*(22*0.77 + px(['#victory-overlay h2'], 'letter-spacing', SMALL_SIDE))/2 >= 194, 'GATE CLEARED runs under the System window in the corner of a small sideways phone');
   at("pendingExtraction = null; returnToHub(); systemPop('GILDED RIFT', '', '')"); ok(!pop.has('high'), 'the System window is out of place in the hub');
   ctx.document = real;
   for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, TABLET_SIDE]) ok(calc(['#sys-pop', '#sys-pop.high'], 'top', s) <= 10, `the System window is not at the top over the ARISE question at ${name(s)}`);

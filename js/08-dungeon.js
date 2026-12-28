@@ -263,7 +263,7 @@ function showVictory() {
     <div>XP Earned: <span>${fmtNum(run.xp)}</span> &nbsp; Gold: <span>${fmtNum(run.gold)} + ${fmtNum(bonus)}</span></div>
     <div>Level: <span>${player.level}</span> &nbsp; Rank: <span>${player.rank}</span></div>
     ${loot.length ? `<div>Loot: <span>${loot.length} item${loot.length > 1 ? 's' : ''}</span> &nbsp; Best: <span style="color:${GEAR_COLORS[best]}">${GEAR_RARITY[best]}</span></div>` : ''}`;
-  show('victory-overlay', 'flex'); holdTaps(); saveGame();
+  show('victory-overlay', 'flex'); holdTaps(); popPlace(); saveGame();
 }
 
 // --- GILDED RIFT: a rare treasure gate. No boss, no chambers, no boons, no extraction, and nothing in it can hurt the hunter. Eight gold goblins flee for 60 seconds.
@@ -317,7 +317,7 @@ function showRiftEnd() {
     <div>Time: <span>${mm}:${ss}</span> &nbsp; XP Earned: <span>${fmtNum(run.xp)}</span></div>
     <div>Gold: <span>${fmtNum(run.gold)}</span></div>
     ${loot.length ? `<div>Loot: <span>${loot.length} item${loot.length > 1 ? 's' : ''}</span> &nbsp; Best: <span style="color:${GEAR_COLORS[best]}">${GEAR_RARITY[best]}</span></div>` : ''}`;
-  show('victory-overlay', 'flex'); holdTaps(); saveGame();
+  show('victory-overlay', 'flex'); holdTaps(); popPlace(); saveGame();
 }
 
 function showDeath() {
@@ -356,7 +356,7 @@ function showBoons() {
   dungeon.state = 'boon';
   dungeon.picks = picks;
   $('boon-cards').innerHTML = picks.map((b, i) => `<div class="boon-card" data-boon="${i}"><div class="b-ico">${b.icon}</div><div class="b-name">${b.name}</div><div class="b-desc">${b.desc}</div><div class="b-key">${[run.boons[b.id] ? `OWNED ×${run.boons[b.id]}` : '', isMobile ? '' : `[ ${i+1} ]`].filter(Boolean).join(' · ')}</div></div>`).join('');
-  show('boon-overlay', 'flex'); holdTaps(); playSfx('boon'); say('reward'); mouse.down = false;
+  show('boon-overlay', 'flex'); holdTaps(); popPlace(); playSfx('boon'); say('reward'); mouse.down = false;
 }
 function chooseBoon(i) {
   if (!dungeon || dungeon.state !== 'boon') return;
