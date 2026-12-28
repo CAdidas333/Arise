@@ -158,5 +158,12 @@ try {
   for (const s of [PHONE, SMALL]) ok(css(['.shadow-name'], 'overflow-wrap', s) === 'anywhere', `a long shadow name pushes its rank under the NAME button at ${name(s)}`);
   ok(css(['.shadow-name .grade'], 'display', PHONE) === 'inline-block', "a shadow's rank breaks in the middle of the word");
 
+  // 13. the skill tree's diamonds lie in the corner over the name only where the column is wide enough for both: the longest name (14px, about 0.62 wide a letter) and its diamonds (10 each)
+  const need = at("Math.max(...Object.values(NODE).map(n => n.name.length*(14*0.62 + 1) + n.max*10 + 10 + 24))"); // 24: the node's padding
+  for (const s of [PHONE, SMALL, PHONE_SIDE, SMALL_SIDE, TABLET, [1024, 1300], TABLET_SIDE]) {
+    const col = css(['.tree'], 'grid-template-columns', s) === '1fr' ? s[0] - 66 : (Math.min(s[0], 1240) - 80 - 280 - 16 - 42 - 28)/3;
+    ok(css(['.node .n-pips'], 'position', s) === 'static' || col >= need, `the diamonds are drawn over a skill's name at ${name(s)}`);
+  }
+
   console.log('PASS ' + checked);
 } catch (err) { console.log('FAIL ' + err.message); process.exit(1); }
