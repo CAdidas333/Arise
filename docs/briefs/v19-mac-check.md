@@ -28,3 +28,21 @@ One run each. Every fight frame is far inside the 16.7 ms of a 60 Hz screen on t
 
 ## Not checked
 A phone, Safari, Firefox, a person playing, motion longer than five frames, the hub's own look on real graphics.
+
+# After the room-lock fix (2026-12-28, 01:38 to 01:49), code cf2d340
+What changed: when a room locks, clears or a wave starts, only the doors, the dim over rooms not reached and the exit curtain are rebuilt (`buildDoors3D`), not the whole room; the hub prepares two gates (10 ms a frame); a gate entered with nothing prepared draws the dark backdrop and prepares stone and shaders at most 12 ms a frame, for at most 1 second.
+- `sh tools/test_all.sh`: exit 0, ALL PASS (30 test files). All 12 fight hashes identical to 5b144a5. A reader that did not build it: no findings (`docs/reviews/v19-lockfix-review.md`).
+- In a real browser on the real clock the hub prepares two gates in 18 frames and then rests (no job left), also after a gate.
+
+## Real time in ms, the middle of three runs (all three in brackets where they differ much)
+| | Live 5b144a5 | New, HIGH | New, LOW |
+|---|---|---|---|
+| A frame in a fight (crypt / Dragon's Lair) | 2.15 / 2.44 | 8.12 / 8.00 (longest 11) | 3.32 / 3.29 (longest 5) |
+| Room lock (Cavern / Demon / Lair) | 22 / 27 / 30 | 11 / 10 / 11 | 5 (crypt, Lair) |
+| New wave (Cavern / Demon / Lair) | 26 / 28 / 27 | 12 / 10 / 11 | 5 (crypt, Lair) |
+| Gate start, hub prepared (Cavern / Demon / Lair) | 246 / 84 / 86 | 271 / 96 / 106 | 78 (crypt), 90 (Lair) |
+| Gate start in a browser just opened, nothing prepared (Lair) | one frame of 318 [920, 318, 238], of which the game's own gate start 231 | the game's own gate start 499 [516, 280, 499], then 25 frames on the dark backdrop, the longest 132 [132, 106, 4620] | game 20, then 15 frames, the longest 78 [78, 125, 70] |
+
+## Reading
+- Room lock and new wave: faster than live now (target was live plus 5 ms).
+- Early gate entry on HIGH: the 3D page no longer prepares everything in one frame (438 ms before, 132 now), but the floor's depth maps are still made in one go inside the game's gate start (`buildFloor` calls `Stone3D.floor`), so a gate entered in a browser that has just opened still stalls about half a second, against about a third of a second on live. It needs the player to enter within about a third of a second of the hub appearing, or to pick a gate the hub has not prepared without pointing at it first. One run of three showed a 4.6 second frame and one live run 0.9 seconds: the Mac was swapping (12.6 GB).
