@@ -171,7 +171,7 @@ const Air3D = (function () {
     varying float vY, vX; varying vec3 vW; void main() { vY = position.y + 0.5; vX = uv.x * 2.0 - 1.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`, fragmentShader: `
     uniform float uT, uP, uA; uniform vec3 uC; varying float vY, vX; varying vec3 vW;
     void main() { float s = vW.x + vW.z, band = 0.5 + 0.5 * sin(vW.y * 0.42 - uT * 3.0), wisp = 0.5 + 0.5 * sin(s * 0.09 + sin(vW.y * 0.06 + uT * 0.8) * 2.0 + uT * 0.6);
-      float side = 1.0 - smoothstep(0.35, 0.96, abs(vX)); float a = pow(1.0 - vY, 1.5) * (0.5 + 0.14 * band + 0.26 * wisp) * side; gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a, 0.0, 0.8) * uA); ${OUT} }` });
+      float side = 1.0 - smoothstep(0.35, 0.96, abs(vX)); float a = pow(1.0 - vY, 1.5) * (0.5 + 0.14 * band + 0.26 * wisp) * side; gl_FragColor = vec4(uC * uP * (0.7 + 0.5 * (1.0 - vY)), clamp(a * smoothstep(0.0, 0.09, vY), 0.0, 0.8) * uA); ${OUT} }` });
   // What metal and wet cloth mirror: a small picture of a dark hall, a band of torches at eye height and a pale opening above. One a gate, kept; three.js blurs it for each roughness
   const halls = {};
   function hall(look, id) {

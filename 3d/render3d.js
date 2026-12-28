@@ -310,7 +310,7 @@ function* warmShaders3D() {
     () => many(new B({ ...add, map: glowTex3D(), fog: false })), () => one(new B({ transparent: true, side: THREE.DoubleSide, depthWrite: false })), () => one(new B())];
   if (high) list.push(() => many(Air3D.shafts([[0, 0, 1, 1]], look.shaft).material));
   for (const o of scene.children) if (o.material && o !== floorMesh) list.push(() => { const c = o.clone(); c.visible = true; if (c.isInstancedMesh) c.count = 1; return c; });
-  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()), () => { const o = floorRibbon3D([0, 0, 0, 1, 0, 1], 0xffffff, 1, 1); made.push(o.material); return o; });
+  list.push(() => one(Fig.sample(''), false), () => one(Fig.sample('g'), false), () => many(new THREE.MeshStandardMaterial()));
   try {
     for (const f of list) {
       yield;
@@ -499,7 +499,7 @@ function buildStoneWalls(segs) {
   const id = gateId3D(), look = Light3D.look, WH = WALL_H;
   for (const s of segs) {
     const { x, z, bw, bd, nx, nz } = s, along = nx ? bd : bw, n = Math.max(1, Math.ceil(along / 55)), sx = nx ? 1 : n, sz = nx ? n : 1, way = nx ? 2 : 1;
-    const g = Stone3D.blocks([...(along > 80 ? [-1, 1].map(e => [nx ? 0 : e * (along / 2 - 15), -WH / 2, nx ? e * (along / 2 - 15) : 0, nx ? bw + 1.6 : 30.4, WH, nx ? 30.4 : bd + 1.6, 0, 0, true, 3]) : []),
+    const g = Stone3D.blocks([...(along > 80 ? [-1, 1].map(e => [nx ? 0 : e * (along / 2 - 15), -WH / 2, nx ? e * (along / 2 - 15) : 0, nx ? bw + 5 : 32, WH, nx ? 32 : bd + 5, 0, 0, true, 3]) : []),
       [0, -WH / 2, 0, bw + 12, 7, bd + 12, 0, 0, true, way], [0, -WH / 2 + 7, 0, bw + 12, 3, bd + 12, 4, 4, true, way], [0, -WH / 2, 0, bw, WH, bd, 0, 0, true]], sx, 3, sz); // each end is a pier of dressed blocks: at a doorway the wall's own picture was cut to a strip there, and in gate E that strip was one black joint
     { const n = g.attributes.normal, l = g.attributes.aLedge; for (let i = 0; i < l.count; i++) if (!l.getX(i) && Math.abs(nx ? n.getZ(i) : n.getX(i)) > 0.9) l.setX(i, 3); }
     g.parameters = { width: bw, height: WH, depth: bd }; Light3D.bakeGeometry(g, x, WH / 2 + 8, z);
@@ -622,19 +622,6 @@ function buildGateProps3D(dc, ember) {
   }
 }
 
-// Lines let into the floor: a flat strip for every pair of points, all of them one mesh. It multiplies the stone under it (the blend is floor x (1 + colour)), so grain, joints and shadow run on through the line;
-// full in the middle and nothing at both edges, so it neither glows nor crawls far off
-function floorRibbon3D(pos, colour, w, k) {
-  const v = [], col = [], c = new THREE.Color(colour).multiplyScalar(k), y = 0.4;
-  for (let i = 0; i < pos.length; i += 6) {
-    const x0 = pos[i], z0 = pos[i + 2], x1 = pos[i + 3], z1 = pos[i + 5], l = Math.hypot(x1 - x0, z1 - z0) || 1, a = -(z1 - z0) / l * w / 2, b = (x1 - x0) / l * w / 2;
-    for (const s of [1, -1]) { v.push(x0 + a * s, y, z0 + b * s, x1 + a * s, y, z1 + b * s, x1, y, z1, x0 + a * s, y, z0 + b * s, x1, y, z1, x0, y, z0); for (const q of [0, 0, 1, 0, 1, 1]) col.push(c.r * q, c.g * q, c.b * q); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, fog: false, toneMapped: false, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    blending: THREE.CustomBlending, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor }));
-}
-
 // Rooms and corridors: a floor piece per rectangle, a wall box per outline segment, a bar across each shut door, a slab of light at the exit
 function rebuildLayout3D(line) {
   clearFloorAndWalls();
@@ -688,7 +675,7 @@ function rebuildLayout3D(line) {
     const shut = d.room === L.lock;
     if (!shut && d !== next) continue;
     const horiz = d.y0 === d.y1, len = horiz ? Math.abs(d.x1 - d.x0) : Math.abs(d.y1 - d.y0), hgt = shut ? 78 : 34;
-    const g = new THREE.PlaneGeometry(len, 1), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 1.0 : 0.9)); if (!horiz) m.rotation.y = Math.PI / 2; m.scale.y = hgt; m.renderOrder = 3;
+    const g = new THREE.PlaneGeometry(len, 1), m = new THREE.Mesh(g, Air3D.gateMat(shut ? danger : primary, shut ? 0.72 : 0.7)); if (!horiz) m.rotation.y = Math.PI / 2; m.scale.y = hgt; m.renderOrder = 3;
     m.position.set((d.x0 + d.x1) / 2, hgt / 2 + 0.5, (d.y0 + d.y1) / 2); floorGroup.add(m); layoutMeshes.push(m);
   }
 
@@ -741,20 +728,7 @@ function rebuildLayout3D(line) {
 
   buildGateProps3D(dc, ember);
 
-  // Inlays and the lines down the corridors, one mesh. The layout's cracks are not drawn here: the floor pictures have their own, and black strokes laid over them ignored the stone and crossed
-  const inlayPos = [];
-  for (const rd of dc.rooms) {
-    if (!rd.inlay) continue;
-    for (let k = 0; k < 2; k++) {
-      const arr = rd.inlay[k];
-      if (!arr) continue;
-      for (let j = 0; j < arr.length; j += 4) {
-        inlayPos.push(arr[j], 0.4, arr[j + 1], arr[j + 2], 0.4, arr[j + 3]);
-      }
-    }
-  }
-  if (dc.runners) for (const { s } of dc.runners) if (s && s.length >= 8) inlayPos.push(s[0], 0.4, s[1], s[2], 0.4, s[3], s[4], 0.4, s[5], s[6], 0.4, s[7]); // the two lines down each corridor
-  if (inlayPos.length) { const m = floorRibbon3D(inlayPos, line, 3.2, 0.55); floorGroup.add(m); layoutMeshes.push(m); }
+  // The layout's inlays, corridor lines and cracks (rd.inlay, dc.runners, rd.cracks) are drawn on the 2D page only: laid over stone with a grain and a light of its own they read as faults in the picture, and where they met, as signs
 }
 
 const gateKey3D = k => Object.keys(LOOK3D).find(id => LOOK3D[id] === k);
@@ -764,7 +738,7 @@ function setLook3D(g) {
   Light3D.look = k;
   scene.fog.color.set(k.fog); scene.background.set(k.fog);
   dirLight.color.set(k.key); dirLight.intensity = k.keyPower * (high ? 1 : A.lowKey); ambientLight.color.set(k.ambient); ambientLight.intensity = k.ambientPower;
-  U.uHot.value = k.hot; U.uSky.value.set(k.sky[0]); U.uLift.value.set(k.ambient).multiplyScalar(k.wallLift || 0); U.uGilt.value.set(k.gilt || 0); U.uGlint.value = k.glint || 0; U.uFoot.value = k.foot || 0.3; Fig.rim.uRim.value.set(k.rim).multiplyScalar(A.rim);
+  Stone3D.plain(gateKey3D(k)); U.uHot.value = k.hot; U.uSky.value.set(k.sky[0]); U.uLift.value.set(k.ambient).multiplyScalar(k.wallLift || 0); U.uGilt.value.set(k.gilt || 0); U.uGlint.value = k.glint || 0; U.uFoot.value = k.foot || 0.3; Fig.rim.uRim.value.set(k.rim).multiplyScalar(A.rim);
   Fig.mirror(high ? Air3D.hall(k, gateKey3D(k)) : null, A.mirror);
   renderer.toneMappingExposure = k.exposure;
   const s = Air3D.sky.material.uniforms; s.uLow.value.set(k.sky[0]); s.uTop.value.set(k.sky[1]); s.uFog.value.set(k.fog);
@@ -957,10 +931,10 @@ const Fig = (function () {
           if (bodyK > 0.01) {
             vec3 q = vBone + 11.0; float steel = step(0.3, metalness), broad = bNoise(q * 2.2), fine = bNoise(q * 9.0) * 0.6 + bNoise(q * 21.0) * 0.4; // hide: broad patches of shade under a fine grain. Metal: shallow beaten dents. No lines, folds or scratches: at this size they read as noise
             float worn = smoothstep(0.35, 0.95, vTop) * (0.4 + 0.6 * broad), deep = mix(0.55, 1.0, smoothstep(0.0, 1.5, vTall)) * mix(0.72, 1.0, smoothstep(0.08, 0.42, length(vBone)));
-            float shade = mix((0.7 + 0.55 * broad) * (0.8 + 0.42 * fine), 0.76 + 0.44 * broad, steel) * deep * (1.0 + 0.3 * worn);
+            float shade = mix((0.58 + 0.55 * broad) * (0.68 + 0.64 * fine), 0.42 + 0.42 * broad + 0.16 * fine, steel) * deep * (1.0 + 0.3 * worn);
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * shade + vec3(0.02) * worn, bodyK); if (max(emissive.r, max(emissive.g, emissive.b)) <= 0.3) totalEmissiveRadiance *= mix(1.0, 0.45 + 0.55 * min(shade, 1.2), bodyK); // an enraged glow is not dimmed
             roughnessFactor = clamp(roughnessFactor + bodyK * mix(0.2 + 0.1 * fine, 0.12 + 0.14 * broad, steel), 0.05, 1.0);
-            float hgt = bodyK * mix(0.8 * fine, 0.55 * bNoise(q * 6.0), steel), far = 1.0 - smoothstep(350.0, 800.0, length(vViewPosition));
+            float hgt = bodyK * mix(0.3 * bNoise(q * 6.0), 0.4 * bNoise(q * 6.0), steel), far = 1.0 - smoothstep(350.0, 800.0, length(vViewPosition));
             vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1);
             normal = normalize(abs(dt) * normal - sign(dt) * far * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
           }

@@ -22,7 +22,7 @@ const LOOK3D = {
     shadowBias: -0.0006, shadowNormalBias: 1.6, // against speckle on lit faces, and against shadows that part from the feet
     keyDir: [-0.62, 1, 0.5], // where the shadow-casting light comes from
     hunter: { power: 1.25, reach: 230, high: 34 }, // the small light the hunter carries
-    blob: { high: 0.62, low: 0.8 }, // darkness of the soft disc under every figure (HIGH has real shadows as well)
+    blob: { high: 0.8, low: 0.85 }, // darkness of the soft disc under every figure (HIGH has real shadows as well)
     bloomAt: 1.0,          // light brighter than this glows; painted warnings are never brighter than 1, so they never do
     bloomKnee: 0.35,       // how softly the glow begins
     bloomCalm: 0.25,       // the least bloom left when Screen flashes is OFF
@@ -51,11 +51,11 @@ const LOOK3D = {
   // wallLift: light added to the deepest shade of walls and columns only. gilt: colour of the gilded course at the foot of walls and columns. glint: how far bright specks in the floor's picture are held back, 0 to 1. foot: how light the foot of a wall is.
   // floor (left out: none): tint on the floor's picture. relief: [wall, floor] depth of the stone's normal map. hot: glow of the burning cracks in the floor (they must stay darker than a warning). grade: { sat, contrast, lift, gain } lift tints the darks, gain the lights.
   e_gate: { torch: '#ffd9a2', torchPower: 2.3, bake: 1.0, key: '#c8d2d0', keyPower: 0.8, ambient: '#70777a', ambientPower: 0.34, shaft: '#e2ecc4', fog: '#0b120f', sky: ['#15211b', '#030504'], exposure: 1.0,
-    bloom: 0.75, rim: '#d8ecd0', stone: '#ffffff', stoneGain: 1.35, floorGain: 2.18, rough: [0.95, 0.9], relief: [1.2, 1.2], hot: 0, wallLift: 0.08, grade: { sat: 1.0, contrast: 1.06, lift: [0.001, 0.003, 0.003], gain: [1.0, 1.01, 0.99] } },
+    bloom: 0.75, rim: '#d8ecd0', stone: '#ffffff', stoneGain: 1.35, floorGain: 2.18, rough: [0.95, 0.9], relief: [1.2, 1.2], hot: 0, wallLift: 0.2, grade: { sat: 1.0, contrast: 1.06, lift: [0.001, 0.003, 0.003], gain: [1.0, 1.01, 0.99] } },
   d_gate: { torch: '#ff9a3c', torchPower: 2.7, bake: 1.0, key: '#b9c4e8', keyPower: 0.95, ambient: '#6a6078', ambientPower: 0.34, shaft: '#ffc592', fog: '#1c100a', sky: ['#33190b', '#080405'], exposure: 1.0,
-    bloom: 0.75, rim: '#ffc080', stone: '#ffffff', stoneGain: 1.5, floorGain: 3.0, rough: [0.95, 0.85], relief: [1.3, 1.3], hot: 0, wallLift: 0.1, grade: { sat: 1.06, contrast: 1.07, lift: [0.004, 0.002, 0.008], gain: [1.04, 1.0, 0.95] } },
+    bloom: 0.75, rim: '#ffc080', stone: '#ffffff', stoneGain: 1.5, floorGain: 3.0, rough: [0.95, 0.85], relief: [1.3, 1.3], hot: 0, wallLift: 0.2, grade: { sat: 1.06, contrast: 1.07, lift: [0.004, 0.002, 0.008], gain: [1.04, 1.0, 0.95] } },
   c_gate: { torch: '#b487ff', torchPower: 2.8, reach: 0.72, bake: 1.1, key: '#e6e0d0', keyPower: 0.8, ambient: '#7d7a76', ambientPower: 0.34, shaft: '#c4a8ff', fog: '#0e0c16', sky: ['#1a1628', '#040307'], exposure: 1.02,
-    bloom: 0.85, rim: '#b79cff', stone: '#ffffff', stoneGain: 1.25, floorGain: 2.42, rough: [0.9, 0.92], relief: [1.2, 1.05], hot: 0, wallLift: 0.08, grade: { sat: 1.02, contrast: 1.06, lift: [0.003, 0.002, 0.007], gain: [1.0, 0.995, 1.01] } },
+    bloom: 0.85, rim: '#b79cff', stone: '#ffffff', stoneGain: 1.0, floorGain: 2.42, rough: [0.9, 0.92], relief: [1.2, 1.05], hot: 0, wallLift: 0.2, grade: { sat: 1.02, contrast: 1.06, lift: [0.003, 0.002, 0.007], gain: [1.0, 0.995, 1.01] } },
   b_gate: { torch: '#ff9350', torchPower: 2.8, bake: 1.0, key: '#c4b4b4', keyPower: 0.7, ambient: '#74605f', ambientPower: 0.34, shaft: '#ffa468', fog: '#150b09', sky: ['#21100b', '#050303'], exposure: 1.0,
     bloom: 0.8, rim: '#ff9468', stone: '#ffffff', stoneGain: 1.7, floorGain: 2.75, rough: [0.85, 0.95], relief: [1.4, 0.7], hot: 0.62, wallLift: 0.45, grade: { sat: 1.05, contrast: 1.08, lift: [0.008, 0.001, 0.003], gain: [1.04, 0.98, 0.95] } },
   a_gate: { torch: '#ffb83c', torchPower: 2.7, bake: 1.05, key: '#c9d0ee', keyPower: 0.75, ambient: '#74685c', ambientPower: 0.34, shaft: '#ffe2a0', fog: '#1e1508', sky: ['#3a2709', '#080604'], exposure: 1.0,
