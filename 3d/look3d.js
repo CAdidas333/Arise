@@ -40,6 +40,7 @@ const LOOK3D = {
     shot: 2.2,             // brightness of a flying shot
     lowBake: 1.35,         // LOW has no real torches, so the painted-in glow is this much stronger
     lowKey: 1.15,          // and the main light this much stronger
+    lowFloor: 0.7,         // LOW's floor is this much darker, so that every warning stands out at least as well as on the old page
     far: { high: [560, 1700], shoulder: [330, 1650] }, // where the fog starts and is complete, for each camera
   },
   // ---- One entry a gate ----

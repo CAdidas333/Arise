@@ -782,7 +782,7 @@ if (typeof GATE_DEFS !== 'undefined') {
 // The floor's look: how light it is, and on HIGH its depth and its wet patches, worked out from the picture itself
 function dressFloor3D(url) {
   const k = Light3D.look, tex = floorTexCache[url], d = isHigh() && tex && tex.image ? Stone3D.floor(url, tex.image) : null;
-  floorMaterial.color.set(k.floor || '#ffffff').multiplyScalar(k.floorGain); floorMaterial.roughness = d ? k.rough[1] : 0.85;
+  floorMaterial.color.set(k.floor || '#ffffff').multiplyScalar(k.floorGain * (isHigh() ? 1 : LOOK3D.all.lowFloor)); floorMaterial.roughness = d ? k.rough[1] : 0.85;
   floorMaterial.normalMap = d ? d.normalMap : null; floorMaterial.roughnessMap = d ? d.roughnessMap : null; floorMaterial.normalScale.set(k.relief[1], k.relief[1]);
   floorMaterial.dithering = !isHigh(); floorMaterial.needsUpdate = true;
 }
