@@ -417,12 +417,15 @@ for (const t of ['mousedown', 'touchstart']) addEventListener(t, e => { if (phot
 // The browser makes a click from one finger only: with the other thumb still on the joystick, these screens' buttons would be dead.
 // So the lifting finger clicks the button it went down on, and preventDefault stops the browser adding its own click. A finger that slid or scrolled presses nothing.
 for (const id of ['boon-overlay', 'pause-overlay', 'extraction-overlay', 'victory-overlay', 'death-overlay']) {
-  const from = {}; // where each finger went down
-  $(id).addEventListener('touchstart', e => { for (const t of e.changedTouches) from[t.identifier] = { x:t.clientX, y:t.clientY }; }, { passive:true });
+  const from = {}, far = (a, t) => Math.hypot(t.clientX-a.x, t.clientY-a.y) >= 20; // where each finger went down, and whether another one was down already
+  $(id).addEventListener('touchstart', e => { for (const t of e.changedTouches) from[t.identifier] = { x:t.clientX, y:t.clientY, second:e.touches.length > 1 }; }, { passive:true });
+  $(id).addEventListener('touchmove', e => { for (const t of e.changedTouches) if (from[t.identifier] && far(from[t.identifier], t)) delete from[t.identifier]; }, { passive:true }); // it slid: a swipe that comes back is still no press
   $(id).addEventListener('touchend', e => {
     for (const t of e.changedTouches) {
       const a = from[t.identifier], b = t.target.closest && t.target.closest('button, a, [data-boon]'); delete from[t.identifier];
-      if (a && b && e.cancelable && Math.hypot(t.clientX-a.x, t.clientY-a.y) < 20) { e.preventDefault(); b.click(); }
+      if (!a || !b || far(a, t) || !(e.cancelable || a.second)) continue; // once the first thumb slides the browser calls every touch a scroll that cannot be cancelled, and makes no click: a second finger's tap still counts
+      if (e.cancelable) e.preventDefault();
+      b.click();
     }
   });
 }

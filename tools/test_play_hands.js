@@ -113,7 +113,11 @@ test('the buttons over the fight work while the other thumb is on the joystick',
   let hits = 0; const btn = { click() { hits++; }, disabled:false };
   for (const s of SCREENS) { hits = 0; const e = secondFinger(p, s, btn); ok(hits === 1, `${s}: a second finger pressed its button ${hits} times, not once`); ok(e.prevented, `${s}: the browser may still add a click of its own, a second press`); }
   hits = 0; secondFinger(p, 'pause-overlay', btn, 60); ok(hits === 0, 'a finger that slid away pressed the button it began on');
-  secondFinger(p, 'pause-overlay', btn, 0, false); ok(hits === 0, 'a finger that scrolled the screen pressed a button');
+  for (const s of SCREENS) { hits = 0; secondFinger(p, s, btn, 0, false); ok(hits === 1, `${s}: with the first thumb sliding, a second finger pressed its button ${hits} times, not once`); }
+  hits = 0; secondFinger(p, 'pause-overlay', btn, 60, false); ok(hits === 0, 'a finger that scrolled the screen pressed a button');
+  { const target = { closest: () => btn }, t = d => ({ identifier:3, clientX:200, clientY:300 + d, target }), one = (type, d, more) => p.fire('pause-overlay', type, { target, changedTouches:[t(d)], touches:type === 'touchend' ? [] : [t(d)], ...more });
+    one('touchstart', 0); one('touchmove', 80); one('touchmove', 5); one('touchend', 5); ok(hits === 0, 'a finger that swiped and came back pressed a button');
+    one('touchstart', 0); one('touchend', 0, { cancelable:false }); ok(hits === 0, 'one finger that stopped a moving list pressed a button'); }
   secondFinger(p, 'pause-overlay', null); ok(hits === 0, 'a tap beside the buttons pressed one');
   // through the real card listener: nothing inside the first 0.6 s, one reward after it
   reward(p); const c = { dataset:{ boon:'0' }, click() { p.fire('boon-cards', 'click', card()); } };
