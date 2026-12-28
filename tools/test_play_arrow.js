@@ -22,6 +22,8 @@ const SCREENS = {
   'small-side':  { w:640,  h:300,  btns:[524, 82, 630, 290],     stick:[25, 185, 115, 275],  pause:[590, 10, 630, 50],  bar:[170, 60, 470, 94] },
   'shortest':    { w:568,  h:232,  btns:[452, 14, 558, 222],     stick:[25, 117, 115, 207],  pause:[518, 10, 558, 50],   bar:[134, 60, 434, 94] }, // a very small phone sideways with the browser's bars showing
   'tablet':      { w:820,  h:1106, btns:[672, 844, 810, 1096],   stick:[30, 961, 140, 1071], pause:[770, 10, 810, 50] },
+  'notch':       { w:390,  h:844,  btns:[247, 538, 375, 780],    stick:[35, 655, 145, 765],  pause:[340, 57, 380, 97],   bar:[10, 50, 380, 111] }, // opened from the home screen: the page runs up under the clock
+  'tablet-home': { w:820,  h:1180, btns:[672, 898, 810, 1150],   stick:[30, 1015, 140, 1125], pause:[770, 34, 810, 74] }, // the same on an iPad, under its status bar
   'tablet-side': { w:1180, h:746,  btns:[1032, 484, 1170, 736],  stick:[30, 601, 140, 711],  pause:[1130, 10, 1170, 50] },
 };
 let now = null; // the screen in use
@@ -68,7 +70,7 @@ const warnAt = k => { touch.turn(k); return touch.run(`(() => { let at = null; l
   (new Function('ctx', 'dot2', 'return ' + drawMinimap))(pen, () => {})(); return at; })()`); };
 for (const k of Object.keys(SCREENS)) {
   const at = warnAt(k), s = now; check(!!at, `${k}: no standing-still warning was drawn`); if (!at) continue;
-  if (s.bar) check(at[1] <= s.bar[1] - 8 && at[1] >= 40 && at[0] < s.btns[0] && at[0] < s.pause[0], `${k}: the standing-still warning, at ${at.map(Math.round)}, is on the boss's name or under a button`);
+  if (s.h <= 500) check(at[1] <= s.bar[1] - 8 && at[1] >= 40 && at[0] < s.btns[0] && at[0] < s.pause[0], `${k}: the standing-still warning, at ${at.map(Math.round)}, is on the boss's name or under a button`);
   else check(at[1] > s.pause[3] && at[1] < s.btns[1], `${k}: the standing-still warning is not under the map`);
 }
 
