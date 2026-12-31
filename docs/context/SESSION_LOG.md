@@ -1,5 +1,34 @@
 # Arise — Session Log
 
+## Session 14, 2026-12-27 to 12-28 (written 2026-12-30) — V19, the big 3D look: judged, finished and shipped
+
+### What Changed (LIVE 2026-12-28 01:55 on Houston's go; main 70d55ce, stamp 20261228015408; rollback 5b144a5, stamp 20261225081555)
+- **V19 (F41) is live on the 3D page:** torchlight, soft shadows, stone made in code, glow, fog, light shafts and a Graphics setting (AUTO / HIGH / LOW). Built in Session 13 on `cloud/v19-3d-look`; merge c118248.
+- **Art rule:** the Dragon's Lair gold band crossed the columns and read as a cross. It moved to the wall foot (c5ff42d) and then off the column shafts (0b9565e).
+- **Round 2 reviewed** (no fight change): six findings, fixed (c63829d, 34d6e8e).
+- **Round 3**, in the cloud, after a cold, picky critic listed 19 look faults and art-rule risks (brief `docs/briefs/v19-3d-look-round3.md`, report `...-round3-report.md`): 15 of 16 items done, the floor outline lines cut. A free worker reviewed it (1 should fix, 2 nits; `docs/reviews/v19-round3-review.md`) and a free worker fixed all three (78dcdd0, merge 2fbba51).
+- **Room-lock and new-wave fix:** only the doors, the dim over unreached rooms and the exit curtain are rebuilt now (`buildDoors3D` in `3d/render3d.js`); the hub prepares two gates; a gate entered cold makes its stone and shaders in pieces, for at most 1 second. Free worker (4e2ed8d, 366541b, merge b1143d9; test fix cf2d340); a reader that did not build it found nothing (`docs/reviews/v19-lockfix-review.md`).
+- **Walkthrough** republished with a V19 section (artifact version 1798441189-8eee; 0ffe3aa, 3403cdb).
+
+### Checks
+- Mac (M1, headless Chrome on its own graphics), 12-27 23:56 to 12-28 00:15, on a38c08b: suite ALL PASS (30 test files), all 12 fight traces identical to 5b144a5, 38 frames with no page error and no failed shader, no shader program lost at a lock, clear or wave. After the fix: suite ALL PASS, all 12 traces identical. Write-up `docs/briefs/v19-mac-check.md`.
+- Timing in ms, middle of three runs after the fix ("old" is 5b144a5, live until then): room lock old 22-30, HIGH 10-11, LOW 5; new wave old 26-28, HIGH 10-12, LOW 5; fight frame old 2.2-2.4, HIGH 8.0-8.1, LOW 3.3. Before the fix (one run each): room lock old 30-37, HIGH 39-60; new wave old 26-39, HIGH 39-56.
+- Live, 02:00, in the app's browser pane: both pages served the stamp, a gate started and a fight ran on HIGH and on LOW at phone size with no page error, and the save was not written.
+
+### Decisions
+- Chris typed at 21:18 on 12-27: "If you're happy with it, push it live." At 21:45 he sent a way of working, as screenshots, as the bar for visual work. The manager's reading of it: look at real frames, get a fresh picky critic, fix the worst, look again, say what is still weak.
+- Houston's night ship rule (no longest frame worse than live) failed on the room-lock and new-wave frames, so nothing shipped at 00:15. Houston (00:20): one small fix first. Chris typed "fix first then ship" (about 00:25).
+- With the fix measured and the early-entry stall only partly gone, Houston gave the go. Follow-ups wait; the floor depth maps and a first phone try come next, together.
+
+### Not checked
+- A real phone, Safari, Firefox, a person playing; motion longer than five frames; the hub's look on real graphics (that test frame came out blank; seven of the 38 frames were not looked at one by one). The suite was not run again after the stamp.
+
+### Still open
+- A gate entered in a just-opened browser stalls about 0.5 s on HIGH (about 0.3 s before V19): the floor's depth maps are made in one go (G12).
+- LOW's floor is plain (U20); the brutes still read plain (F42); the HUD's red plus is an equal-armed cross in shape, Chris's call (U19).
+- The real-clock timing tools are not yet in `tools/shots/` (G13; skill `arise-3d-frame-timing`).
+- Kevin has not been told about the new look: a note was left in the KevinNotary inbox on 12-30 (no KevinNotary session was live).
+
 ## Session 13, second part, 2026-12-27 (19:15 to 20:50; Chris: a cloud session to drastically improve the game)
 
 ### What was built (not live)

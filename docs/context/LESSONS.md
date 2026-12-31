@@ -309,3 +309,43 @@
 **Outcome**: The review, not the pictures, found that all materials were disposed before the new ones existed, so three.js r149 threw its shader programs away and compiled them again at every room lock. This came from reading the code; no frame time was measured.
 
 **Next time**: Keep programs alive by disposing the old materials after the new frame is drawn, and have the code of visual work reviewed as well as its pictures.
+
+## 2026-12-27 — A band in a wall stone read as a cross where columns crossed it
+
+**Tried**: The Dragon's Lair stone in the new 3D look had a lit gold band along its walls, which ran on through the columns.
+
+**Outcome**: From afar the band and each column together read as a cross, against the art rule, though neither shape alone does. It took two changes: the gold moved to the foot of the wall (c5ff42d), then off every column shaft (0b9565e).
+
+**Next time**: Check the art rule on real frames from far off, in every camera, wherever a line in a texture meets another object, not only on each shape by itself.
+
+## 2026-12-27 — A cold, picky critic found 19 faults in frames that had been called good
+
+**Tried**: Round 2 of the 3D look was called good (the round 3 brief opens with that). Then a critic that saw only the pictures, with no knowledge of the work, was asked to be picky.
+
+**Outcome**: It listed 19 look faults and art-rule risks, among them a torch bracket that read as a small cross and wall cracks that read as writing. Round 3 did 15 of its brief's 16 items and cut one.
+
+**Next time**: Before calling visual work done, give the frames alone to a fresh critic (a picky environment artist who also checks the art rule), fix the worst, look again, and say what is still weak.
+
+## 2026-12-28 — Rebuilding the whole room at a lock or a new wave was the stall
+
+**Tried**: The 3D view rebuilt the whole room whenever it locked, cleared or started a wave, walls and their painted-in torchlight included.
+
+**Outcome**: On the Mac those single frames were 9 to 25 ms longer on HIGH than in the version then live (room lock 39 to 60 ms against 30 to 37; new wave 39 to 56 against 26 to 39; one run each). Rebuilding only what changes (`buildDoors3D`: doors, dim overlay, exit curtain) brought them to 10 to 12 ms (middle of three runs). This is a separate cause from the lost shader programs of the 2026-12-27 lesson above.
+
+**Next time**: Keep whatever follows the game's state in its own small set of meshes from the start, and time the frame at every state change (gate start, room lock, new wave), not only in a fight.
+
+## 2026-12-28 — On the headless stand-in the clock stands still during a draw
+
+**Tried**: A test of the hub preparing two gates made a stubbed texture upload take time by busy-waiting on `performance.now()`.
+
+**Outcome**: On the 3D stand-in (`createGame({ view3d:true })`) `performance.now()` moves only when the test ticks it, not during `draw()`, so such a wait never ends and a time-budget loop never runs out. The test was rewritten without the wait (cf2d340).
+
+**Next time**: Prove timing in a real browser, never on the stand-in, and run a single test with a time limit (`perl -e 'alarm 120; exec @ARGV' node tools/test_look3d.js`).
+
+## 2026-12-28 — Software graphics and a held clock cannot say what a frame costs
+
+**Tried**: The cloud rounds compared longest frames on software WebGL, and `tools/shots/shoot.sh` holds the page's clock still.
+
+**Outcome**: The software numbers were hundreds of ms, varied by up to 15 percent from run to run and only compared one round with the next; with the clock held, a timing shot reads 0 ms on the Mac. The first real-clock run on the Mac's own graphics is what found the slow lock and wave frames against the live version.
+
+**Next time**: Time `draw()` plus a one-pixel `gl.readPixels` in a real browser on the real clock, old and new side by side, three runs each, middle value (skill `arise-3d-frame-timing`). Never quote a cloud VM's frame times as speed.

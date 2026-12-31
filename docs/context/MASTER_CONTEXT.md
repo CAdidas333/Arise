@@ -4,7 +4,7 @@ tags: [project]
 
 # Arise — Master Context
 
-**Last updated**: 2026-12-27 (Session 13)
+**Last updated**: 2026-12-30 (Session 14)
 **Live URL**: https://cadidas333.github.io/Arise/
 **Repo**: CAdidas333/Arise (public)
 
@@ -78,24 +78,26 @@ Boss signature attacks public; bosses use their patterns against a hunter in clo
 
 ### Changes on 2026-12-25 (Session 12, live; stamp 20261225040412)
 - **Two cameras in the 3D view.** `settings.view` is `high` (default, frozen: a test compares it with `===`) or `shoulder`. All of the shoulder camera is in `3d/render3d.js`: `SHOULDER` and `shoulderShape` (numbers by screen shape), `followTurn` (when it turns by itself), `stepView`, `stepCamera3D`, `fadeWalls3D`, `raiseWalls`, `edgeWarnings`. `view3D.mix` runs 0 to 1 between the two; boss intros, boss deaths and the ARISE question are always shown from above.
-- **Checks:** `sh tools/test_all.sh` runs everything a change must pass (29 test files since Session 13). `createGame({ view3d:true })` in `tools/lib/headless.js` runs the real 3D page in node.
+- **Checks:** `sh tools/test_all.sh` runs everything a change must pass (29 test files since Session 13; 30 since V19 went live on 2026-12-28). `createGame({ view3d:true })` in `tools/lib/headless.js` runs the real 3D page in node.
 - **Walkthrough:** `docs/walkthroughs/arise/`, one page at https://claude.ai/artifact/JgHHvefohjKgqpwJK9ozN1, republished with every ship (slug 8f276789-0628-4665-a87f-58127647eef6).
 
 ### Changes on 2026-12-25 (Session 13, live 08:20; stamp 20261225081555)
 - **Stronger sword hits** (F39): arcs marked `hero` are drawn as a blade of light from `cutShape` (`js/04-player-fx.js`), and a directly hit enemy rocks back through `recoilOf`. Both are drawing only: nothing in a fight reads them. To prove a change is feel only, run `tools/fight_trace.js` on a copy of the old code and of the new; the hashes must match.
 
-### V19, the big 3D look (built 2026-12-27 on branch cloud/v19-3d-look; NOT merged, NOT live)
+### V19, the big 3D look (built 2026-12-27; live 2026-12-28 01:55, main 70d55ce, stamp 20261228015408; rollback 5b144a5)
 - A new look for the 3D page: eight torch lights, soft shadows, wall stones made in code, floor relief, stone boss halls, glow, fog, light shafts, a colour grade per gate, rim light on figures.
-- Four new files, on the branch only: `3d/look3d.js`, `3d/stone3d.js`, `3d/light3d.js`, `3d/post3d.js`. Every look number lives in `LOOK3D` (`3d/look3d.js`).
+- Four new files: `3d/look3d.js`, `3d/stone3d.js`, `3d/light3d.js`, `3d/post3d.js`. Every look number lives in `LOOK3D` (`3d/look3d.js`).
 - A Graphics setting, AUTO / HIGH / LOW (3D page only; touch devices start on LOW).
-- Three tools prove it: `tools/fight_trace.js --3d`, `tools/test_look3d.js` and frames. The cloud run's results have not been repeated on the Mac.
+- Three tools prove it: `tools/fight_trace.js --3d`, `tools/test_look3d.js` and frames. Repeated on the Mac before the ship, with real timings (`docs/briefs/v19-mac-check.md`).
+- To keep lock and wave frames short, only the doors, the dim over unreached rooms and the exit curtain are rebuilt then, the hub prepares two gates, and a cold gate is prepared in pieces. Not yet done: the floor's depth maps in pieces (G12). Not tried on a real phone, Safari, Firefox or by a person.
+- `tools/shots/shoot.sh` holds the clock still, so it cannot time frames; skill `arise-3d-frame-timing` says how.
 
 ### Origin
 Kevin proposed building an MMO RPG that simulates the Solo Leveling experience. For V1, we scoped it to a single-player browser game capturing the core loop: enter gates, fight enemies, level up, extract shadows, repeat with harder content. By Session 1's end, the game was publicly deployed and mobile-ready.
 
 ## Architecture
 - **Stack**: Pure HTML5 Canvas + vanilla JavaScript
-- **Structure**: Through V17 a single self-contained `index.html` (2,828 lines). Since 2026-10-09: `index.html` (CSS and markup) + `js/` (15 classic scripts from 2026-10-11, 16 since 2026-10-15) + `assets/` (see Structure above)
+- **Structure**: Through V17 a single self-contained `index.html` (2,828 lines). Since 2026-10-09: `index.html` (CSS and markup) + `js/` (15 classic scripts from 2026-10-11, 16 since 2026-10-15, 17 since 2026-11-04) + `assets/` (see Structure above)
 - **No dependencies**: No npm, no build tools, no frameworks (the 3D view keeps a local copy of three.js; the main 2D game does not use it)
 - **Audio**: Web Audio API. Music and most SFX were synthesized at runtime; since 2026-10-09 the System's voice (35 clips) and 8 signature effects are files in `assets/voice/` and `assets/sfx/`, and since 2026-10-11 three recorded music tracks are files in `assets/music/`. The synthesised music plays wherever a music file is missing
 - **Rendering**: Canvas 2D with particles, screen shake, glow effects, floating damage numbers
@@ -107,7 +109,7 @@ Kevin proposed building an MMO RPG that simulates the Solo Leveling experience. 
 ```
 Arise/
   index.html          — CSS and markup, loads the scripts (652 lines on v18-world, 2026-10-11)
-  js/                 — 16 classic scripts, loaded in order, shared global scope (01-data ... 13-loop, plus 03a-layout, 12a-card and 12b-overlay)
+  js/                 — 17 classic scripts, loaded in order, shared global scope (01-data ... 13-loop, plus 03a-layout, 10b-figures, 12a-card and 12b-overlay)
   assets/             — Painted floors (floors/), hub backdrop (bg/), System voice (voice/), signature effects (sfx/), music (music/; takes/ is git-ignored), CREDITS.md (provenance)
   tools/              — process_art.py, stamp.sh, sync3d.py, serve.py, check_names.sh, test_layout.js, test_gear.js, test_army.js, balance_bot.js, lib/headless.js, el_voice.py, el_sfx.py, el_music.py, system_lines.tsv
   3d/                 — The 3D view: look3d.js (every look number), stone3d.js (wall and floor textures), light3d.js (torches, shadows, graphics level), post3d.js (glow), render3d.js, vendored three.js, and index.html GENERATED from the root index.html by tools/sync3d.py
@@ -158,6 +160,7 @@ Arise/
 - **Generated-dungeon shape (2026-10-11)**: no tile grid, no pathfinding; a locked room is one rectangle; room count is waves minus one; one function pair (`keepIn`, `inMap`) for every position limit.
 - **Art rule now also covers words (2026-10-11)**: no star symbols, runes, occult or religious imagery in item names and story text, not only in pictures.
 - **Build route after 2026-10-11 22:00 (Houston)**: from about 19:20 on 2026-10-11 Claude sub-agents built in their own worktrees (Chris's order via Houston: spend the remaining weekly Claude usage before the 22:00 reset). After the reset the route is back to free workers (`worker run Arise <slug> <brief> --engine auto`).
+- **State-dependent room geometry lives in `buildDoors3D` (2026-12-28)**: the doors, the dim over unreached rooms and the exit curtain are rebuilt alone when a room locks, clears or starts a wave (`3d/render3d.js`). Anything else that depends on lock or wave must go there, or the whole-room rebuild comes back.
 
 ## Related Projects
 - Standalone project, no dependencies on AVL, ICC-SaaS, ABR, or Armory.
